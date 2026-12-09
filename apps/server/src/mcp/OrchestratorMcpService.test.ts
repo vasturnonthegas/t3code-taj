@@ -4575,3 +4575,286 @@ describe("OrchestratorMcpService thread stop", () => {
     }),
   );
 });
+
+describe("OrchestratorMcpService global orchestrator", () => {
+  const orchestratorId = ThreadId.make("thread:orchestrator");
+  const otherId = ThreadId.make("thread:other");
+  const approvalWorker = ThreadId.make("thread:worker-approval");
+  const quietWorker = ThreadId.make("thread:worker-quiet");
+  const scratch = ProjectId.make("project:scratch");
+  const app = ProjectId.make("project:app");
+  const work = ProviderInstanceId.make("claude-work");
+  const home = ProviderInstanceId.make("claude-home");
+  const codex = ProviderInstanceId.make("codex");
+  const workerModel = { instanceId: home, model: "claude-sonnet" };
+  const pendingAt = DateTime.makeUnsafe("2026-12-09T00:00:00Z");
+
+  const provider = (
+    instanceId: ProviderInstanceId,
+    driver: string,
+    extra: Partial<ServerProvider> = {},
+  ): ServerProvider => ({
+    instanceId,
+    driver: ProviderDriverKind.make(driver),
+    enabled: true,
+    installed: true,
+    version: "test",
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-12-09T00:00:00.000Z",
+    models: [{ slug: "claude-sonnet", name: "claude-sonnet", isCustom: false, capabilities: null }],
+    slashCommands: [],
+    skills: [],
+    ...extra,
+  });
+  const providers = [
+    provider(work, "claudeAgent", {
+      displayName: "Claude work",
+      auth: { status: "authenticated", label: "Max", email: "dev@acme.test", type: "oauth" },
+      usageLimits: {
+        checkedAt: "2026-12-09T00:00:00.000Z",
+        windows: [
+          {
+            id: "weekly",
+            kind: "weekly",
+            label: "Weekly",
+            usedPercent: 100,
+            resetsAt: "2099-01-01T00:00:00.000Z",
+          },
+        ],
+      },
+    }),
+    provider(home, "claudeAgent", { displayName: "Claude" }),
+    provider(codex, "codex"),
+  ];
+
+  const watchers = (threadId: ThreadId) =>
+    threadId === approvalWorker || threadId === quietWorker
+      ? [{ threadId: orchestratorId, since: pendingAt }]
+      : [];
+  const appThread = (threadId: ThreadId) => ({
+    id: threadId,
+    projectId: threadId === orchestratorId ? scratch : app,
+    title: threadId,
+    modelSelection: { instanceId: work, model: "claude-sonnet" },
+    runtimeMode: "full-access",
+    interactionMode: "default",
+    worktreePath: "/work/scratch",
+    archivedAt: null,
+    deletedAt: null,
+    watchers: watchers(threadId),
+  });
+  const shells = [approvalWorker, quietWorker, otherId].map((threadId) => ({
+    ...liveThreadShell(threadId),
+    projectId: app,
+    pendingRuntimeRequest:
+      threadId === quietWorker
+        ? null
+        : {
+            id: `request:${threadId}`,
+            kind: threadId === approvalWorker ? ("command" as const) : ("user_input" as const),
+            createdAt: pendingAt,
+          },
+  })) as unknown as ReadonlyArray<OrchestrationV2ThreadShell>;
+
+  const scopeOf = (threadId: ThreadId): McpInvocationScope => ({
+    environmentId: EnvironmentId.make("environment:orchestrator"),
+    requestNamespace: `provider-session:${threadId}`,
+    thread: {
+      threadId,
+      providerSessionId: `provider-session:${threadId}`,
+      providerInstanceId: work,
+    },
+    client: undefined,
+    capabilities: new Set(["orchestration"]),
+    issuedAt: 1,
+  });
+
+  const harness = (commands: Array<OrchestrationV2ServerCommand>) =>
+    layerOrchestratorService.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          NodeServices.layer,
+          NodeCrypto.layer,
+          Layer.mock(ThreadManagementService.ThreadManagementService)({
+            getThreadRecords: (threadId) =>
+              Effect.succeed({
+                thread: appThread(threadId),
+                runs: [
+                  {
+                    id: RunId.make(`run:${threadId}`),
+                    ordinal: 1,
+                    status: "running",
+                    providerInstanceId: work,
+                  },
+                ],
+              } as never),
+            getThreadShell: (threadId) =>
+              Effect.succeed(shells.find((shell) => shell.id === threadId) ?? null),
+            getProjectThreadRecords: ({ threadId }) =>
+              Effect.succeed({ thread: appThread(threadId) } as never),
+            listProjectThreads: () => Effect.succeed(shells),
+            getShellSnapshot: (options) =>
+              Effect.succeed({
+                threads: shells.filter((shell) => options?.threadIds?.includes(shell.id) ?? true),
+              } as never),
+            waitForThread: ({ threadId }) =>
+              Effect.succeed({
+                run: { id: RunId.make(`run:${threadId}`), ordinal: 1, status: "running" },
+                timedOut: true,
+              } as never),
+            dispatch: (command) =>
+              Effect.sync(() => {
+                commands.push(command);
+                return {} as never;
+              }),
+          }),
+          ServerSettings.layerTest({
+            orchestrator: { threadId: orchestratorId, workerModelSelection: workerModel },
+            providerInstances: {
+              [work]: { driver: ProviderDriverKind.make("claudeAgent"), enabled: true },
+              [home]: { driver: ProviderDriverKind.make("claudeAgent"), enabled: true },
+            },
+            projectSettingsFolded: true,
+            projectSettingsOverrides: {
+              [app]: { providerInstances: { [home]: { enabled: false } } },
+            },
+          }),
+          Layer.mock(ProviderRegistry.ProviderRegistry)({
+            getProviders: Effect.succeed(providers),
+            refreshInstance: () => Effect.succeed(providers),
+            refreshWorkspaceSnapshot: () => Effect.succeed(providers),
+          }),
+          Layer.mock(ProviderAdapterRegistry.ProviderAdapterRegistryV2)({
+            list: () => Effect.succeed([work, home, codex]),
+          }),
+          Layer.mock(ProjectService.ProjectService)({
+            getById: (id) =>
+              Effect.succeedSome({
+                id,
+                title: id,
+                workspaceRoot: `/work/${id}`,
+                defaultModelSelection: null,
+                scripts: [],
+                createdAt: "2026-12-09T00:00:00.000Z",
+                updatedAt: "2026-12-09T00:00:00.000Z",
+                deletedAt: null,
+              } as unknown as Project),
+            workspaceScanDirectory: Effect.succeed,
+          }),
+          Layer.mock(SecretRequests.SecretRequests)({}),
+          Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+          Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+        ),
+      ),
+    );
+
+  it.effect(
+    "gives the orchestrator the playbook and a catalog for the target project, others neither",
+    () =>
+      Effect.gen(function* () {
+        const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const catalog = yield* mcp.capabilities(scopeOf(orchestratorId), { projectId: app });
+        assert.isString(catalog.playbook);
+        assert.isBelow(new TextEncoder().encode(catalog.playbook ?? "").byteLength, 4_000);
+        assert.equal(catalog.orchestratorThreadId, orchestratorId);
+        assert.equal(catalog.projectId, app);
+        assert.deepStrictEqual(catalog.projectModelSelection, workerModel);
+        const entry = (instanceId: ProviderInstanceId) =>
+          catalog.providers.find((candidate) => candidate.providerInstanceId === instanceId);
+        assert.deepStrictEqual(entry(work)?.account, {
+          label: "Max",
+          email: "dev@acme.test",
+          type: "oauth",
+        });
+        assert.deepStrictEqual(entry(work)?.usage, {
+          limited: true,
+          resetsAt: "2099-01-01T00:00:00.000Z",
+        });
+        // Disabled for the target project, yet listed so the orchestrator can say why.
+        assert.equal(entry(home)?.enabledForProject, false);
+        assert.equal(entry(home)?.status, "ready");
+        assert.isUndefined(entry(home)?.usage);
+
+        const ordinary = yield* mcp.capabilities(scopeOf(otherId));
+        assert.isUndefined(ordinary.playbook);
+        assert.isUndefined(ordinary.projectModelSelection);
+        assert.equal(
+          ordinary.providers.find((candidate) => candidate.providerInstanceId === home)
+            ?.enabledForProject,
+          false,
+        );
+      }).pipe(Effect.provide(harness([]))),
+  );
+
+  it.effect("watches and unwatches a thread for its caller only", () =>
+    Effect.gen(function* () {
+      const commands: Array<OrchestrationV2ServerCommand> = [];
+      yield* Effect.gen(function* () {
+        const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+        for (const watching of [true, false]) {
+          assert.deepStrictEqual(
+            yield* mcp.watchThread(scopeOf(orchestratorId), { threadId: otherId, watching }),
+            { threadId: otherId, watcherThreadId: orchestratorId, watching },
+          );
+        }
+        const outside = yield* mcp
+          .watchThread(
+            {
+              ...scopeOf(orchestratorId),
+              thread: undefined,
+              client: { sessionId: "cli", label: "CLI", access: "full-access" },
+            },
+            { threadId: otherId, watching: true },
+          )
+          .pipe(Effect.flip);
+        assert.notEqual(outside.code, "orchestration_error");
+      }).pipe(Effect.provide(harness(commands)));
+      assert.deepStrictEqual(
+        commands.map((command) =>
+          command.type === "thread.watch.set"
+            ? [command.threadId, command.watcherThreadId, command.watching]
+            : command.type,
+        ),
+        [
+          [otherId, orchestratorId, true],
+          [otherId, orchestratorId, false],
+        ],
+      );
+    }),
+  );
+
+  it.effect("lists watches and what waits on the user across projects", () =>
+    Effect.gen(function* () {
+      const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+      const ids = (listed: { readonly threads: ReadonlyArray<{ readonly threadId: ThreadId }> }) =>
+        listed.threads.map((thread) => thread.threadId);
+      const watched = yield* mcp.listThreads(scopeOf(orchestratorId), { watching: true });
+      assert.equal(watched.projectId, null);
+      assert.deepStrictEqual(ids(watched), [approvalWorker, quietWorker]);
+      assert.isTrue(watched.threads.every((thread) => thread.watchedByCaller === true));
+      // The unwatched thread's question is not this orchestrator's to report.
+      assert.deepStrictEqual(
+        ids(yield* mcp.listThreads(scopeOf(orchestratorId), { needsOwner: true })),
+        [approvalWorker],
+      );
+      const everything = yield* mcp.listThreads(scopeOf(orchestratorId), { projectId: app });
+      assert.deepStrictEqual(
+        everything.threads.map((thread) => thread.watchedByCaller ?? false),
+        [true, true, false],
+      );
+    }).pipe(Effect.provide(harness([]))),
+  );
+
+  it.effect("tells a watcher to end its turn instead of waiting again", () =>
+    Effect.gen(function* () {
+      const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+      const watched = yield* mcp.waitForThread(scopeOf(orchestratorId), {
+        threadId: quietWorker,
+      });
+      assert.equal(watched.next, ORCHESTRATOR_MCP_RUNNING_TASK_NEXT);
+      const unwatched = yield* mcp.waitForThread(scopeOf(orchestratorId), { threadId: otherId });
+      assert.isUndefined(unwatched.next);
+    }).pipe(Effect.provide(harness([]))),
+  );
+});
