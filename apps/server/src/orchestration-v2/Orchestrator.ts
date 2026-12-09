@@ -31,6 +31,7 @@ import {
   type GuestMessageId,
   isCompactionCommandMessage,
   isDeliveredProviderTurn,
+  isListedThreadLineage,
   isOrchestrationV2WorkActive,
   isProviderNativeSubagentThread,
   MessageId,
@@ -4751,6 +4752,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           | "thread.auto-settle.set"
           | "thread.pin"
           | "thread.unpin"
+          | "thread.watch.set"
           | "thread.pin.reorder"
           | "thread.tag.set"
           | "thread.group.set"
@@ -4947,6 +4949,35 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         commandType: command.type,
         cause: `Thread ${command.threadId} is archived.`,
       });
+    }
+    if (command.type === "thread.watch.set" && command.watching) {
+      const reject = (cause: string) =>
+        new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause,
+        });
+      if (command.watcherThreadId === command.threadId) {
+        return yield* reject("A thread cannot watch itself.");
+      }
+      if (thread.archivedAt !== null) {
+        return yield* reject(`Thread ${command.threadId} is archived.`);
+      }
+      // A subagent or side chat already reports to the thread it belongs to.
+      if (!isListedThreadLineage(thread.lineage)) {
+        return yield* reject("Subagents and side chats cannot be watched.");
+      }
+      const watcher = yield* projectionStore
+        .findThread(command.watcherThreadId)
+        .pipe(mapDispatchError(command));
+      if (
+        watcher === null ||
+        watcher.deletedAt !== null ||
+        watcher.archivedAt !== null ||
+        !isListedThreadLineage(watcher.lineage)
+      ) {
+        return yield* reject("Only an active top-level thread can watch another thread.");
+      }
     }
     // Reject reorder after unpin so a raced request cannot restore a cleared pin.
     if (command.type === "thread.pin.reorder" && thread.pinnedAt == null) {
@@ -5557,6 +5588,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             updatedAt: alreadyUnpinned ? thread.updatedAt : now,
           };
         }
+        case "thread.watch.set": {
+          const watchers = thread.watchers ?? [];
+          const watching = watchers.some((watcher) => watcher.threadId === command.watcherThreadId);
+          if (watching === command.watching) return thread;
+          return {
+            ...thread,
+            watchers: command.watching
+              ? [...watchers, { threadId: command.watcherThreadId, since: now }]
+              : watchers.filter((watcher) => watcher.threadId !== command.watcherThreadId),
+          };
+        }
         case "thread.pin.reorder": {
           const keyUnchanged = thread.pinOrderKey === command.orderKey;
           return {
@@ -6115,8 +6157,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return "thread.active-reordered" as const;
         case "thread.tag.set":
           return "thread.tags-updated" as const;
-        // Like a tag, a group is organization and not activity. Older clients decode this event.
+        // Like a tag, a group or a watch is organization and not activity. Older clients decode this event.
         case "thread.group.set":
+        case "thread.watch.set":
           return "thread.tags-updated" as const;
         case "thread.tool-overrides.set":
           return "thread.tool-overrides-updated" as const;
@@ -17495,6 +17538,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.auto-settle.set":
       case "thread.pin":
       case "thread.unpin":
+      case "thread.watch.set":
       case "thread.pin.reorder":
       case "thread.active.reorder":
       case "thread.tag.set":
