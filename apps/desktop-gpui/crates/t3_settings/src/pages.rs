@@ -27,14 +27,16 @@ pub(crate) fn render(
     cx: &mut Context<SettingsView>,
 ) -> AnyElement {
     let p = *cx.palette();
-    let nav = Page::ALL.iter().map(|&page| {
-        let active = view.query.is_empty() && view.page == page;
-        ListRow::new(format!("settings.nav.{}", page.slug()), page.title())
-            .icon(page_icon(page))
-            .active(active)
-            .on_click(cx.listener(move |this, _, window, cx| this.show_page(page, window, cx)))
-    })
-    .collect::<Vec<_>>();
+    let nav = Page::ALL
+        .iter()
+        .map(|&page| {
+            let active = view.query.is_empty() && view.page == page;
+            ListRow::new(format!("settings.nav.{}", page.slug()), page.title())
+                .icon(page_icon(page))
+                .active(active)
+                .on_click(cx.listener(move |this, _, window, cx| this.show_page(page, window, cx)))
+        })
+        .collect::<Vec<_>>();
     let body = if view.query.is_empty() {
         page_body(view, view.page, cx)
     } else {
@@ -150,6 +152,7 @@ fn header(page: Page, p: &Palette) -> impl IntoElement {
                 .text_color(p.text_muted)
                 .child(page_description(page)),
         )
+        .test_support()
 }
 
 fn page_body(view: &SettingsView, page: Page, cx: &mut Context<SettingsView>) -> AnyElement {
@@ -182,11 +185,16 @@ fn search_results(view: &SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
         .aria_label("Search results")
         .text_size(px(20.))
         .font_weight(FontWeight::SEMIBOLD)
-        .child(format!("Results for \u{201c}{}\u{201d}", view.query));
+        .child(format!("Results for \u{201c}{}\u{201d}", view.query))
+        .test_support();
     let body = if matches.is_empty() {
-        EmptyState::new("settings.results.empty", IconName::Search, "No settings match")
-            .description("Try another word, or pick a page on the left.")
-            .into_any_element()
+        EmptyState::new(
+            "settings.results.empty",
+            IconName::Search,
+            "No settings match",
+        )
+        .description("Try another word, or pick a page on the left.")
+        .into_any_element()
     } else {
         field_sections(view, &matches, true, cx)
     };
@@ -197,9 +205,11 @@ fn search_results(view: &SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
         .child(title)
         .child(body)
         .when(matches.is_empty(), |this| {
-            this.child(div().text_size(TEXT_SM).text_color(p.text_muted).child(
-                "Providers and the orchestrator have their own pages and are not searched.",
-            ))
+            this.child(
+                div().text_size(TEXT_SM).text_color(p.text_muted).child(
+                    "Providers and the orchestrator have their own pages and are not searched.",
+                ),
+            )
         })
         .into_any_element()
 }
@@ -359,26 +369,30 @@ fn field_row(
                 cx.listener(move |this, _, _, cx| this.set_field(field, json!(!on), cx)),
             ))
         }
-        Control::Choice(choices) => row.flex_col().child(text).child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .gap_1()
-                .children(choices.iter().map(|choice| {
-                    let selected = value.as_str() == Some(choice.value);
-                    ToolbarButton::new(format!("{id}.{}", choice.value), choice.label)
-                        .style(if selected {
-                            ToolbarButtonStyle::Primary
-                        } else {
-                            ToolbarButtonStyle::Outline
-                        })
-                        .selected(selected)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.set_field(field, json!(choice.value), cx)
-                        }))
-                })),
-        ),
+        Control::Choice(choices) => {
+            row.flex_col()
+                .child(text)
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .flex_wrap()
+                        .gap_1()
+                        .children(choices.iter().map(|choice| {
+                            let selected = value.as_str() == Some(choice.value);
+                            ToolbarButton::new(format!("{id}.{}", choice.value), choice.label)
+                                .style(if selected {
+                                    ToolbarButtonStyle::Primary
+                                } else {
+                                    ToolbarButtonStyle::Outline
+                                })
+                                .selected(selected)
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.set_field(field, json!(choice.value), cx)
+                                }))
+                        })),
+                )
+        }
         Control::OptionalNumber { unit, .. } => {
             let number = value.as_i64();
             let step = |delta: i64| {
@@ -408,7 +422,8 @@ fn field_row(
                             .min_w(px(56.))
                             .text_center()
                             .text_size(TEXT_MD)
-                            .child(format!("{n} {unit}")),
+                            .child(format!("{n} {unit}"))
+                            .test_support(),
                     )
                     .child(
                         IconButton::new(format!("{id}.inc"), IconName::Plus, "More")
@@ -655,7 +670,13 @@ fn detail_line(label: &'static str, value: String, p: &Palette) -> impl IntoElem
         .flex_row()
         .gap_3()
         .text_size(TEXT_MD)
-        .child(div().w(px(120.)).flex_shrink_0().text_color(p.text_muted).child(label))
+        .child(
+            div()
+                .w(px(120.))
+                .flex_shrink_0()
+                .text_color(p.text_muted)
+                .child(label),
+        )
         .child(div().flex_1().min_w_0().child(value))
 }
 
@@ -685,11 +706,15 @@ fn provider_detail(
                 .items_center()
                 .gap_2()
                 .child(
-                    IconButton::new("settings.providers.back", IconName::ArrowLeft, "All providers")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.selected_provider = None;
-                            cx.notify();
-                        })),
+                    IconButton::new(
+                        "settings.providers.back",
+                        IconName::ArrowLeft,
+                        "All providers",
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.selected_provider = None;
+                        cx.notify();
+                    })),
                 )
                 .child(
                     div()
@@ -781,6 +806,7 @@ fn provider_detail(
                                 .tone(Tone::Info),
                             )
                         })
+                        .test_support()
                 })),
         )
         .into_any_element()
@@ -848,10 +874,9 @@ fn orchestrator_page(view: &SettingsView, cx: &mut Context<SettingsView>) -> Any
                     ),
             )
             .child(
-                div()
-                    .text_size(TEXT_SM)
-                    .text_color(p.text_muted)
-                    .child("Removing only forgets which thread is the orchestrator; the thread stays."),
+                div().text_size(TEXT_SM).text_color(p.text_muted).child(
+                    "Removing only forgets which thread is the orchestrator; the thread stays.",
+                ),
             )
             .into_any_element(),
         _ => create_card(view, &providers, &phase, cx),
@@ -891,12 +916,17 @@ fn orchestrator_page(view: &SettingsView, cx: &mut Context<SettingsView>) -> Any
                         .min_w_0()
                         .truncate()
                         .text_size(TEXT_MD)
-                        .child(worker_label),
+                        .child(worker_label)
+                        .test_support(),
                 )
                 .child(
                     ToolbarButton::new(
                         "settings.orchestrator.worker.choose",
-                        if view.worker_picker_open { "Close" } else { "Choose" },
+                        if view.worker_picker_open {
+                            "Close"
+                        } else {
+                            "Choose"
+                        },
                     )
                     .style(ToolbarButtonStyle::Outline)
                     .selected(view.worker_picker_open)
@@ -909,9 +939,9 @@ fn orchestrator_page(view: &SettingsView, cx: &mut Context<SettingsView>) -> Any
                     ToolbarButton::new("settings.orchestrator.worker.clear", "Clear")
                         .style(ToolbarButtonStyle::Ghost)
                         .disabled(worker.is_none())
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.set_worker_model(Value::Null, cx)
-                        })),
+                        .on_click(
+                            cx.listener(|this, _, _, cx| this.set_worker_model(Value::Null, cx)),
+                        ),
                 ),
         )
         .children(picker);
@@ -958,7 +988,11 @@ fn create_card(
         .when(selected.as_deref() == Some(id.as_str()), |row| {
             row.icon(IconName::CircleCheck)
         })
-        .detail(format!("{} \u{b7} {}", account_line(host), status_label(host)))
+        .detail(format!(
+            "{} \u{b7} {}",
+            account_line(host),
+            status_label(host)
+        ))
         .active(selected.as_deref() == Some(id.as_str()))
         .on_click(cx.listener(move |this, _, _, cx| {
             this.host = Some(pick.clone());
@@ -1106,9 +1140,9 @@ fn worker_picker(
                 )
                 .active(active)
                 .when(active, |row| row.icon(IconName::Check))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.set_worker_model(selection.clone(), cx)
-                }))
+                .on_click(
+                    cx.listener(move |this, _, _, cx| this.set_worker_model(selection.clone(), cx)),
+                )
             });
             div()
                 .flex()
@@ -1155,7 +1189,11 @@ fn about_page(view: &SettingsView, cx: &mut Context<SettingsView>) -> AnyElement
             .to_owned()
     };
     Card::new("settings.about")
-        .title(format!("{} {}", t3_ui::PRODUCT_NAME, env!("CARGO_PKG_VERSION")))
+        .title(format!(
+            "{} {}",
+            t3_ui::PRODUCT_NAME,
+            env!("CARGO_PKG_VERSION")
+        ))
         .description(
             "An unofficial, experimental native desktop client based on the T3 Code source code.",
         )

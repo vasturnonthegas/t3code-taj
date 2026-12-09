@@ -390,27 +390,54 @@ mod tests {
             "orchestrator": {"threadId": "t1", "workerModelSelection": null}});
         let change = |path: Vec<&'static str>, value: Value| (path, value);
         assert_eq!(
-            build_patch(&current, &[change(vec!["a"], json!(true)), change(vec!["b"], json!("paragraph"))]),
+            build_patch(
+                &current,
+                &[
+                    change(vec!["a"], json!(true)),
+                    change(vec!["b"], json!("paragraph"))
+                ]
+            ),
             Some(json!({"b": "paragraph"}))
         );
-        assert_eq!(build_patch(&current, &[change(vec!["a"], json!(true))]), None);
         assert_eq!(
-            build_patch(&current, &[change(vec!["c"], json!(7)), change(vec!["new"], json!(false))]),
+            build_patch(&current, &[change(vec!["a"], json!(true))]),
+            None
+        );
+        assert_eq!(
+            build_patch(
+                &current,
+                &[
+                    change(vec!["c"], json!(7)),
+                    change(vec!["new"], json!(false))
+                ]
+            ),
             Some(json!({"c": 7, "new": false}))
         );
         let worker = json!({"instanceId": "codex", "model": "gpt-5"});
         assert_eq!(
-            build_patch(&current, &[change(vec!["orchestrator", "workerModelSelection"], worker.clone())]),
+            build_patch(
+                &current,
+                &[change(
+                    vec!["orchestrator", "workerModelSelection"],
+                    worker.clone()
+                )]
+            ),
             Some(json!({"orchestrator": {"workerModelSelection": worker}}))
         );
         assert_eq!(
-            build_patch(&current, &[change(vec!["orchestrator", "threadId"], Value::Null)]),
+            build_patch(
+                &current,
+                &[change(vec!["orchestrator", "threadId"], Value::Null)]
+            ),
             Some(json!({"orchestrator": {"threadId": null}}))
         );
         let mut settings = current.clone();
         set_path(&mut settings, &["orchestrator", "threadId"], Value::Null);
         set_path(&mut settings, &["fresh", "nested"], json!(1));
-        assert_eq!(settings["orchestrator"], json!({"threadId": null, "workerModelSelection": null}));
+        assert_eq!(
+            settings["orchestrator"],
+            json!({"threadId": null, "workerModelSelection": null})
+        );
         assert_eq!(get_path(&settings, &["fresh", "nested"]), Some(&json!(1)));
     }
 

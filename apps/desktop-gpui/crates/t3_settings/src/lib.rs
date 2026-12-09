@@ -60,6 +60,8 @@ pub struct SettingsView {
     query: String,
     /// Server settings, with optimistic edits applied.
     settings: Option<Value>,
+    /// The settings as the server last confirmed them; failed writes roll back to these.
+    confirmed: Option<Value>,
     /// This view's copy of the server config (providers), live while the page is open.
     config: Option<Value>,
     load: Load,
@@ -98,6 +100,7 @@ impl SettingsView {
             search,
             query: String::new(),
             settings: None,
+            confirmed: None,
             config: None,
             load: Load::Idle,
             error: None,
@@ -153,6 +156,7 @@ impl SettingsView {
     /// Replaces the settings snapshot, as `server.getSettings` or a server push does.
     pub fn apply_settings(&mut self, settings: Value, cx: &mut Context<Self>) {
         if settings.is_object() {
+            self.confirmed = Some(settings.clone());
             self.settings = Some(settings);
             self.load = Load::Idle;
             cx.notify();
@@ -165,6 +169,7 @@ impl SettingsView {
             && let Some(settings) = config.get("settings").filter(|s| s.is_object())
         {
             self.settings = Some(settings.clone());
+            self.confirmed = Some(settings.clone());
         }
         self.config = Some(config);
         cx.notify();
@@ -297,14 +302,11 @@ impl SettingsView {
         if patch.is_none() && mutation.is_none() {
             return;
         }
-        let undo: Vec<(Vec<&'static str>, Value, Value)> = changes
+        let undo: Vec<Change> = changes
             .into_iter()
             .map(|(path, value)| {
-                let before = fields::get_path(settings, &path)
-                    .cloned()
-                    .unwrap_or(Value::Null);
                 fields::set_path(settings, &path, value.clone());
-                (path, before, value)
+                (path, value)
             })
             .collect();
         self.error = None;
@@ -323,13 +325,22 @@ impl SettingsView {
             this.update(cx, |this, cx| {
                 this.in_flight -= 1;
                 match result {
-                    Ok(settings) if settings.is_object() => this.settings = Some(settings),
+                    Ok(settings) if settings.is_object() => {
+                        this.confirmed = Some(settings.clone());
+                        this.settings = Some(settings);
+                    }
                     Ok(_) => {}
                     Err(error) => {
                         if let Some(settings) = this.settings.as_mut() {
-                            for (path, before, sent) in undo {
+                            for (path, sent) in undo {
                                 if fields::get_path(settings, &path) == Some(&sent) {
-                                    fields::set_path(settings, &path, before);
+                                    let confirmed = this
+                                        .confirmed
+                                        .as_ref()
+                                        .and_then(|c| fields::get_path(c, &path))
+                                        .cloned()
+                                        .unwrap_or(Value::Null);
+                                    fields::set_path(settings, &path, confirmed);
                                 }
                             }
                         }

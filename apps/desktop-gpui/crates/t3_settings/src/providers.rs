@@ -55,7 +55,10 @@ impl Provider {
             account_label: text(&auth, "label"),
             account_type: text(&auth, "type"),
             enabled: row.get("enabled").and_then(Value::as_bool).unwrap_or(false),
-            installed: row.get("installed").and_then(Value::as_bool).unwrap_or(false),
+            installed: row
+                .get("installed")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             version: text(row, "version"),
             models: row
                 .get("models")
