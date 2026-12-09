@@ -4518,12 +4518,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["“", ["title"], "”已完成"],
+        "failed": ["“", ["title"], "”失败"],
+        "interrupted": ["“", ["title"], "”已中断"],
+        "question": ["“", ["title"], "”正在等待回答"],
+        "approval": ["“", ["title"], "”正在等待批准"],
+        "other": ["“", ["title"], "”已更改"]
       }
     ]
   ],

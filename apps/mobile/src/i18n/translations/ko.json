@@ -4645,12 +4645,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["“", ["title"], "” 완료됨"],
+        "failed": ["“", ["title"], "” 실패함"],
+        "interrupted": ["“", ["title"], "” 중단됨"],
+        "question": ["“", ["title"], "” 답변 대기 중"],
+        "approval": ["“", ["title"], "” 승인 대기 중"],
+        "other": ["“", ["title"], "” 변경됨"]
       }
     ]
   ],

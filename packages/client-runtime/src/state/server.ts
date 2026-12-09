@@ -1112,7 +1112,7 @@ function mapLifecycleResult<A, E>(
 }
 
 /** The thread a server names as its global orchestrator, or null when it has none. */
-export function orchestratorThreadId(
+function orchestratorThreadId(
   settings: Pick<ServerSettings, "orchestrator"> | null | undefined,
 ): ThreadId | null {
   return settings?.orchestrator?.threadId ?? null;

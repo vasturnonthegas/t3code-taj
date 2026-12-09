@@ -4799,12 +4799,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["„", ["title"], "“ ist fertig"],
+        "failed": ["„", ["title"], "“ ist fehlgeschlagen"],
+        "interrupted": ["„", ["title"], "“ wurde unterbrochen"],
+        "question": ["„", ["title"], "“ wartet auf eine Antwort"],
+        "approval": ["„", ["title"], "“ wartet auf eine Freigabe"],
+        "other": ["„", ["title"], "“ hat sich geändert"]
       }
     ]
   ],

@@ -144,12 +144,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["« ", ["title"], " » est terminé"],
+        "failed": ["« ", ["title"], " » a échoué"],
+        "interrupted": ["« ", ["title"], " » a été interrompu"],
+        "question": ["« ", ["title"], " » attend une réponse"],
+        "approval": ["« ", ["title"], " » attend une approbation"],
+        "other": ["« ", ["title"], " » a changé"]
       }
     ]
   ],
@@ -6744,8 +6744,8 @@
   "abd95723403df0ca": ["Nouveau fil dans ", ["project"]],
   "7ad1ff3a368cfe88": "Nouveau fil dans...",
   "571ffaa4bc0b1432": "Nouveau fil sans projet",
-  "0b8571d5b838326f": "Create orchestrator",
-  "6c9b800fd004e230": "Open orchestrator",
+  "0b8571d5b838326f": "Créer l’orchestrateur",
+  "6c9b800fd004e230": "Ouvrir l’orchestrateur",
   "9a9813c9ac981d18": "Trier un ticket",
   "e11e974339bb75ad": "Un agent examine un problème de T3 Code et vous aide à ouvrir un ticket",
   "f6386ab1adfc0f0a": "Rechercher dans le fil actuel",
@@ -11186,7 +11186,7 @@
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "« "
     },
     {
       "i": 2,
@@ -11195,14 +11195,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” finished"
+      "c": " » est terminé"
     }
   ],
   "b4cd22f8aa7ef227": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "« "
     },
     {
       "i": 2,
@@ -11211,14 +11211,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” failed"
+      "c": " » a échoué"
     }
   ],
   "dabc80b0e3ecde97": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "« "
     },
     {
       "i": 2,
@@ -11227,14 +11227,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” was interrupted"
+      "c": " » a été interrompu"
     }
   ],
   "6aef7af0baf09c7b": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "« "
     },
     {
       "i": 2,
@@ -11243,14 +11243,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an answer"
+      "c": " » attend une réponse"
     }
   ],
   "978d8a789eac2fd0": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "« "
     },
     {
       "i": 2,
@@ -11259,7 +11259,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an approval"
+      "c": " » attend une approbation"
     }
   ],
   "91aadfc843c600de": "Vérifier le compte Google",
@@ -13589,15 +13589,15 @@
     "."
   ],
   "f5d986fad54b4670": "Ajouter au PATH",
-  "97fd1f99cf4ffe2f": "Orchestrator model",
-  "ea1c7f15ca071d9b": "Orchestrator permissions",
-  "8c7b023088840a51": "Create orchestrator",
-  "959be8d8aa969b06": "One conversation that rolls over by itself and keeps its memory. Ask it to start, steer and summarize threads in any project, on the subscription you name.",
-  "1c073837192ba96e": "Runs on",
-  "f01da7e84327c57f": "Add a Claude or Codex provider to host the orchestrator.",
-  "215dce8977961cfb": "Only Claude and Codex can host it. The threads it starts can use any provider.",
-  "c3bfa5983f312178": "Full access lets it steer full-access threads and run worktree setup scripts.",
-  "56fc47bdc7f146f3": "This connection is not allowed to start threads on this machine.",
+  "97fd1f99cf4ffe2f": "Modèle de l’orchestrateur",
+  "ea1c7f15ca071d9b": "Permissions de l’orchestrateur",
+  "8c7b023088840a51": "Créer l’orchestrateur",
+  "959be8d8aa969b06": "Une conversation qui se prolonge d’elle-même et garde sa mémoire. Demandez-lui de lancer, piloter et résumer des fils dans n’importe quel projet, avec l’abonnement de votre choix.",
+  "1c073837192ba96e": "S’exécute sur",
+  "f01da7e84327c57f": "Ajoutez un fournisseur Claude ou Codex pour héberger l’orchestrateur.",
+  "215dce8977961cfb": "Seuls Claude et Codex peuvent l’héberger. Les fils qu’il lance peuvent utiliser n’importe quel fournisseur.",
+  "c3bfa5983f312178": "L’accès complet lui permet de piloter les fils en accès complet et d’exécuter les scripts de configuration de worktree.",
+  "56fc47bdc7f146f3": "Cette connexion n’est pas autorisée à lancer des fils sur cette machine.",
   "7f5a37821edc1814": "Autorisé",
   "86a2917f997a6e61": "Autoriser",
   "7293917d0331ceb3": "Impossible de vérifier les autorisations. Nous réessaierons automatiquement.",
@@ -18120,21 +18120,21 @@
   "c25215fb0fe7b236": "Les mentions open source ne sont pas disponibles",
   "dfabc4c20ab78d41": "Aucune licence ne correspond à cette recherche.",
   "a6f0345697704afa": "Chargement des mentions open source…",
-  "9156f57b12b9338e": "Remove the orchestrator?\nIts thread stays as an ordinary thread. You can create a new orchestrator at any time.",
-  "126cbf095a74fc95": "Orchestrator",
-  "6d6b5abbc8fcc5f5": "One conversation that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project.",
+  "9156f57b12b9338e": "Supprimer l’orchestrateur ?\nSon fil reste un fil ordinaire. Vous pouvez créer un nouvel orchestrateur à tout moment.",
+  "126cbf095a74fc95": "Orchestrateur",
+  "6d6b5abbc8fcc5f5": "Une conversation qui se prolonge d’elle-même et garde sa mémoire. Elle lance, pilote et résume des fils dans n’importe quel projet.",
   "4c3b1daa21795643": [
-    "One conversation on ",
+    "Une conversation sur ",
     ["environment"],
-    " that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project."
+    " qui se prolonge d’elle-même et garde sa mémoire. Elle lance, pilote et résume des fils dans n’importe quel projet."
   ],
-  "92fcda678ab26c18": "None yet.",
-  "dd6ddefb747109fd": "Worker model",
-  "676d59c9e07757cc": "For threads the orchestrator starts without naming a model. Unset, each project's default model applies.",
-  "6c7290537d7ade98": "Clear the orchestrator's worker model",
-  "ae4ea6adee0a9045": "Project default",
-  "d589b2c45ca3b4cb": "Open",
-  "1f4eb24b999f55a8": "Remove",
+  "92fcda678ab26c18": "Aucun pour l’instant.",
+  "dd6ddefb747109fd": "Modèle des tâches",
+  "676d59c9e07757cc": "Pour les fils que l’orchestrateur lance sans préciser de modèle. Sans valeur, le modèle par défaut de chaque projet s’applique.",
+  "6c7290537d7ade98": "Effacer le modèle des tâches de l’orchestrateur",
+  "ae4ea6adee0a9045": "Défaut du projet",
+  "d589b2c45ca3b4cb": "Ouvrir",
+  "1f4eb24b999f55a8": "Supprimer",
   "2c2b437431e4cd1d": "Aucun fournisseur disponible",
   "b52370a0dcac31a2": "Rejouer l’aperçu de l’animation du panneau",
   "1ecf552066a9867c": ["Envoyer ", ["signal"]],
@@ -21550,7 +21550,7 @@
   "097214df6550b5b2": "trier projets barre latérale manuel créés récents",
   "f1057208d1899124": "reporter préréglages heures plus tard ce soir demain semaine prochaine rappel",
   "79cc709a153be9b7": "utilisation quota limite de débit réinitialisation réveil récupérer continuer",
-  "0f389ba9ae5be5bc": "orchestrator bot agent manage threads sessions worker model subscription",
+  "0f389ba9ae5be5bc": "orchestrator orchestrateur bot agent gérer fils sessions modèle abonnement",
   "97159b8f9c3349a4": "utilisation quota limite de débit réinitialisation récupérer continuer",
   "cac7d70a0cd22347": "masquer regrouper en cours surveillance fils boîte de réception barre latérale étagère",
   "743dda5e37bdd614": "bêta dossiers arborescence de projets barre latérale classique",
@@ -21835,7 +21835,7 @@
   "4845d80ee1fe19a3": "Jusqu’à résolution",
   "8ecce321b138f497": "Pendant 1 heure",
   "ade891d044b9530c": "Jusqu’à demain",
-  "2e96a6b4384fb03d": "Orchestrator",
+  "2e96a6b4384fb03d": "Orchestrateur",
   "7737f15cc36390b8": ", a besoin de vous",
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",

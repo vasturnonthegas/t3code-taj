@@ -4652,12 +4652,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["「", ["title"], "」が完了しました"],
+        "failed": ["「", ["title"], "」が失敗しました"],
+        "interrupted": ["「", ["title"], "」が中断されました"],
+        "question": ["「", ["title"], "」が回答を待っています"],
+        "approval": ["「", ["title"], "」が承認を待っています"],
+        "other": ["「", ["title"], "」が変更されました"]
       }
     ]
   ],

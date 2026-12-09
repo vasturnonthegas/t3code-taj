@@ -4974,12 +4974,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["„", ["title"], "” został zakończony"],
+        "failed": ["„", ["title"], "” zakończył się błędem"],
+        "interrupted": ["„", ["title"], "” został przerwany"],
+        "question": ["„", ["title"], "” czeka na odpowiedź"],
+        "approval": ["„", ["title"], "” czeka na zatwierdzenie"],
+        "other": ["„", ["title"], "” zmienił się"]
       }
     ]
   ],

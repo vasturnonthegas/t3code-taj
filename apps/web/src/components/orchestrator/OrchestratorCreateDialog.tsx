@@ -24,6 +24,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { runtimeModeConfig, runtimeModeOptions } from "../chat/runtimeModeConfig";
+import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "../settings/settingsLayout";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -121,7 +122,7 @@ export function OrchestratorCreateDialog({ environmentId }: { environmentId: Env
           </DialogHeader>
           <DialogPanel>
             <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col items-start gap-2">
                 <Label>
                   <T>Runs on</T>
                 </Label>
@@ -139,6 +140,7 @@ export function OrchestratorCreateDialog({ environmentId }: { environmentId: Env
                       selection.model,
                     )}
                     popupAlign="start"
+                    triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
                     triggerAriaLabel={gt`Orchestrator model`}
                     onInstanceModelChange={(instanceId, model) =>
                       setPicked(pickModelSelection(selection, instanceId, model))

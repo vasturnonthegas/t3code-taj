@@ -4816,12 +4816,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["“", ["title"], "” terminó"],
+        "failed": ["“", ["title"], "” falló"],
+        "interrupted": ["“", ["title"], "” se interrumpió"],
+        "question": ["“", ["title"], "” espera una respuesta"],
+        "approval": ["“", ["title"], "” espera una aprobación"],
+        "other": ["“", ["title"], "” cambió"]
       }
     ]
   ],

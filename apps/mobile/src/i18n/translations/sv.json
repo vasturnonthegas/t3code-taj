@@ -4777,12 +4777,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["”", ["title"], "” är klar"],
+        "failed": ["”", ["title"], "” misslyckades"],
+        "interrupted": ["”", ["title"], "” avbröts"],
+        "question": ["”", ["title"], "” väntar på svar"],
+        "approval": ["”", ["title"], "” väntar på godkännande"],
+        "other": ["”", ["title"], "” ändrades"]
       }
     ]
   ],

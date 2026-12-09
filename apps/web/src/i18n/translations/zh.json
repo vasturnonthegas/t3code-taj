@@ -116,12 +116,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["“", ["title"], "”已完成"],
+        "failed": ["“", ["title"], "”失败"],
+        "interrupted": ["“", ["title"], "”已中断"],
+        "question": ["“", ["title"], "”正在等待回答"],
+        "approval": ["“", ["title"], "”正在等待批准"],
+        "other": ["“", ["title"], "”已更改"]
       }
     ]
   ],
@@ -6069,8 +6069,8 @@
   "abd95723403df0ca": ["在 ", ["project"], " 中新建会话"],
   "7ad1ff3a368cfe88": "在以下位置新建会话…",
   "571ffaa4bc0b1432": "不关联项目新建会话",
-  "0b8571d5b838326f": "Create orchestrator",
-  "6c9b800fd004e230": "Open orchestrator",
+  "0b8571d5b838326f": "创建编排器",
+  "6c9b800fd004e230": "打开编排器",
   "9a9813c9ac981d18": "排查 issue",
   "e11e974339bb75ad": "由智能体排查 T3 Code 的问题并协助提交 issue",
   "f6386ab1adfc0f0a": "在当前会话中查找",
@@ -10255,7 +10255,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” finished"
+      "c": "”已完成"
     }
   ],
   "b4cd22f8aa7ef227": [
@@ -10271,7 +10271,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” failed"
+      "c": "”失败"
     }
   ],
   "dabc80b0e3ecde97": [
@@ -10287,7 +10287,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” was interrupted"
+      "c": "”已中断"
     }
   ],
   "6aef7af0baf09c7b": [
@@ -10303,7 +10303,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an answer"
+      "c": "”正在等待回答"
     }
   ],
   "978d8a789eac2fd0": [
@@ -10319,7 +10319,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an approval"
+      "c": "”正在等待批准"
     }
   ],
   "91aadfc843c600de": "验证 Google 账户",
@@ -12512,15 +12512,15 @@
     " 添加一行。"
   ],
   "f5d986fad54b4670": "添加到 PATH",
-  "97fd1f99cf4ffe2f": "Orchestrator model",
-  "ea1c7f15ca071d9b": "Orchestrator permissions",
-  "8c7b023088840a51": "Create orchestrator",
-  "959be8d8aa969b06": "One conversation that rolls over by itself and keeps its memory. Ask it to start, steer and summarize threads in any project, on the subscription you name.",
-  "1c073837192ba96e": "Runs on",
-  "f01da7e84327c57f": "Add a Claude or Codex provider to host the orchestrator.",
-  "215dce8977961cfb": "Only Claude and Codex can host it. The threads it starts can use any provider.",
-  "c3bfa5983f312178": "Full access lets it steer full-access threads and run worktree setup scripts.",
-  "56fc47bdc7f146f3": "This connection is not allowed to start threads on this machine.",
+  "97fd1f99cf4ffe2f": "编排器模型",
+  "ea1c7f15ca071d9b": "编排器权限",
+  "8c7b023088840a51": "创建编排器",
+  "959be8d8aa969b06": "一个会自动延续并保留记忆的对话。让它用你指定的订阅，在任何项目中启动、引导和总结会话。",
+  "1c073837192ba96e": "运行于",
+  "f01da7e84327c57f": "添加 Claude 或 Codex 提供方来托管编排器。",
+  "215dce8977961cfb": "只有 Claude 和 Codex 可以托管它。它启动的会话可以使用任何提供方。",
+  "c3bfa5983f312178": "完全访问让它可以引导完全访问的会话，并运行工作树设置脚本。",
+  "56fc47bdc7f146f3": "此连接不允许在这台机器上启动会话。",
   "7f5a37821edc1814": "已允许",
   "86a2917f997a6e61": "允许",
   "7293917d0331ceb3": "无法检查权限，稍后会自动重试。",
@@ -16768,21 +16768,21 @@
   "c25215fb0fe7b236": "开源声明不可用",
   "dfabc4c20ab78d41": "没有匹配的许可。",
   "a6f0345697704afa": "正在加载开源声明…",
-  "9156f57b12b9338e": "Remove the orchestrator?\nIts thread stays as an ordinary thread. You can create a new orchestrator at any time.",
-  "126cbf095a74fc95": "Orchestrator",
-  "6d6b5abbc8fcc5f5": "One conversation that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project.",
+  "9156f57b12b9338e": "移除编排器？\n它的会话会保留为普通会话。你随时可以创建新的编排器。",
+  "126cbf095a74fc95": "编排器",
+  "6d6b5abbc8fcc5f5": "一个会自动延续并保留记忆的对话。它在任何项目中启动、引导和总结会话。",
   "4c3b1daa21795643": [
-    "One conversation on ",
+    "一个在 ",
     ["environment"],
-    " that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project."
+    " 上自动延续并保留记忆的对话。它在任何项目中启动、引导和总结会话。"
   ],
-  "92fcda678ab26c18": "None yet.",
-  "dd6ddefb747109fd": "Worker model",
-  "676d59c9e07757cc": "For threads the orchestrator starts without naming a model. Unset, each project's default model applies.",
-  "6c7290537d7ade98": "Clear the orchestrator's worker model",
-  "ae4ea6adee0a9045": "Project default",
-  "d589b2c45ca3b4cb": "Open",
-  "1f4eb24b999f55a8": "Remove",
+  "92fcda678ab26c18": "暂无。",
+  "dd6ddefb747109fd": "工作模型",
+  "676d59c9e07757cc": "用于编排器未指定模型时启动的会话。未设置时，使用各项目的默认模型。",
+  "6c7290537d7ade98": "清除编排器的工作模型",
+  "ae4ea6adee0a9045": "项目默认",
+  "d589b2c45ca3b4cb": "打开",
+  "1f4eb24b999f55a8": "移除",
   "2c2b437431e4cd1d": "没有可用的提供方",
   "b52370a0dcac31a2": "重播面板动画预览",
   "1ecf552066a9867c": ["发送 ", ["signal"]],
@@ -20038,7 +20038,7 @@
   "097214df6550b5b2": "排序 项目 侧边栏 手动 创建 最近",
   "f1057208d1899124": "稍后处理 预设 时间 稍后 今晚 明天 下周 提醒",
   "79cc709a153be9b7": "用量 配额 速率限制 重置 唤醒 恢复 继续",
-  "0f389ba9ae5be5bc": "orchestrator bot agent manage threads sessions worker model subscription",
+  "0f389ba9ae5be5bc": "orchestrator 编排器 机器人 代理 管理会话 工作模型 订阅",
   "97159b8f9c3349a4": "用量 配额 速率限制 重置 恢复 继续",
   "cac7d70a0cd22347": "隐藏 收起 工作中 运行中 监控中 会话 收件箱 侧边栏 分组",
   "743dda5e37bdd614": "测试版 文件夹 项目 树 经典 侧边栏",
@@ -20292,7 +20292,7 @@
   "4845d80ee1fe19a3": "直到恢复正常",
   "8ecce321b138f497": "1 小时",
   "ade891d044b9530c": "直到明天",
-  "2e96a6b4384fb03d": "Orchestrator",
+  "2e96a6b4384fb03d": "编排器",
   "7737f15cc36390b8": "，需要你处理",
   "47b0ec14afc8d78e": "，失败",
   "d65c42826207b5ea": "，已完成",

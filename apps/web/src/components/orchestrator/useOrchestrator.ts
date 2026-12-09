@@ -16,7 +16,7 @@ export const orchestratorDialogAtom = Atom.make<{ readonly environmentId: Enviro
   null,
 ).pipe(Atom.keepAlive, Atom.withLabel("orchestrator:create-dialog"));
 
-export function openOrchestratorDialog(environmentId: EnvironmentId): void {
+function openOrchestratorDialog(environmentId: EnvironmentId): void {
   appAtomRegistry.set(orchestratorDialogAtom, { environmentId });
 }
 

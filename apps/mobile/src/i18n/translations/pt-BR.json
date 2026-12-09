@@ -4806,12 +4806,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["“", ["title"], "” terminou"],
+        "failed": ["“", ["title"], "” falhou"],
+        "interrupted": ["“", ["title"], "” foi interrompida"],
+        "question": ["“", ["title"], "” está aguardando uma resposta"],
+        "approval": ["“", ["title"], "” está aguardando uma aprovação"],
+        "other": ["“", ["title"], "” mudou"]
       }
     ]
   ],

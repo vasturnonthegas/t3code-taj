@@ -146,12 +146,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["「", ["title"], "」が完了しました"],
+        "failed": ["「", ["title"], "」が失敗しました"],
+        "interrupted": ["「", ["title"], "」が中断されました"],
+        "question": ["「", ["title"], "」が回答を待っています"],
+        "approval": ["「", ["title"], "」が承認を待っています"],
+        "other": ["「", ["title"], "」が変更されました"]
       }
     ]
   ],
@@ -6348,8 +6348,8 @@
   "abd95723403df0ca": [["project"], " で新しいスレッド"],
   "7ad1ff3a368cfe88": "新しいスレッドの作成先...",
   "571ffaa4bc0b1432": "プロジェクトなしで新しいスレッド",
-  "0b8571d5b838326f": "Create orchestrator",
-  "6c9b800fd004e230": "Open orchestrator",
+  "0b8571d5b838326f": "オーケストレーターを作成",
+  "6c9b800fd004e230": "オーケストレーターを開く",
   "9a9813c9ac981d18": "問題をトリアージ",
   "e11e974339bb75ad": "エージェントが T3 Code の問題を調査し、Issue の作成を手伝います",
   "f6386ab1adfc0f0a": "現在のスレッド内を検索",
@@ -10605,7 +10605,7 @@
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "「"
     },
     {
       "i": 2,
@@ -10614,14 +10614,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” finished"
+      "c": "」が完了しました"
     }
   ],
   "b4cd22f8aa7ef227": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "「"
     },
     {
       "i": 2,
@@ -10630,14 +10630,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” failed"
+      "c": "」が失敗しました"
     }
   ],
   "dabc80b0e3ecde97": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "「"
     },
     {
       "i": 2,
@@ -10646,14 +10646,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” was interrupted"
+      "c": "」が中断されました"
     }
   ],
   "6aef7af0baf09c7b": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "「"
     },
     {
       "i": 2,
@@ -10662,14 +10662,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an answer"
+      "c": "」が回答を待っています"
     }
   ],
   "978d8a789eac2fd0": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "「"
     },
     {
       "i": 2,
@@ -10678,7 +10678,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an approval"
+      "c": "」が承認を待っています"
     }
   ],
   "91aadfc843c600de": "Google アカウントを確認",
@@ -12946,15 +12946,15 @@
     " に 1 行追加します。"
   ],
   "f5d986fad54b4670": "PATH に追加",
-  "97fd1f99cf4ffe2f": "Orchestrator model",
-  "ea1c7f15ca071d9b": "Orchestrator permissions",
-  "8c7b023088840a51": "Create orchestrator",
-  "959be8d8aa969b06": "One conversation that rolls over by itself and keeps its memory. Ask it to start, steer and summarize threads in any project, on the subscription you name.",
-  "1c073837192ba96e": "Runs on",
-  "f01da7e84327c57f": "Add a Claude or Codex provider to host the orchestrator.",
-  "215dce8977961cfb": "Only Claude and Codex can host it. The threads it starts can use any provider.",
-  "c3bfa5983f312178": "Full access lets it steer full-access threads and run worktree setup scripts.",
-  "56fc47bdc7f146f3": "This connection is not allowed to start threads on this machine.",
+  "97fd1f99cf4ffe2f": "オーケストレーターのモデル",
+  "ea1c7f15ca071d9b": "オーケストレーターの権限",
+  "8c7b023088840a51": "オーケストレーターを作成",
+  "959be8d8aa969b06": "自動で引き継がれ、記憶を保ち続ける 1 つの会話です。指定したサブスクリプションで、どのプロジェクトでもスレッドの開始・操作・要約を頼めます。",
+  "1c073837192ba96e": "実行環境",
+  "f01da7e84327c57f": "オーケストレーターを動かすには Claude または Codex のプロバイダーを追加してください。",
+  "215dce8977961cfb": "ホストできるのは Claude と Codex だけです。開始するスレッドはどのプロバイダーでも使えます。",
+  "c3bfa5983f312178": "フルアクセスにすると、フルアクセスのスレッドを操作し、ワークツリーのセットアップスクリプトを実行できます。",
+  "56fc47bdc7f146f3": "この接続では、このマシンでスレッドを開始できません。",
   "7f5a37821edc1814": "許可済み",
   "86a2917f997a6e61": "許可",
   "7293917d0331ceb3": "権限を確認できませんでした。自動的に再試行します。",
@@ -17173,21 +17173,20 @@
   "c25215fb0fe7b236": "オープンソースの通知を利用できません",
   "dfabc4c20ab78d41": "その検索に一致するライセンスはありません。",
   "a6f0345697704afa": "オープンソースの通知を読み込んでいます…",
-  "9156f57b12b9338e": "Remove the orchestrator?\nIts thread stays as an ordinary thread. You can create a new orchestrator at any time.",
-  "126cbf095a74fc95": "Orchestrator",
-  "6d6b5abbc8fcc5f5": "One conversation that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project.",
+  "9156f57b12b9338e": "オーケストレーターを削除しますか？\nスレッドは通常のスレッドとして残ります。新しいオーケストレーターはいつでも作成できます。",
+  "126cbf095a74fc95": "オーケストレーター",
+  "6d6b5abbc8fcc5f5": "自動で引き継がれ、記憶を保ち続ける 1 つの会話です。どのプロジェクトでもスレッドを開始・操作・要約します。",
   "4c3b1daa21795643": [
-    "One conversation on ",
     ["environment"],
-    " that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project."
+    " 上で自動で引き継がれ、記憶を保ち続ける 1 つの会話です。どのプロジェクトでもスレッドを開始・操作・要約します。"
   ],
-  "92fcda678ab26c18": "None yet.",
-  "dd6ddefb747109fd": "Worker model",
-  "676d59c9e07757cc": "For threads the orchestrator starts without naming a model. Unset, each project's default model applies.",
-  "6c7290537d7ade98": "Clear the orchestrator's worker model",
-  "ae4ea6adee0a9045": "Project default",
-  "d589b2c45ca3b4cb": "Open",
-  "1f4eb24b999f55a8": "Remove",
+  "92fcda678ab26c18": "まだありません。",
+  "dd6ddefb747109fd": "ワーカーモデル",
+  "676d59c9e07757cc": "オーケストレーターがモデルを指定せずに開始するスレッド用です。未設定の場合は各プロジェクトのデフォルトモデルを使います。",
+  "6c7290537d7ade98": "オーケストレーターのワーカーモデルをクリア",
+  "ae4ea6adee0a9045": "プロジェクトのデフォルト",
+  "d589b2c45ca3b4cb": "開く",
+  "1f4eb24b999f55a8": "削除",
   "2c2b437431e4cd1d": "利用できるプロバイダーはありません",
   "b52370a0dcac31a2": "パネルのアニメーションプレビューを再生",
   "1ecf552066a9867c": [["signal"], " を送信"],
@@ -20527,7 +20526,7 @@
   "097214df6550b5b2": "並べ替え プロジェクト サイドバー 手動 作成日 最近 sort",
   "f1057208d1899124": "スヌーズ プリセット 時刻 後で 今夜 明日 来週 リマインド snooze",
   "79cc709a153be9b7": "使用量 クォータ レート制限 リセット 再開 復旧 続行 usage limit",
-  "0f389ba9ae5be5bc": "orchestrator bot agent manage threads sessions worker model subscription",
+  "0f389ba9ae5be5bc": "orchestrator オーケストレーター bot エージェント スレッド管理 セッション ワーカーモデル サブスクリプション",
   "97159b8f9c3349a4": "使用量 クォータ レート制限 リセット 復旧 続行 usage limit",
   "cac7d70a0cd22347": "非表示 折りたたみ 実行中 監視中 スレッド 受信トレイ サイドバー 棚 作業中 working",
   "743dda5e37bdd614": "ベータ フォルダー プロジェクト ツリー クラシック サイドバー beta folders",
@@ -20805,7 +20804,7 @@
   "4845d80ee1fe19a3": "解消するまで",
   "8ecce321b138f497": "1時間",
   "ade891d044b9530c": "明日まで",
-  "2e96a6b4384fb03d": "Orchestrator",
+  "2e96a6b4384fb03d": "オーケストレーター",
   "7737f15cc36390b8": "、対応が必要",
   "47b0ec14afc8d78e": "、失敗",
   "d65c42826207b5ea": "、完了",

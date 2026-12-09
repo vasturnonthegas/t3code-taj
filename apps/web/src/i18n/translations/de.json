@@ -144,12 +144,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["„", ["title"], "“ ist fertig"],
+        "failed": ["„", ["title"], "“ ist fehlgeschlagen"],
+        "interrupted": ["„", ["title"], "“ wurde unterbrochen"],
+        "question": ["„", ["title"], "“ wartet auf eine Antwort"],
+        "approval": ["„", ["title"], "“ wartet auf eine Freigabe"],
+        "other": ["„", ["title"], "“ hat sich geändert"]
       }
     ]
   ],
@@ -6770,8 +6770,8 @@
   "abd95723403df0ca": ["Neuer Thread in ", ["project"]],
   "7ad1ff3a368cfe88": "Neuer Thread in...",
   "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
-  "0b8571d5b838326f": "Create orchestrator",
-  "6c9b800fd004e230": "Open orchestrator",
+  "0b8571d5b838326f": "Orchestrator erstellen",
+  "6c9b800fd004e230": "Orchestrator öffnen",
   "9a9813c9ac981d18": "Ein Issue einordnen",
   "e11e974339bb75ad": "Ein Agent untersucht ein Problem mit T3 Code und hilft beim Erstellen eines Issues",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
@@ -11244,7 +11244,7 @@
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -11253,14 +11253,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” finished"
+      "c": "“ ist fertig"
     }
   ],
   "b4cd22f8aa7ef227": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -11269,14 +11269,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” failed"
+      "c": "“ ist fehlgeschlagen"
     }
   ],
   "dabc80b0e3ecde97": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -11285,14 +11285,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” was interrupted"
+      "c": "“ wurde unterbrochen"
     }
   ],
   "6aef7af0baf09c7b": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -11301,14 +11301,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an answer"
+      "c": "“ wartet auf eine Antwort"
     }
   ],
   "978d8a789eac2fd0": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -11317,7 +11317,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an approval"
+      "c": "“ wartet auf eine Freigabe"
     }
   ],
   "91aadfc843c600de": "Google-Konto bestätigen",
@@ -13658,15 +13658,15 @@
     " hinzu."
   ],
   "f5d986fad54b4670": "Zu PATH hinzufügen",
-  "97fd1f99cf4ffe2f": "Orchestrator model",
-  "ea1c7f15ca071d9b": "Orchestrator permissions",
-  "8c7b023088840a51": "Create orchestrator",
-  "959be8d8aa969b06": "One conversation that rolls over by itself and keeps its memory. Ask it to start, steer and summarize threads in any project, on the subscription you name.",
-  "1c073837192ba96e": "Runs on",
-  "f01da7e84327c57f": "Add a Claude or Codex provider to host the orchestrator.",
-  "215dce8977961cfb": "Only Claude and Codex can host it. The threads it starts can use any provider.",
-  "c3bfa5983f312178": "Full access lets it steer full-access threads and run worktree setup scripts.",
-  "56fc47bdc7f146f3": "This connection is not allowed to start threads on this machine.",
+  "97fd1f99cf4ffe2f": "Orchestrator-Modell",
+  "ea1c7f15ca071d9b": "Orchestrator-Berechtigungen",
+  "8c7b023088840a51": "Orchestrator erstellen",
+  "959be8d8aa969b06": "Eine Unterhaltung, die sich selbst fortsetzt und ihr Gedächtnis behält. Bitte sie, Threads in jedem Projekt zu starten, zu steuern und zusammenzufassen – mit dem Abo, das du nennst.",
+  "1c073837192ba96e": "Läuft auf",
+  "f01da7e84327c57f": "Füge einen Claude- oder Codex-Anbieter hinzu, um den Orchestrator zu betreiben.",
+  "215dce8977961cfb": "Nur Claude und Codex können ihn betreiben. Die Threads, die er startet, können jeden Anbieter nutzen.",
+  "c3bfa5983f312178": "Mit Vollzugriff kann er Threads mit Vollzugriff steuern und Worktree-Setup-Skripte ausführen.",
+  "56fc47bdc7f146f3": "Diese Verbindung darf auf diesem Rechner keine Threads starten.",
   "7f5a37821edc1814": "Erlaubt",
   "86a2917f997a6e61": "Erlauben",
   "7293917d0331ceb3": "Berechtigungen konnten nicht geprüft werden. Wir versuchen es automatisch erneut.",
@@ -18114,21 +18114,21 @@
   "c25215fb0fe7b236": "Open-Source-Hinweise sind nicht verfügbar",
   "dfabc4c20ab78d41": "Keine Lizenzen entsprechen dieser Suche.",
   "a6f0345697704afa": "Open-Source-Hinweise werden geladen…",
-  "9156f57b12b9338e": "Remove the orchestrator?\nIts thread stays as an ordinary thread. You can create a new orchestrator at any time.",
+  "9156f57b12b9338e": "Orchestrator entfernen?\nSein Thread bleibt als normaler Thread erhalten. Du kannst jederzeit einen neuen Orchestrator erstellen.",
   "126cbf095a74fc95": "Orchestrator",
-  "6d6b5abbc8fcc5f5": "One conversation that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project.",
+  "6d6b5abbc8fcc5f5": "Eine Unterhaltung, die sich selbst fortsetzt und ihr Gedächtnis behält. Sie startet, steuert und fasst Threads in jedem Projekt zusammen.",
   "4c3b1daa21795643": [
-    "One conversation on ",
+    "Eine Unterhaltung auf ",
     ["environment"],
-    " that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project."
+    ", die sich selbst fortsetzt und ihr Gedächtnis behält. Sie startet, steuert und fasst Threads in jedem Projekt zusammen."
   ],
-  "92fcda678ab26c18": "None yet.",
-  "dd6ddefb747109fd": "Worker model",
-  "676d59c9e07757cc": "For threads the orchestrator starts without naming a model. Unset, each project's default model applies.",
-  "6c7290537d7ade98": "Clear the orchestrator's worker model",
-  "ae4ea6adee0a9045": "Project default",
-  "d589b2c45ca3b4cb": "Open",
-  "1f4eb24b999f55a8": "Remove",
+  "92fcda678ab26c18": "Noch keiner.",
+  "dd6ddefb747109fd": "Worker-Modell",
+  "676d59c9e07757cc": "Für Threads, die der Orchestrator ohne Modellangabe startet. Ohne Angabe gilt das Standardmodell des jeweiligen Projekts.",
+  "6c7290537d7ade98": "Worker-Modell des Orchestrators zurücksetzen",
+  "ae4ea6adee0a9045": "Projektstandard",
+  "d589b2c45ca3b4cb": "Öffnen",
+  "1f4eb24b999f55a8": "Entfernen",
   "2c2b437431e4cd1d": "Keine Anbieter verfügbar",
   "b52370a0dcac31a2": "Vorschau der Panel-Animation erneut abspielen",
   "1ecf552066a9867c": [["signal"], " senden"],
@@ -21509,7 +21509,7 @@
   "097214df6550b5b2": "projekte sortieren seitenleiste manuell erstellt zuletzt",
   "f1057208d1899124": "zurückstellen vorlagen zeiten später heute abend morgen nächste woche erinnern",
   "79cc709a153be9b7": "nutzung kontingent rate limit zurücksetzen aufwecken wiederherstellen fortsetzen",
-  "0f389ba9ae5be5bc": "orchestrator bot agent manage threads sessions worker model subscription",
+  "0f389ba9ae5be5bc": "orchestrator bot agent threads verwalten sitzungen worker modell abo",
   "97159b8f9c3349a4": "nutzung kontingent rate limit zurücksetzen wiederherstellen fortsetzen",
   "cac7d70a0cd22347": "ausblenden einklappen laufende überwachende threads posteingang seitenleiste in arbeit ablage",
   "743dda5e37bdd614": "beta ordner projektbaum klassische seitenleiste",

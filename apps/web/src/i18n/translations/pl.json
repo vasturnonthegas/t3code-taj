@@ -144,12 +144,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["„", ["title"], "” został zakończony"],
+        "failed": ["„", ["title"], "” zakończył się błędem"],
+        "interrupted": ["„", ["title"], "” został przerwany"],
+        "question": ["„", ["title"], "” czeka na odpowiedź"],
+        "approval": ["„", ["title"], "” czeka na zatwierdzenie"],
+        "other": ["„", ["title"], "” zmienił się"]
       }
     ]
   ],
@@ -7431,8 +7431,8 @@
   "abd95723403df0ca": ["Nowy wątek w ", ["project"]],
   "7ad1ff3a368cfe88": "Nowy wątek w...",
   "571ffaa4bc0b1432": "Nowy wątek bez projektu",
-  "0b8571d5b838326f": "Create orchestrator",
-  "6c9b800fd004e230": "Open orchestrator",
+  "0b8571d5b838326f": "Utwórz orkiestratora",
+  "6c9b800fd004e230": "Otwórz orkiestratora",
   "9a9813c9ac981d18": "Klasyfikuj zgłoszenie",
   "e11e974339bb75ad": "Agent bada problem z T3 Code i pomaga utworzyć zgłoszenie",
   "f6386ab1adfc0f0a": "Znajdź w bieżącym wątku",
@@ -12112,7 +12112,7 @@
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -12121,14 +12121,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” finished"
+      "c": "” został zakończony"
     }
   ],
   "b4cd22f8aa7ef227": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -12137,14 +12137,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” failed"
+      "c": "” zakończył się błędem"
     }
   ],
   "dabc80b0e3ecde97": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -12153,14 +12153,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” was interrupted"
+      "c": "” został przerwany"
     }
   ],
   "6aef7af0baf09c7b": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -12169,14 +12169,14 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an answer"
+      "c": "” czeka na odpowiedź"
     }
   ],
   "978d8a789eac2fd0": [
     {
       "t": "span",
       "i": 1,
-      "c": "“"
+      "c": "„"
     },
     {
       "i": 2,
@@ -12185,7 +12185,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an approval"
+      "c": "” czeka na zatwierdzenie"
     }
   ],
   "91aadfc843c600de": "Zweryfikuj konto Google",
@@ -14634,15 +14634,15 @@
     "."
   ],
   "f5d986fad54b4670": "Dodaj do PATH",
-  "97fd1f99cf4ffe2f": "Orchestrator model",
-  "ea1c7f15ca071d9b": "Orchestrator permissions",
-  "8c7b023088840a51": "Create orchestrator",
-  "959be8d8aa969b06": "One conversation that rolls over by itself and keeps its memory. Ask it to start, steer and summarize threads in any project, on the subscription you name.",
-  "1c073837192ba96e": "Runs on",
-  "f01da7e84327c57f": "Add a Claude or Codex provider to host the orchestrator.",
-  "215dce8977961cfb": "Only Claude and Codex can host it. The threads it starts can use any provider.",
-  "c3bfa5983f312178": "Full access lets it steer full-access threads and run worktree setup scripts.",
-  "56fc47bdc7f146f3": "This connection is not allowed to start threads on this machine.",
+  "97fd1f99cf4ffe2f": "Model orkiestratora",
+  "ea1c7f15ca071d9b": "Uprawnienia orkiestratora",
+  "8c7b023088840a51": "Utwórz orkiestratora",
+  "959be8d8aa969b06": "Jedna rozmowa, która sama się przedłuża i zachowuje pamięć. Poproś ją o uruchamianie, sterowanie i podsumowywanie wątków w dowolnym projekcie, w wybranej subskrypcji.",
+  "1c073837192ba96e": "Działa na",
+  "f01da7e84327c57f": "Dodaj dostawcę Claude lub Codex, aby uruchomić orkiestratora.",
+  "215dce8977961cfb": "Tylko Claude i Codex mogą go uruchamiać. Wątki, które uruchamia, mogą używać dowolnego dostawcy.",
+  "c3bfa5983f312178": "Pełny dostęp pozwala mu sterować wątkami z pełnym dostępem i uruchamiać skrypty konfiguracji worktree.",
+  "56fc47bdc7f146f3": "To połączenie nie może uruchamiać wątków na tym komputerze.",
   "7f5a37821edc1814": "Dozwolone",
   "86a2917f997a6e61": "Zezwól",
   "7293917d0331ceb3": "Nie udało się sprawdzić uprawnień. Spróbujemy ponownie automatycznie.",
@@ -19461,21 +19461,21 @@
   "c25215fb0fe7b236": "Uwagi open source są niedostępne",
   "dfabc4c20ab78d41": "Żadna licencja nie pasuje do tego wyszukiwania.",
   "a6f0345697704afa": "Wczytywanie uwag open source…",
-  "9156f57b12b9338e": "Remove the orchestrator?\nIts thread stays as an ordinary thread. You can create a new orchestrator at any time.",
-  "126cbf095a74fc95": "Orchestrator",
-  "6d6b5abbc8fcc5f5": "One conversation that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project.",
+  "9156f57b12b9338e": "Usunąć orkiestratora?\nJego wątek zostanie jako zwykły wątek. Nowego orkiestratora możesz utworzyć w dowolnej chwili.",
+  "126cbf095a74fc95": "Orkiestrator",
+  "6d6b5abbc8fcc5f5": "Jedna rozmowa, która sama się przedłuża i zachowuje pamięć. Uruchamia, steruje i podsumowuje wątki w dowolnym projekcie.",
   "4c3b1daa21795643": [
-    "One conversation on ",
+    "Jedna rozmowa na ",
     ["environment"],
-    " that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project."
+    ", która sama się przedłuża i zachowuje pamięć. Uruchamia, steruje i podsumowuje wątki w dowolnym projekcie."
   ],
-  "92fcda678ab26c18": "None yet.",
-  "dd6ddefb747109fd": "Worker model",
-  "676d59c9e07757cc": "For threads the orchestrator starts without naming a model. Unset, each project's default model applies.",
-  "6c7290537d7ade98": "Clear the orchestrator's worker model",
-  "ae4ea6adee0a9045": "Project default",
-  "d589b2c45ca3b4cb": "Open",
-  "1f4eb24b999f55a8": "Remove",
+  "92fcda678ab26c18": "Jeszcze brak.",
+  "dd6ddefb747109fd": "Model roboczy",
+  "676d59c9e07757cc": "Dla wątków, które orkiestrator uruchamia bez wskazania modelu. Bez ustawienia obowiązuje domyślny model każdego projektu.",
+  "6c7290537d7ade98": "Wyczyść model roboczy orkiestratora",
+  "ae4ea6adee0a9045": "Domyślny projektu",
+  "d589b2c45ca3b4cb": "Otwórz",
+  "1f4eb24b999f55a8": "Usuń",
   "2c2b437431e4cd1d": "Brak dostępnych dostawców",
   "b52370a0dcac31a2": "Podgląd animacji panelu powtórek",
   "1ecf552066a9867c": ["Wyślij ", ["signal"]],
@@ -22938,7 +22938,7 @@
   "097214df6550b5b2": "sortuj projekty panel boczny ręcznie utworzone ostatnie",
   "f1057208d1899124": "uśpij gotowe ustawienia czasy później dziś wieczorem jutro w przyszłym tygodniu przypomnij",
   "79cc709a153be9b7": "użycie limit limit zapytań reset obudź odzyskaj kontynuuj",
-  "0f389ba9ae5be5bc": "orchestrator bot agent manage threads sessions worker model subscription",
+  "0f389ba9ae5be5bc": "orchestrator orkiestrator bot agent zarządzaj wątkami sesje model roboczy subskrypcja",
   "97159b8f9c3349a4": "użycie limit limit zapytań reset odzyskaj kontynuuj",
   "cac7d70a0cd22347": "ukryj zwiń uruchomione monitorowane wątki skrzynka panel boczny półka",
   "743dda5e37bdd614": "beta foldery drzewo projektu klasyczny panel boczny",
@@ -23289,7 +23289,7 @@
   "4845d80ee1fe19a3": "Do ustąpienia problemu",
   "8ecce321b138f497": "Na 1 godzinę",
   "ade891d044b9530c": "Do jutra",
-  "2e96a6b4384fb03d": "Orchestrator",
+  "2e96a6b4384fb03d": "Orkiestrator",
   "7737f15cc36390b8": ", potrzebuje Ciebie",
   "47b0ec14afc8d78e": ", niepowodzenie",
   "d65c42826207b5ea": ", gotowe",

@@ -135,12 +135,12 @@
       "status",
       "select",
       {
-        "approval": ["“", ["title"], "” is waiting for an approval"],
-        "completed": ["“", ["title"], "” finished"],
-        "failed": ["“", ["title"], "” failed"],
-        "interrupted": ["“", ["title"], "” was interrupted"],
-        "other": ["“", ["title"], "” changed"],
-        "question": ["“", ["title"], "” is waiting for an answer"]
+        "completed": ["“", ["title"], "” terminó"],
+        "failed": ["“", ["title"], "” falló"],
+        "interrupted": ["“", ["title"], "” se interrumpió"],
+        "question": ["“", ["title"], "” espera una respuesta"],
+        "approval": ["“", ["title"], "” espera una aprobación"],
+        "other": ["“", ["title"], "” cambió"]
       }
     ]
   ],
@@ -6696,8 +6696,8 @@
   "abd95723403df0ca": ["Nuevo hilo en ", ["project"]],
   "7ad1ff3a368cfe88": "Nuevo hilo en...",
   "571ffaa4bc0b1432": "Nuevo hilo sin proyecto",
-  "0b8571d5b838326f": "Create orchestrator",
-  "6c9b800fd004e230": "Open orchestrator",
+  "0b8571d5b838326f": "Crear orquestador",
+  "6c9b800fd004e230": "Abrir orquestador",
   "9a9813c9ac981d18": "Analizar un problema",
   "e11e974339bb75ad": "Un agente investiga un problema de T3 Code y te ayuda a abrir una issue",
   "f6386ab1adfc0f0a": "Buscar en el hilo actual",
@@ -11118,7 +11118,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” finished"
+      "c": "” terminó"
     }
   ],
   "b4cd22f8aa7ef227": [
@@ -11134,7 +11134,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” failed"
+      "c": "” falló"
     }
   ],
   "dabc80b0e3ecde97": [
@@ -11150,7 +11150,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” was interrupted"
+      "c": "” se interrumpió"
     }
   ],
   "6aef7af0baf09c7b": [
@@ -11166,7 +11166,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an answer"
+      "c": "” espera una respuesta"
     }
   ],
   "978d8a789eac2fd0": [
@@ -11182,7 +11182,7 @@
     {
       "t": "span",
       "i": 3,
-      "c": "” is waiting for an approval"
+      "c": "” espera una aprobación"
     }
   ],
   "91aadfc843c600de": "Verificar cuenta de Google",
@@ -13517,15 +13517,15 @@
     "."
   ],
   "f5d986fad54b4670": "Añadir al PATH",
-  "97fd1f99cf4ffe2f": "Orchestrator model",
-  "ea1c7f15ca071d9b": "Orchestrator permissions",
-  "8c7b023088840a51": "Create orchestrator",
-  "959be8d8aa969b06": "One conversation that rolls over by itself and keeps its memory. Ask it to start, steer and summarize threads in any project, on the subscription you name.",
-  "1c073837192ba96e": "Runs on",
-  "f01da7e84327c57f": "Add a Claude or Codex provider to host the orchestrator.",
-  "215dce8977961cfb": "Only Claude and Codex can host it. The threads it starts can use any provider.",
-  "c3bfa5983f312178": "Full access lets it steer full-access threads and run worktree setup scripts.",
-  "56fc47bdc7f146f3": "This connection is not allowed to start threads on this machine.",
+  "97fd1f99cf4ffe2f": "Modelo del orquestador",
+  "ea1c7f15ca071d9b": "Permisos del orquestador",
+  "8c7b023088840a51": "Crear orquestador",
+  "959be8d8aa969b06": "Una conversación que continúa sola y conserva su memoria. Pídele que inicie, dirija y resuma hilos en cualquier proyecto, con la suscripción que indiques.",
+  "1c073837192ba96e": "Se ejecuta en",
+  "f01da7e84327c57f": "Añade un proveedor de Claude o Codex para alojar el orquestador.",
+  "215dce8977961cfb": "Solo Claude y Codex pueden alojarlo. Los hilos que inicia pueden usar cualquier proveedor.",
+  "c3bfa5983f312178": "El acceso completo le permite dirigir hilos con acceso completo y ejecutar scripts de configuración de worktree.",
+  "56fc47bdc7f146f3": "Esta conexión no puede iniciar hilos en esta máquina.",
   "7f5a37821edc1814": "Permitido",
   "86a2917f997a6e61": "Permitir",
   "7293917d0331ceb3": "No se pudieron comprobar los permisos. Lo volveremos a intentar automáticamente.",
@@ -18030,21 +18030,21 @@
   "c25215fb0fe7b236": "Los avisos de código abierto no están disponibles",
   "dfabc4c20ab78d41": "Ninguna licencia coincide con esa búsqueda.",
   "a6f0345697704afa": "Cargando avisos de código abierto…",
-  "9156f57b12b9338e": "Remove the orchestrator?\nIts thread stays as an ordinary thread. You can create a new orchestrator at any time.",
-  "126cbf095a74fc95": "Orchestrator",
-  "6d6b5abbc8fcc5f5": "One conversation that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project.",
+  "9156f57b12b9338e": "¿Quitar el orquestador?\nSu hilo se queda como un hilo normal. Puedes crear un orquestador nuevo en cualquier momento.",
+  "126cbf095a74fc95": "Orquestador",
+  "6d6b5abbc8fcc5f5": "Una conversación que continúa sola y conserva su memoria. Inicia, dirige y resume hilos en cualquier proyecto.",
   "4c3b1daa21795643": [
-    "One conversation on ",
+    "Una conversación en ",
     ["environment"],
-    " that rolls over by itself and keeps its memory. It starts, steers and summarizes threads in any project."
+    " que continúa sola y conserva su memoria. Inicia, dirige y resume hilos en cualquier proyecto."
   ],
-  "92fcda678ab26c18": "None yet.",
-  "dd6ddefb747109fd": "Worker model",
-  "676d59c9e07757cc": "For threads the orchestrator starts without naming a model. Unset, each project's default model applies.",
-  "6c7290537d7ade98": "Clear the orchestrator's worker model",
-  "ae4ea6adee0a9045": "Project default",
-  "d589b2c45ca3b4cb": "Open",
-  "1f4eb24b999f55a8": "Remove",
+  "92fcda678ab26c18": "Ninguno todavía.",
+  "dd6ddefb747109fd": "Modelo de trabajo",
+  "676d59c9e07757cc": "Para los hilos que el orquestador inicia sin indicar un modelo. Si no se define, se usa el modelo predeterminado de cada proyecto.",
+  "6c7290537d7ade98": "Borrar el modelo de trabajo del orquestador",
+  "ae4ea6adee0a9045": "Predeterminado del proyecto",
+  "d589b2c45ca3b4cb": "Abrir",
+  "1f4eb24b999f55a8": "Quitar",
   "2c2b437431e4cd1d": "No hay proveedores disponibles",
   "b52370a0dcac31a2": "Repetir la vista previa de la animación del panel",
   "1ecf552066a9867c": ["Enviar ", ["signal"]],
@@ -21420,7 +21420,7 @@
   "097214df6550b5b2": "ordenar proyectos barra lateral manual creados recientes",
   "f1057208d1899124": "posponer valores predefinidos horas más tarde esta noche mañana la próxima semana recordar",
   "79cc709a153be9b7": "uso cuota límite de uso restablecer reactivar recuperar continuar",
-  "0f389ba9ae5be5bc": "orchestrator bot agent manage threads sessions worker model subscription",
+  "0f389ba9ae5be5bc": "orchestrator orquestador bot agente gestionar hilos sesiones modelo de trabajo suscripción",
   "97159b8f9c3349a4": "uso cuota límite de uso restablecer recuperar continuar",
   "cac7d70a0cd22347": "ocultar agrupar en ejecución seguimiento hilos bandeja de entrada barra lateral estante en curso",
   "743dda5e37bdd614": "beta carpetas proyecto árbol barra lateral clásica",
@@ -21715,7 +21715,7 @@
   "4845d80ee1fe19a3": "Hasta que se resuelva",
   "8ecce321b138f497": "Durante 1 hora",
   "ade891d044b9530c": "Hasta mañana",
-  "2e96a6b4384fb03d": "Orchestrator",
+  "2e96a6b4384fb03d": "Orquestador",
   "7737f15cc36390b8": ", te necesita",
   "47b0ec14afc8d78e": ", con errores",
   "d65c42826207b5ea": ", terminado",
