@@ -1137,7 +1137,11 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
       }) as unknown as OrchestrationV2ThreadShell;
     const launchAs = Effect.fn("test.launchAs")(function* (
       callerId: ThreadId,
-      params: { readonly watch?: boolean; readonly modelSelection?: ModelSelection },
+      params: {
+        readonly watch?: boolean;
+        readonly modelSelection?: ModelSelection;
+        readonly projectId?: ProjectId;
+      },
     ) {
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const dispatched: Array<OrchestrationV2ServerCommand> = [];
@@ -1180,6 +1184,16 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
     });
     expect(named.launched[0]?.modelSelection.model).toBe("claude-opus");
     expect(named.dispatched).toEqual([]);
+
+    // Its own Scratch project is refused unless it asks for a scratch folder.
+    const ownProject = yield* launchAs(orchestratorId, {
+      projectId: ProjectId.make("project:scratch"),
+    });
+    expect(ownProject.launched).toEqual([]);
+    expect(ownProject.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("t3_project_list"),
+    });
 
     const ordinary = yield* launchAs(ThreadId.make("thread:ordinary"), {});
     expect(ordinary.launched[0]?.modelSelection.model).toBe("claude-opus");
