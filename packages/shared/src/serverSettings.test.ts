@@ -7,6 +7,7 @@ import {
   SecretProviderKind,
   ServerSettings,
   ServerSettingsPatch,
+  ThreadId,
   type ServerProvider,
 } from "@t3tools/contracts";
 import * as Duration from "effect/Duration";
@@ -255,6 +256,31 @@ describe("serverSettings helpers", () => {
     ).toEqual({
       instanceId: "opencode",
       model: "openai/gpt-5",
+    });
+  });
+
+  it("replaces the orchestrator's worker model whole and keeps its thread", () => {
+    const current = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      orchestrator: {
+        threadId: ThreadId.make("orchestrator:1"),
+        workerModelSelection: createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.4", [
+          { id: "reasoningEffort", value: "high" },
+        ]),
+      },
+    });
+
+    expect(
+      applyServerSettingsPatch(current, {
+        orchestrator: {
+          workerModelSelection: {
+            instanceId: ProviderInstanceId.make("claudeAgent"),
+            model: "claude-sonnet-5-5",
+          },
+        },
+      }).orchestrator,
+    ).toEqual({
+      threadId: "orchestrator:1",
+      workerModelSelection: { instanceId: "claudeAgent", model: "claude-sonnet-5-5" },
     });
   });
 
