@@ -31,7 +31,7 @@ pub fn start(state: Entity<AppState>, no_server: bool, cx: &mut App) {
             return;
         }
     };
-    tracing::info!(http_base = %handle.http_base, pid = ?handle.pid(), "server sidecar starting");
+    tracing::info!(http_base = %handle.http_base, "server sidecar starting");
     state.update(cx, |state, cx| {
         state.set_connection(ConnectionStatus::StartingServer, cx)
     });
