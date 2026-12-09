@@ -1,15 +1,44 @@
 //! Tern: native desktop client for a T3 server.
 //!
-//! Flags: `--hidden` opens the window without showing it or taking focus (QA instances).
+//! Usage: `tern [tern://…]`. A `tern://` argument opens that link (see `t3_shell::link`).
+//! Flags: `--hidden` opens windows without showing them or taking focus (QA instances).
 //! `--theme light|dark|system` overrides the appearance (default: follow the system).
 //! `--no-server` skips the server; see `server.rs` for attaching to an existing one.
 //! Env: `T3_DRIVE_DIR`, `T3_DRIVE_PORT` start the automation driver (builds with `--features drive`).
+//! `TERN_CLIENT_DIR` moves the client files (`shell.json`, `appearance.json`, `tern.sock`).
+//!
+//! One instance runs per client dir: a second launch hands its links to the first and exits.
+//! A `--hidden` launch without `TERN_CLIENT_DIR` stays out of that and of the saved window
+//! placement, so QA instances never touch the owner's.
 
+mod keymap;
+mod menus;
 mod root;
 mod server;
+mod shell;
 
-use gpui_kit::{App, AppContext as _, Bounds, WindowBounds, WindowOptions, px, size};
-use root::RootView;
+use gpui_kit::{App, AppContext as _};
+use t3_shell::instance::{self, Claim, Message};
+use t3_shell::link::{self, Target};
+
+const BUNDLE_ID: &str = "dev.vasturnonthegas.tern";
+
+/// Every crate's `init`, in dependency order.
+pub(crate) fn init_crates(cx: &mut App) {
+    t3_ui::init(cx);
+    t3_shell::init(cx);
+    t3_threads::init(cx);
+    t3_chat::init(cx);
+    t3_orchestrator::init(cx);
+    t3_settings::init(cx);
+    t3_diff::init(cx);
+    t3_terminal::init(cx);
+}
+
+enum Incoming {
+    Url(String),
+    Activate,
+}
 
 fn main() {
     tracing_subscriber::fmt()
@@ -19,7 +48,7 @@ fn main() {
         )
         .with_writer(std::io::stderr)
         .init();
-    let args: Vec<String> = std::env::args().collect();
+    let args: Vec<String> = std::env::args().skip(1).collect();
     let hidden = args.iter().any(|arg| arg == "--hidden");
     let no_server = args.iter().any(|arg| arg == "--no-server");
     let theme = args
@@ -31,60 +60,118 @@ fn main() {
             "dark" => t3_ui::ThemeMode::Dark,
             _ => t3_ui::ThemeMode::System,
         });
+    let links: Vec<String> = args
+        .iter()
+        .filter(|arg| link::parse(arg).is_some())
+        .cloned()
+        .collect();
+    let isolated = std::env::var_os("TERN_CLIENT_DIR").is_some_and(|dir| !dir.is_empty());
+    let shared = !hidden || isolated;
 
-    gpui_kit::application()
-        .with_assets(gpui_kit::assets::Assets)
-        .run(move |cx: &mut App| {
-            t3_ui::init(cx);
-            if let Some(theme) = theme {
-                t3_ui::set_theme_mode(theme, cx);
+    let (instance_label, from_instance) = match t3_shell::prefs::client_dir() {
+        Some(dir) if shared => match instance::claim(&dir, &links) {
+            Claim::Primary(messages) => ("primary".to_owned(), Some(messages)),
+            Claim::Forwarded => {
+                eprintln!("{} is already running; handed over.", t3_ui::PRODUCT_NAME);
+                return;
             }
-            t3_shell::init(cx);
-            t3_threads::init(cx);
-            t3_chat::init(cx);
-            t3_orchestrator::init(cx);
-            t3_settings::init(cx);
-            t3_diff::init(cx);
-            t3_terminal::init(cx);
+            Claim::Unavailable(reason) => {
+                tracing::warn!("single instance off: {reason}");
+                (format!("unavailable: {reason}"), None)
+            }
+        },
+        _ => ("off".to_owned(), None),
+    };
 
-            let state = t3_state::new_app_state(cx);
-            server::start(state.clone(), no_server, cx);
-            let bounds = Bounds::centered(None, size(px(1280.), px(820.)), cx);
-            let options = WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                show: !hidden,
-                focus: !hidden,
-                ..t3_ui::layout::window_options()
-            };
-            let opening = gpui_kit::open_window(options, cx, {
-                let state = state.clone();
-                move |window, cx| cx.new(|cx| RootView::new(state, window, cx))
-            });
-            if !hidden {
-                cx.activate(true);
+    let (incoming, incoming_rx) = async_channel::unbounded::<Incoming>();
+    let app = gpui_kit::application().with_assets(gpui_kit::assets::Assets);
+    app.on_open_urls({
+        let incoming = incoming.clone();
+        move |urls| {
+            for url in urls {
+                incoming.send_blocking(Incoming::Url(url)).ok();
             }
-            cx.spawn(async move |cx| {
-                let (window, root) = match opening.await {
-                    Ok(opened) => opened,
-                    Err(error) => {
-                        tracing::error!("open_window failed: {error:#}");
-                        cx.update(|cx| cx.quit());
-                        return;
-                    }
+        }
+    });
+    app.on_reopen(|cx| {
+        if cx.has_global::<shell::Shell>() {
+            shell::open_main(cx, |window, _, cx| shell::activate(window, cx));
+        }
+    });
+    if let Some(messages) = from_instance {
+        let incoming = incoming.clone();
+        std::thread::spawn(move || {
+            while let Ok(message) = messages.recv_blocking() {
+                let message = match message {
+                    Message::Activate => Incoming::Activate,
+                    Message::Open(url) => Incoming::Url(url),
                 };
-                cx.update(|cx| {
-                    let driver_state = state.clone();
-                    t3_drive::start_from_env(
-                        window,
-                        Box::new(move |cx: &mut App| {
-                            let mut json = driver_state.read(cx).to_json();
-                            json["layout"] = root.read(cx).layout_json(cx);
-                            json
-                        }),
-                        cx,
-                    );
-                });
-            })
-            .detach();
+                if incoming.send_blocking(message).is_err() {
+                    break;
+                }
+            }
         });
+    }
+
+    app.run(move |cx: &mut App| {
+        cx.set_app_identity(BUNDLE_ID, t3_ui::PRODUCT_NAME);
+        init_crates(cx);
+        if let Some(theme) = theme {
+            t3_ui::set_theme_mode(theme, cx);
+        }
+        keymap::bind(cx);
+        shell::register_actions(cx);
+        t3_shell::set_router(shell::route, cx);
+
+        let state = t3_state::new_app_state(cx);
+        server::start(state.clone(), no_server, cx);
+        let alerts = cx.new(|cx| t3_shell::alerts::Alerts::new(state.clone(), true, cx));
+        let notifications = alerts.read(cx).enabled();
+        cx.set_global(shell::Shell::new(
+            state.clone(),
+            alerts,
+            hidden,
+            shared,
+            instance_label,
+        ));
+        cx.set_menus(menus::menus(notifications));
+
+        shell::open_main(cx, move |window, root, cx| {
+            if !hidden {
+                shell::activate(window, cx);
+            }
+            let driver_state = state.clone();
+            t3_drive::start_from_env(
+                window,
+                Box::new(move |cx: &mut App| {
+                    let mut json = driver_state.read(cx).to_json();
+                    json["layout"] = root.read(cx).layout_json(cx);
+                    json["shell"] = shell::to_json(cx);
+                    json
+                }),
+                cx,
+            );
+            for url in links {
+                t3_shell::open_url(&url, cx);
+            }
+        });
+
+        cx.spawn(async move |cx| {
+            while let Ok(message) = incoming_rx.recv().await {
+                cx.update(|cx| match message {
+                    Incoming::Url(url) => match link::classify(&url) {
+                        Target::App(link) => shell::route(link, cx),
+                        // The OS and other launches may only route inside the app.
+                        Target::External(_) | Target::Refused => {
+                            tracing::warn!(url, "ignored non-tern link")
+                        }
+                    },
+                    Incoming::Activate => {
+                        shell::open_main(cx, |window, _, cx| shell::activate(window, cx))
+                    }
+                });
+            }
+        })
+        .detach();
+    });
 }

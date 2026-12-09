@@ -7,6 +7,7 @@ use t3_chat::ChatView;
 use t3_composer::{ComposerEvent, ComposerView};
 use t3_orchestrator::{OrchestratorEvent, OrchestratorView};
 use t3_settings::{Page, SettingsView};
+use t3_shell::window_state::WindowTracker;
 use t3_state::{AppState, ConnectionStatus, Route};
 use t3_threads::ThreadSidebar;
 use t3_ui::layout::AppLayout;
@@ -20,6 +21,8 @@ pub struct RootView {
     orchestrator: Entity<OrchestratorView>,
     settings: Entity<SettingsView>,
     empty: AnyView,
+    new_composer: Entity<ComposerView>,
+    _tracker: Option<Entity<WindowTracker>>,
 }
 
 /// No thread selected: a new-thread composer.
@@ -91,7 +94,12 @@ impl Render for StatusLine {
 }
 
 impl RootView {
-    pub fn new(state: Entity<AppState>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        state: Entity<AppState>,
+        tracker: Option<Entity<WindowTracker>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let sidebar = cx.new(|cx| ThreadSidebar::new(state.clone(), window, cx));
         let chat = cx.new(|cx| ChatView::new(state.clone(), window, cx));
         let orchestrator = cx.new(|cx| OrchestratorView::new(state.clone(), window, cx));
@@ -114,7 +122,11 @@ impl RootView {
             }
         })
         .detach();
-        let empty: AnyView = cx.new(|_| EmptyView { composer }).into();
+        let empty: AnyView = cx
+            .new(|_| EmptyView {
+                composer: composer.clone(),
+            })
+            .into();
         let details: AnyView = cx.new(|_| DetailsPanel).into();
         let status: AnyView = cx
             .new(|cx: &mut Context<StatusLine>| {
@@ -139,6 +151,8 @@ impl RootView {
             orchestrator,
             settings,
             empty,
+            new_composer: composer,
+            _tracker: tracker,
         };
         this.sync_main(cx);
         this
@@ -164,6 +178,28 @@ impl RootView {
         });
     }
 
+    pub fn show_settings(
+        &mut self,
+        page: Option<Page>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.state
+            .update(cx, |state, cx| state.navigate(Route::Settings, cx));
+        if let Some(page) = page {
+            self.settings
+                .update(cx, |settings, cx| settings.show_page(page, window, cx));
+        }
+    }
+
+    /// Empty route with the new-thread composer focused.
+    pub fn new_thread(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.state
+            .update(cx, |state, cx| state.navigate(Route::Empty, cx));
+        self.new_composer
+            .update(cx, |composer, cx| composer.focus(window, cx));
+    }
+
     /// Layout and theme facts for `t3-drive state` (`/app/layout/...`).
     pub fn layout_json(&self, cx: &App) -> Value {
         let layout = self.layout.read(cx);
@@ -180,6 +216,6 @@ impl RootView {
 
 impl Render for RootView {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().child(self.layout.clone())
+        crate::shell::window_actions(div().id("root").size_full().child(self.layout.clone()))
     }
 }

@@ -132,6 +132,9 @@ mod tests {
         assert_eq!(classify("file:///etc/passwd"), Target::Refused);
         assert_eq!(classify("javascript:alert(1)"), Target::Refused);
         assert_eq!(classify("tern://bogus"), Target::Refused);
-        assert_eq!(classify("tern://orchestrator"), Target::App(Link::Orchestrator));
+        assert_eq!(
+            classify("tern://orchestrator"),
+            Target::App(Link::Orchestrator)
+        );
     }
 }

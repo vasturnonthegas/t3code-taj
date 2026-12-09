@@ -215,7 +215,12 @@ impl Alerts {
             }
             "posted"
         };
-        tracing::info!(thread_id, kind = kind.title(), outcome, "thread notification");
+        tracing::info!(
+            thread_id,
+            kind = kind.title(),
+            outcome,
+            "thread notification"
+        );
         if self.history.len() == HISTORY {
             self.history.remove(0);
         }

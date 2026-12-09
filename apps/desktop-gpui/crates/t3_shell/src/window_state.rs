@@ -62,9 +62,10 @@ pub fn validate(saved: &SavedWindow, displays: &[Rect]) -> Option<SavedWindow> {
     })?;
     let width = saved.width.max(MIN_WIDTH).min(display.width);
     let height = saved.height.max(MIN_HEIGHT).min(display.height);
-    let x = saved
-        .x
-        .clamp(display.x - width + MIN_VISIBLE_WIDTH, display.x + display.width - MIN_VISIBLE_WIDTH);
+    let x = saved.x.clamp(
+        display.x - width + MIN_VISIBLE_WIDTH,
+        display.x + display.width - MIN_VISIBLE_WIDTH,
+    );
     let y = saved
         .y
         .clamp(display.y, display.y + display.height - TITLE_STRIP);
@@ -215,7 +216,10 @@ mod tests {
     #[test]
     fn fits_size_to_the_display_and_minimum() {
         let fitted = validate(&saved(0., 25., 4000., 3000.), &[DISPLAY]).unwrap();
-        assert_eq!((fitted.width, fitted.height), (DISPLAY.width, DISPLAY.height));
+        assert_eq!(
+            (fitted.width, fitted.height),
+            (DISPLAY.width, DISPLAY.height)
+        );
         let fitted = validate(&saved(10., 40., 200., 100.), &[DISPLAY]).unwrap();
         assert_eq!((fitted.width, fitted.height), (MIN_WIDTH, MIN_HEIGHT));
     }

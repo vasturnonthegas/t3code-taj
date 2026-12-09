@@ -40,7 +40,9 @@ pub fn claim(dir: &Path, urls: &[String]) -> Claim {
         if let Ok(stream) = UnixStream::connect(&path) {
             return match forward(stream, &messages) {
                 Ok(()) => Claim::Forwarded,
-                Err(error) => Claim::Unavailable(format!("forwarding to running instance: {error}")),
+                Err(error) => {
+                    Claim::Unavailable(format!("forwarding to running instance: {error}"))
+                }
             };
         }
         let _ = std::fs::remove_file(&path);

@@ -4,6 +4,19 @@
 
 pub mod model;
 
+mod window_action {
+    use gpui_kit as gpui;
+
+    /// Asks the app to show a thread in its own window; `t3_app` handles it.
+    #[derive(Clone, Debug, PartialEq, gpui::Action)]
+    #[action(namespace = thread, no_json)]
+    pub struct OpenInNewWindow {
+        pub thread_id: String,
+    }
+}
+
+pub use window_action::OpenInNewWindow;
+
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::pin::Pin;
@@ -983,6 +996,7 @@ impl ThreadSidebar {
                 )
             });
             items.push(("rename", "Rename\u{2026}", MenuAction::Rename));
+            items.push(("open-window", "Open in New Window", MenuAction::OpenWindow));
             items.push((
                 "archive",
                 "Archive",
@@ -1078,6 +1092,15 @@ impl ThreadSidebar {
                 self.command("thread.snooze", &entry.id, extra, cx);
             }
             MenuAction::Rename => self.start_rename(entry, window, cx),
+            MenuAction::OpenWindow => {
+                self.close_menu(cx);
+                window.dispatch_action(
+                    Box::new(OpenInNewWindow {
+                        thread_id: entry.id.clone(),
+                    }),
+                    cx,
+                );
+            }
             MenuAction::Delete => {
                 self.menu = None;
                 self.panel = Some(Panel::Delete {
@@ -1234,6 +1257,7 @@ enum MenuAction {
     Command(&'static str, Value),
     Snooze(SnoozePreset),
     Rename,
+    OpenWindow,
     Delete,
 }
 
