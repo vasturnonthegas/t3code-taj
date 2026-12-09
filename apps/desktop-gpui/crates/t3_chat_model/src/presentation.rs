@@ -9,9 +9,8 @@ use crate::entries::{Tone, ToolStatus, WorkEntry};
 use crate::item::ItemType;
 use crate::text::js_trim;
 use crate::tools::{
-    ToolActivity, classify_tool_activity, format_search_tool_label, js_prefix,
-    resolve_t3_mcp_tool, t3_tool_result_failed, tool_output_indicates_failure,
-    viewed_image_preview_path,
+    ToolActivity, classify_tool_activity, format_search_tool_label, js_prefix, resolve_t3_mcp_tool,
+    t3_tool_result_failed, tool_output_indicates_failure, viewed_image_preview_path,
 };
 
 /// Which tool calls the timeline shows (`ToolCallVisibility` setting).
@@ -44,7 +43,10 @@ pub fn is_tool_like(entry: &WorkEntry) -> bool {
 /// The stricter `workLogEntryIsToolLike` in `presentation.ts`.
 fn is_tool_like_for_output(entry: &WorkEntry) -> bool {
     matches!(entry.tone, Tone::Tool | Tone::Thinking | Tone::Error)
-        || entry.command.as_deref().is_some_and(|c| !js_trim(c).is_empty())
+        || entry
+            .command
+            .as_deref()
+            .is_some_and(|c| !js_trim(c).is_empty())
         || matches!(
             entry.item_type,
             Some(ItemType::CommandExecution | ItemType::FileChange | ItemType::WebSearch)
@@ -94,7 +96,10 @@ fn tool_name(entry: &WorkEntry, data: Option<&Value>) -> Option<String> {
     }) {
         return Some(format!("{server}.{tool}"));
     }
-    if let Some(name) = record.and_then(|r| r.get("toolName")).and_then(Value::as_str) {
+    if let Some(name) = record
+        .and_then(|r| r.get("toolName"))
+        .and_then(Value::as_str)
+    {
         return Some(name.to_owned());
     }
     match &entry.tool_title {
@@ -285,7 +290,9 @@ fn is_read_action(entry: &WorkEntry) -> bool {
             return false;
         }
     }
-    let mut record = data.and_then(|d| d.as_object().cloned()).unwrap_or_default();
+    let mut record = data
+        .and_then(|d| d.as_object().cloned())
+        .unwrap_or_default();
     let tool_name = match entry.item() {
         Some(TurnItem::DynamicTool(d)) => d.tool_name.clone(),
         _ => record

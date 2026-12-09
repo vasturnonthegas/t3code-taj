@@ -3,6 +3,7 @@
 //! `apps/web/src/session-logic.ts`.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use serde_json::Value;
 use t3_protocol::{
@@ -19,7 +20,8 @@ use t3_protocol::{
 };
 
 use crate::item::{ItemType, TurnItemExt, item_created_at, status_is_active};
-use crate::projection::{Item, VisibleItem};
+use crate::projection::{Item, Projection, VisibleItem};
+use crate::requests::with_answered_questions;
 use crate::text::js_trim;
 use crate::tools::{
     ToolActivity, classify_tool_activity, collect_tool_file_paths, compact_dynamic_tool_output,
@@ -383,7 +385,9 @@ fn compaction_label(item: &TurnItem) -> String {
     }
 }
 
-fn provider_error_presentation(item: &t3_protocol::OrchestrationV2TurnItemError) -> (String, String) {
+fn provider_error_presentation(
+    item: &t3_protocol::OrchestrationV2TurnItemError,
+) -> (String, String) {
     let usage_limit = item.failure.class == FailureClass::UsageLimit;
     let Some(retry) = &item.retry else {
         let title = item.title.as_deref().map(js_trim).filter(|t| !t.is_empty());
@@ -414,7 +418,10 @@ fn provider_error_presentation(item: &t3_protocol::OrchestrationV2TurnItemError)
             } else {
                 let tenths = (delay + 50) / 100;
                 let text = format!("{}.{}", tenths / 10, tenths % 10);
-                format!(" Retrying in {}s.", text.strip_suffix(".0").unwrap_or(&text))
+                format!(
+                    " Retrying in {}s.",
+                    text.strip_suffix(".0").unwrap_or(&text)
+                )
             }
         }
         _ => String::new(),
@@ -539,7 +546,9 @@ fn projected_work_entry(row: &VisibleItem) -> WorkEntry {
             entry.label = match title {
                 Some(title) => title.to_owned(),
                 None => match classified {
-                    ToolActivity::Read => format_read_tool_label(read_path.as_deref().unwrap_or(""), 0),
+                    ToolActivity::Read => {
+                        format_read_tool_label(read_path.as_deref().unwrap_or(""), 0)
+                    }
                     ToolActivity::Search => {
                         let mut input = serde_json::Map::new();
                         input.insert("input".into(), d.input.clone());
@@ -625,9 +634,15 @@ struct AttemptResolver<'a> {
 }
 
 impl<'a> AttemptResolver<'a> {
-    fn new(attempts: &'a [OrchestrationV2RunAttempt], nodes: &'a [OrchestrationV2ExecutionNode]) -> Self {
+    fn new(
+        attempts: &'a [OrchestrationV2RunAttempt],
+        nodes: &'a [OrchestrationV2ExecutionNode],
+    ) -> Self {
         Self {
-            by_root: attempts.iter().map(|a| (a.root_node_id.as_str(), a)).collect(),
+            by_root: attempts
+                .iter()
+                .map(|a| (a.root_node_id.as_str(), a))
+                .collect(),
             nodes: nodes.iter().map(|n| (n.id.as_str(), n)).collect(),
         }
     }
@@ -744,7 +759,7 @@ pub fn derive_entries_from(
     nodes: &[OrchestrationV2ExecutionNode],
     plans: &[OrchestrationV2PlanArtifact],
     opts: &EntryOpts,
-) -> Vec<TimelineEntry> {
+) -> Vec<Arc<TimelineEntry>> {
     let attempts = AttemptResolver::new(attempts, nodes);
     let plan_status: HashMap<&str, &PlanStatus> = plans
         .iter()
@@ -757,7 +772,10 @@ pub fn derive_entries_from(
         .iter()
         .filter_map(|row| match &*row.item {
             TurnItem::UserInputRequest(u) => u.question_answer.as_ref().map(|answer| {
-                (format!("async-answer:{}", answer.request_id), u.run_id.clone())
+                (
+                    format!("async-answer:{}", answer.request_id),
+                    u.run_id.clone(),
+                )
             }),
             _ => None,
         })
@@ -906,7 +924,8 @@ pub fn derive_entries_from(
         }
     }
     for message in &opts.optimistic_messages {
-        if message.input_intent != Some(Intent::QueuedTurn) && retained.insert(message.id.to_string())
+        if message.input_intent != Some(Intent::QueuedTurn)
+            && retained.insert(message.id.to_string())
         {
             entries.push(TimelineEntry {
                 id: message.id.to_string(),
@@ -920,5 +939,16 @@ pub fn derive_entries_from(
             });
         }
     }
-    entries
+    entries.into_iter().map(Arc::new).collect()
+}
+
+/// Timeline entries for a thread, as the web client derives them from its projection.
+pub fn derive_entries(projection: &Projection, opts: &EntryOpts) -> Vec<Arc<TimelineEntry>> {
+    derive_entries_from(
+        &with_answered_questions(projection),
+        &projection.attempts,
+        &projection.nodes,
+        &projection.plans,
+        opts,
+    )
 }

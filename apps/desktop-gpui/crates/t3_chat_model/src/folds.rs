@@ -34,7 +34,9 @@ fn rich_structure(text: &str) -> bool {
 }
 
 fn list_items(text: &str) -> usize {
-    re!(r"(?m)^\s*(?:[-*+]|[0-9]+\.)\s+\S").find_iter(text).count()
+    re!(r"(?m)^\s*(?:[-*+]|[0-9]+\.)\s+\S")
+        .find_iter(text)
+        .count()
 }
 
 /// `looksLikeInterimNarration` (`orchestrationV2Timeline.ts`).
@@ -109,7 +111,11 @@ fn reply_before<'a>(
         return match entry {
             FoldReply::Assistant {
                 id, text, phase, ..
-            } => Some(Reply { id, text, phase: *phase }),
+            } => Some(Reply {
+                id,
+                text,
+                phase: *phase,
+            }),
             _ => None,
         };
     }
@@ -125,7 +131,10 @@ pub fn retained_reply_ids(entries: &[FoldReply<'_>]) -> HashSet<String> {
     );
     let mut retained = HashSet::new();
     for (index, entry) in entries.iter().enumerate() {
-        if let FoldReply::Assistant { id, is_async: true, .. } = entry {
+        if let FoldReply::Assistant {
+            id, is_async: true, ..
+        } = entry
+        {
             retained.insert((*id).to_owned());
             continue;
         }
@@ -160,10 +169,15 @@ pub fn retained_reply_ids(entries: &[FoldReply<'_>]) -> HashSet<String> {
         }
     }
 
-    let Some(terminal_index) = entries
-        .iter()
-        .rposition(|e| matches!(e, FoldReply::Assistant { is_async: false, .. }))
-    else {
+    let Some(terminal_index) = entries.iter().rposition(|e| {
+        matches!(
+            e,
+            FoldReply::Assistant {
+                is_async: false,
+                ..
+            }
+        )
+    }) else {
         return retained;
     };
     let FoldReply::Assistant { text, .. } = &entries[terminal_index] else {
@@ -213,15 +227,24 @@ mod tests {
     fn interim_narration_matches_progress_notes_only() {
         assert!(looks_like_interim_narration("Let me check the tests"));
         assert!(looks_like_interim_narration("I'm running the build now"));
-        assert!(!looks_like_interim_narration("Let me be clear: this is done"));
+        assert!(!looks_like_interim_narration(
+            "Let me be clear: this is done"
+        ));
         assert!(!looks_like_interim_narration("The fix is in."));
     }
 
     #[test]
     fn short_sign_off_keeps_the_answer_before_it() {
         let answer = "A".repeat(200);
-        let entries = [reply("answer", &answer), FoldReply::Work { tool_name: None }, reply("done", "Done.")];
-        assert_eq!(retained_reply_ids(&entries), HashSet::from(["answer".to_owned()]));
+        let entries = [
+            reply("answer", &answer),
+            FoldReply::Work { tool_name: None },
+            reply("done", "Done."),
+        ];
+        assert_eq!(
+            retained_reply_ids(&entries),
+            HashSet::from(["answer".to_owned()])
+        );
     }
 
     #[test]
@@ -229,7 +252,11 @@ mod tests {
         let answer = "The cache is keyed by thread, so two tabs share it. ".repeat(4);
         let entries = [reply("a", &answer), FoldReply::Steer, reply("b", &answer)];
         assert!(retained_reply_ids(&entries).contains("a"));
-        let narration = [reply("a", "Let me check the logs."), FoldReply::Steer, reply("b", &answer)];
+        let narration = [
+            reply("a", "Let me check the logs."),
+            FoldReply::Steer,
+            reply("b", &answer),
+        ];
         assert!(retained_reply_ids(&narration).is_empty());
     }
 }

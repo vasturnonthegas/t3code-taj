@@ -11,10 +11,6 @@ use serde_json::{Map, Value};
 
 use crate::text::{js_trim, utf16_len};
 
-pub(crate) fn as_record(value: Option<&Value>) -> Option<&Map<String, Value>> {
-    value.and_then(Value::as_object)
-}
-
 fn trimmed_string(value: Option<&Value>) -> Option<&str> {
     let trimmed = js_trim(value?.as_str()?);
     (!trimmed.is_empty()).then_some(trimmed)
@@ -113,7 +109,11 @@ struct Budget {
     exceeded: bool,
 }
 
-fn read_envelope(value: &Value, budget: &mut Budget, depth: usize) -> (Option<Map<String, Value>>, bool) {
+fn read_envelope(
+    value: &Value,
+    budget: &mut Budget,
+    depth: usize,
+) -> (Option<Map<String, Value>>, bool) {
     let nodes = budget.remaining_nodes;
     budget.remaining_nodes -= 1;
     if depth > MAX_ENVELOPE_DEPTH || nodes <= 0 {
@@ -142,7 +142,10 @@ fn read_envelope(value: &Value, budget: &mut Budget, depth: usize) -> (Option<Ma
             for block in blocks {
                 let text = block.as_object().and_then(|b| b.get("text"));
                 let next = match text {
-                    Some(Value::Object(t)) => t.get("text").filter(|v| !v.is_null()).unwrap_or(text.unwrap_or(&Value::Null)),
+                    Some(Value::Object(t)) => t
+                        .get("text")
+                        .filter(|v| !v.is_null())
+                        .unwrap_or(text.unwrap_or(&Value::Null)),
                     Some(other) => other,
                     None => &Value::Null,
                 };
@@ -282,7 +285,10 @@ pub fn resolve_t3_mcp_tool_id(tool_name: Option<&str>) -> Option<String> {
 }
 
 /// `resolveT3McpToolDefinition`, reduced to the summary action and icon.
-pub fn resolve_t3_mcp_tool(tool_name: Option<&str>, input: Option<&Value>) -> Option<&'static T3McpTool> {
+pub fn resolve_t3_mcp_tool(
+    tool_name: Option<&str>,
+    input: Option<&Value>,
+) -> Option<&'static T3McpTool> {
     static SEARCH: OnceLock<T3McpTool> = OnceLock::new();
     static REMOVE: OnceLock<T3McpTool> = OnceLock::new();
     let name = resolve_t3_mcp_tool_id(tool_name)?;
@@ -293,14 +299,18 @@ pub fn resolve_t3_mcp_tool(tool_name: Option<&str>, input: Option<&Value>) -> Op
             f.get("query")
                 .or_else(|| f.get("args")?.as_object()?.get("query"))
         });
-        if query.and_then(Value::as_str).is_some_and(|q| !js_trim(q).is_empty()) {
+        if query
+            .and_then(Value::as_str)
+            .is_some_and(|q| !js_trim(q).is_empty())
+        {
             return Some(SEARCH.get_or_init(|| T3McpTool {
                 summary_action: "search-repo-prs".into(),
                 icon: "pull-request".into(),
             }));
         }
     }
-    if name == "t3_mcp_server_update" && fields.and_then(|f| f.get("server")) == Some(&Value::Null) {
+    if name == "t3_mcp_server_update" && fields.and_then(|f| f.get("server")) == Some(&Value::Null)
+    {
         return Some(REMOVE.get_or_init(|| T3McpTool {
             summary_action: "mcp-server-remove".into(),
             icon: "t3-code".into(),
@@ -355,12 +365,14 @@ pub fn classify_tool_activity(
     request_kind: Option<&str>,
     data: Option<&Map<String, Value>>,
 ) -> ToolActivity {
-    let request_kind = request_kind.map(js_trim).filter(|k| !k.is_empty()).map(str::to_lowercase);
+    let request_kind = request_kind
+        .map(js_trim)
+        .filter(|k| !k.is_empty())
+        .map(str::to_lowercase);
     let kind = trimmed_string(data.and_then(|d| d.get("kind"))).map(str::to_lowercase);
     let tool_name = tool_name_token(
-        trimmed_string(data.and_then(|d| d.get("toolName"))).or_else(|| {
-            trimmed_string(data.and_then(|d| d.get("item")?.as_object()?.get("tool")))
-        }),
+        trimmed_string(data.and_then(|d| d.get("toolName")))
+            .or_else(|| trimmed_string(data.and_then(|d| d.get("item")?.as_object()?.get("tool")))),
     );
     let request_kind = request_kind.as_deref();
     let kind = kind.as_deref();
@@ -434,7 +446,15 @@ fn collect_paths(value: &Value, paths: &mut Vec<String>, depth: usize) {
             return;
         }
     }
-    for nested in ["locations", "item", "input", "result", "rawInput", "data", "changes"] {
+    for nested in [
+        "locations",
+        "item",
+        "input",
+        "result",
+        "rawInput",
+        "data",
+        "changes",
+    ] {
         if let Some(value) = record.get(nested) {
             collect_paths(value, paths, depth + 1);
             if paths.len() >= 8 {
@@ -469,7 +489,10 @@ const SEARCH_TARGET_KEYS: [&str; 6] = [
     "root",
 ];
 
-fn first_input_string<'a>(record: Option<&'a Map<String, Value>>, keys: &[&str]) -> Option<&'a str> {
+fn first_input_string<'a>(
+    record: Option<&'a Map<String, Value>>,
+    keys: &[&str],
+) -> Option<&'a str> {
     let record = record?;
     keys.iter().find_map(|key| trimmed_string(record.get(*key)))
 }
@@ -486,8 +509,11 @@ pub fn format_search_tool_label(data: Option<&Map<String, Value>>) -> Option<Str
     .or(data);
     let query = first_input_string(input, &SEARCH_QUERY_KEYS);
     let glob = first_input_string(input, &SEARCH_GLOB_KEYS);
-    let target = first_input_string(input, &SEARCH_TARGET_KEYS)
-        .and_then(|path| path.split(['/', '\\']).filter(|part| !part.is_empty() && *part != ".").last());
+    let target = first_input_string(input, &SEARCH_TARGET_KEYS).and_then(|path| {
+        path.split(['/', '\\'])
+            .filter(|part| !part.is_empty() && *part != ".")
+            .last()
+    });
     match (query, glob, target) {
         (Some(query), _, Some(target)) => Some(format!("Searched {query} in {target}")),
         (None, Some(glob), Some(target)) => Some(format!("Searched files {glob} in {target}")),
@@ -524,7 +550,8 @@ const IMAGE_EXTENSIONS: [&str; 13] = [
 pub fn viewed_image_preview_path(path: Option<&str>) -> Option<String> {
     let trimmed = js_trim(path?);
     let lower = trimmed.to_lowercase();
-    let remote_url = !lower.starts_with("file:") && re!(r"(?i)^[a-z][a-z\d+.-]+://").is_match(trimmed);
+    let remote_url =
+        !lower.starts_with("file:") && re!(r"(?i)^[a-z][a-z\d+.-]+://").is_match(trimmed);
     (utf16_len(trimmed) <= 4096
         && !trimmed.contains(['\r', '\n'])
         && !remote_url
@@ -558,7 +585,9 @@ pub fn format_tokens(value: i64) -> String {
     }
     let mut scaled = value as f64 / 1e3;
     let mut unit = 0;
-    while trim_scaled(scaled).parse::<f64>().unwrap_or(0.0).abs() >= 1e3 && unit < SUFFIXES.len() - 1 {
+    while trim_scaled(scaled).parse::<f64>().unwrap_or(0.0).abs() >= 1e3
+        && unit < SUFFIXES.len() - 1
+    {
         scaled /= 1e3;
         unit += 1;
     }
@@ -620,14 +649,22 @@ pub fn parse_iso_ms(text: &str) -> Option<f64> {
         r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:\d{2})$"
     )
     .captures(text)?;
-    let num = |i: usize| caps.get(i).map_or(Some(0), |m| m.as_str().parse::<i64>().ok());
+    let num = |i: usize| {
+        caps.get(i)
+            .map_or(Some(0), |m| m.as_str().parse::<i64>().ok())
+    };
     let (year, month, day) = (num(1)?, num(2)?, num(3)?);
     let (hour, minute, second) = (num(4)?, num(5)?, num(6)?);
     let millis = caps.get(7).map_or(0, |m| {
         let digits = format!("{:0<3}", m.as_str());
         digits[..3].parse::<i64>().unwrap_or(0)
     });
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 24 || minute > 59 || second > 59 {
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 24
+        || minute > 59
+        || second > 59
+    {
         return None;
     }
     let offset = match &caps[8] {
@@ -637,7 +674,11 @@ pub fn parse_iso_ms(text: &str) -> Option<f64> {
             sign * (zone[1..3].parse::<i64>().ok()? * 60 + zone[4..6].parse::<i64>().ok()?)
         }
     };
-    let (y, m) = if month <= 2 { (year - 1, month + 9) } else { (year, month - 3) };
+    let (y, m) = if month <= 2 {
+        (year - 1, month + 9)
+    } else {
+        (year, month - 3)
+    };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;
     let doy = (153 * m + 2) / 5 + day - 1;
@@ -671,6 +712,9 @@ mod tests {
     #[test]
     fn iso_parse_matches_date_parse() {
         assert_eq!(parse_iso_ms("1970-01-01T00:00:01.500Z"), Some(1_500.0));
-        assert_eq!(parse_iso_ms("2026-12-09T00:00:00.000Z"), Some(1_796_774_400_000.0));
+        assert_eq!(
+            parse_iso_ms("2026-12-09T00:00:00.000Z"),
+            Some(1_796_774_400_000.0)
+        );
     }
 }

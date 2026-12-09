@@ -1,482 +1,482 @@
 {
   "ci_logs": {
-    "summaryAction": "ci-logs",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "ci-logs"
   },
   "ci_rerun": {
-    "summaryAction": "ci-rerun",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "ci-rerun"
   },
   "comment_on_issue": {
-    "summaryAction": "comment-issue",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "comment-issue"
   },
   "create_issue": {
-    "summaryAction": "create-issue",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "create-issue"
   },
   "create_threads": {
-    "summaryAction": "thread-create",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-create"
   },
   "delegate_task": {
-    "summaryAction": "delegate",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "delegate"
   },
   "delete_scheduled_task": {
-    "summaryAction": "schedule-delete",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "schedule-delete"
   },
   "device_close": {
-    "summaryAction": "device",
-    "icon": "device"
+    "icon": "device",
+    "summaryAction": "device"
   },
   "device_list": {
-    "summaryAction": "device",
-    "icon": "device"
+    "icon": "device",
+    "summaryAction": "device"
   },
   "device_open": {
-    "summaryAction": "device",
-    "icon": "device"
+    "icon": "device",
+    "summaryAction": "device"
   },
   "device_screenshot": {
-    "summaryAction": "device",
-    "icon": "device"
+    "icon": "device",
+    "summaryAction": "device"
   },
   "html_preview": {
-    "summaryAction": "html-preview",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "html-preview"
   },
   "html_render": {
-    "summaryAction": "html-render",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "html-render"
   },
   "link_issue": {
-    "summaryAction": "link-issue",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "link-issue"
   },
   "link_pull_request": {
-    "summaryAction": "link-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "link-pr"
   },
   "link_pull_requests": {
-    "summaryAction": "link-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "link-pr"
   },
   "list_issues": {
-    "summaryAction": "list-issues",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "list-issues"
   },
   "list_scheduled_tasks": {
-    "summaryAction": "schedule-list",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "schedule-list"
   },
   "list_thread_issues": {
-    "summaryAction": "list-thread-issues",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "list-thread-issues"
   },
   "list_thread_pull_requests": {
-    "summaryAction": "list-prs",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "list-prs"
   },
   "orchestrator_capabilities": {
-    "summaryAction": "capabilities",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "capabilities"
   },
   "preview_act": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_click": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_dialog": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_drag": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_evaluate": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_hover": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_navigate": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_open": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_press": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_recording_start": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_recording_stop": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_resize": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_scroll": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_select": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_set_appearance": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_snapshot": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_status": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_type": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_upload": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "preview_wait_for": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "pull_request_create": {
-    "summaryAction": "create-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "create-pr"
   },
   "pull_request_list": {
-    "summaryAction": "list-repo-prs",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "list-repo-prs"
   },
   "pull_request_merge": {
-    "summaryAction": "merge-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "merge-pr"
   },
   "pull_request_read": {
-    "summaryAction": "read-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "read-pr"
   },
   "pull_request_respond": {
-    "summaryAction": "respond-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "respond-pr"
   },
   "pull_request_review": {
-    "summaryAction": "review-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "review-pr"
   },
   "pull_request_update": {
-    "summaryAction": "update-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "update-pr"
   },
   "read_issue": {
-    "summaryAction": "read-issue",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "read-issue"
   },
   "read_pull_request_guide": {
-    "summaryAction": "read-pr-guide",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "read-pr-guide"
   },
   "request_secret": {
-    "summaryAction": "secret-request",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "secret-request"
   },
   "run_scheduled_task_now": {
-    "summaryAction": "schedule-run",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "schedule-run"
   },
   "schedule_task": {
-    "summaryAction": "schedule-create",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "schedule-create"
   },
   "send_to_user": {
-    "summaryAction": "send-to-user",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "send-to-user"
   },
   "set_issue_state": {
-    "summaryAction": "set-issue-state",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "set-issue-state"
   },
   "t3_attachment_discard": {
-    "summaryAction": "attachment-discard",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "attachment-discard"
   },
   "t3_attachment_prepare_upload": {
-    "summaryAction": "attachment-prepare",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "attachment-prepare"
   },
   "t3_background_wait": {
-    "summaryAction": "background-wait",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "background-wait"
   },
   "t3_environment_link": {
-    "summaryAction": "environment-link",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "environment-link"
   },
   "t3_environment_links": {
-    "summaryAction": "environment-links",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "environment-links"
   },
   "t3_environment_preferences_update": {
-    "summaryAction": "environment-update",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "environment-update"
   },
   "t3_environment_read": {
-    "summaryAction": "environment-read",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "environment-read"
   },
   "t3_environment_unlink": {
-    "summaryAction": "environment-unlink",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "environment-unlink"
   },
   "t3_mcp_server_update": {
-    "summaryAction": "mcp-server-update",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "mcp-server-update"
   },
   "t3_mcp_servers_read": {
-    "summaryAction": "mcp-server-list",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "mcp-server-list"
   },
   "t3_pending_request": {
-    "summaryAction": "question-respond",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "question-respond"
   },
   "t3_pending_request_list": {
-    "summaryAction": "question-list",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "question-list"
   },
   "t3_pending_request_read": {
-    "summaryAction": "question-read",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "question-read"
   },
   "t3_pending_request_respond": {
-    "summaryAction": "question-respond",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "question-respond"
   },
   "t3_preview_close": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "t3_preview_list": {
-    "summaryAction": "browser",
-    "icon": "browser"
+    "icon": "browser",
+    "summaryAction": "browser"
   },
   "t3_project_clone": {
-    "summaryAction": "project-clone",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "project-clone"
   },
   "t3_project_create": {
-    "summaryAction": "project-create",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "project-create"
   },
   "t3_project_delete": {
-    "summaryAction": "project-delete",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "project-delete"
   },
   "t3_project_list": {
-    "summaryAction": "project-list",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "project-list"
   },
   "t3_project_read": {
-    "summaryAction": "project-read",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "project-read"
   },
   "t3_project_update": {
-    "summaryAction": "project-update",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "project-update"
   },
   "t3_queue": {
-    "summaryAction": "queue-edit",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "queue-edit"
   },
   "t3_queue_cancel": {
-    "summaryAction": "queue-cancel",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "queue-cancel"
   },
   "t3_queue_edit": {
-    "summaryAction": "queue-edit",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "queue-edit"
   },
   "t3_queue_list": {
-    "summaryAction": "queue-list",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "queue-list"
   },
   "t3_queue_promote_to_steer": {
-    "summaryAction": "queue-steer",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "queue-steer"
   },
   "t3_queue_read": {
-    "summaryAction": "queue-read",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "queue-read"
   },
   "t3_queue_reorder": {
-    "summaryAction": "queue-reorder",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "queue-reorder"
   },
   "t3_submit_output": {
-    "summaryAction": "thread-send",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-send"
   },
   "t3_theme_read": {
-    "summaryAction": "theme-read",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "theme-read"
   },
   "t3_theme_set": {
-    "summaryAction": "theme-set",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "theme-set"
   },
   "t3_thread_configuration": {
-    "summaryAction": "thread-configuration",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-configuration"
   },
   "t3_thread_configure": {
-    "summaryAction": "thread-configure",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-configure"
   },
   "t3_thread_fork": {
-    "summaryAction": "thread-fork",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-fork"
   },
   "t3_thread_handoff": {
-    "summaryAction": "thread-update",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-update"
   },
   "t3_thread_import": {
-    "summaryAction": "thread-create",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-create"
   },
   "t3_thread_interrupt": {
-    "summaryAction": "thread-interrupt",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-interrupt"
   },
   "t3_thread_launch": {
-    "summaryAction": "thread-create",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-create"
   },
   "t3_thread_list": {
-    "summaryAction": "thread-list",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-list"
   },
   "t3_thread_merge_back": {
-    "summaryAction": "thread-merge",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-merge"
   },
   "t3_thread_organize": {
-    "summaryAction": "thread-organize",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-organize"
   },
   "t3_thread_read": {
-    "summaryAction": "thread-read",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-read"
   },
   "t3_thread_search": {
-    "summaryAction": "thread-search",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-search"
   },
   "t3_thread_send": {
-    "summaryAction": "thread-send",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-send"
   },
   "t3_thread_send_attachments": {
-    "summaryAction": "attachment-send",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "attachment-send"
   },
   "t3_thread_start": {
-    "summaryAction": "thread-create",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-create"
   },
   "t3_thread_transfer": {
-    "summaryAction": "thread-fork",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-fork"
   },
   "t3_thread_transfers": {
-    "summaryAction": "thread-transfers",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-transfers"
   },
   "t3_thread_update": {
-    "summaryAction": "thread-update",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-update"
   },
   "t3_thread_wait": {
-    "summaryAction": "thread-wait",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-wait"
   },
   "t3_workflow": {
-    "summaryAction": "thread-send",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "thread-send"
   },
   "t3_workflow_stop": {
-    "summaryAction": "workflow-stop",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "workflow-stop"
   },
   "t3_worktree_handoff": {
-    "summaryAction": "worktree-handoff",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "worktree-handoff"
   },
   "t3_worktree_list": {
-    "summaryAction": "worktree-list",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "worktree-list"
   },
   "t3_worktree_status": {
-    "summaryAction": "worktree-status",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "worktree-status"
   },
   "task_cancel": {
-    "summaryAction": "task-cancel",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "task-cancel"
   },
   "task_status": {
-    "summaryAction": "task-status",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "task-status"
   },
   "unlink_issue": {
-    "summaryAction": "unlink-issue",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "unlink-issue"
   },
   "unlink_pull_request": {
-    "summaryAction": "unlink-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "unlink-pr"
   },
   "unlink_pull_requests": {
-    "summaryAction": "unlink-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "unlink-pr"
   },
   "unwatch_pull_request": {
-    "summaryAction": "unwatch-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "unwatch-pr"
   },
   "update_scheduled_task": {
-    "summaryAction": "schedule-update",
-    "icon": "t3-code"
+    "icon": "t3-code",
+    "summaryAction": "schedule-update"
   },
   "watch_pull_request": {
-    "summaryAction": "watch-pr",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "watch-pr"
   },
   "write_pull_request_guides": {
-    "summaryAction": "write-pr-guides",
-    "icon": "pull-request"
+    "icon": "pull-request",
+    "summaryAction": "write-pr-guides"
   }
 }

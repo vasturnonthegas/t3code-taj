@@ -432,8 +432,8 @@ fn is_own_user_message(message: &ChatMessage) -> bool {
     let agent = message.created_by == Some(t3_protocol::OrchestrationV2Actor::Agent);
     let legacy_prefix =
         re!(r"^\[Triggered by schedule task: [^\r\n]+\]\r?\n\r?\n").is_match(&message.text);
-    let legacy_id =
-        re!(r"^scheduled-task-message:(.+):[0-9]+:(?:scheduled|manual)$").is_match(message.id.as_str());
+    let legacy_id = re!(r"^scheduled-task-message:(.+):[0-9]+:(?:scheduled|manual)$")
+        .is_match(message.id.as_str());
     !(legacy_prefix && (legacy_id || agent)) && !agent
 }
 
@@ -464,7 +464,9 @@ fn terminal_assistant_ids(entries: &[Entry]) -> HashSet<String> {
     last_by_key.into_values().collect()
 }
 
-fn assistant_item(entry: &TimelineEntry) -> Option<&t3_protocol::OrchestrationV2TurnItemAssistantMessage> {
+fn assistant_item(
+    entry: &TimelineEntry,
+) -> Option<&t3_protocol::OrchestrationV2TurnItemAssistantMessage> {
     match entry.projected().map(|p| &*p.item) {
         Some(TurnItem::AssistantMessage(m)) if message(entry).is_some() => Some(m),
         _ => None,
@@ -491,7 +493,10 @@ fn retained_assistant_reply_ids(entries: &[Entry]) -> HashSet<String> {
             work_type(entry),
             Some(ItemType::SystemNotice | ItemType::Notification)
         );
-        let output = matches!(entry.kind, EntryKind::Message { .. } | EntryKind::Work { .. });
+        let output = matches!(
+            entry.kind,
+            EntryKind::Message { .. } | EntryKind::Work { .. }
+        );
         if is_user(entry) || notice || !output {
             continue;
         }
@@ -521,7 +526,10 @@ fn retained_assistant_reply_ids(entries: &[Entry]) -> HashSet<String> {
         let Some(item) = assistant_item(&entry) else {
             continue;
         };
-        let superseded_at = entry.attempt.as_ref().and_then(|a| a.completed_at.as_deref());
+        let superseded_at = entry
+            .attempt
+            .as_ref()
+            .and_then(|a| a.completed_at.as_deref());
         let earlier = match (item.completed_at.as_ref(), superseded_at) {
             (Some(done), Some(at)) => matches!(
                 (iso_ms(done.as_str()), iso_ms(at)),
@@ -579,7 +587,10 @@ fn superseded_attempt_folds(
         {
             continue;
         }
-        match by_attempt.iter_mut().find(|(id, _)| id == attempt.id.as_str()) {
+        match by_attempt
+            .iter_mut()
+            .find(|(id, _)| id == attempt.id.as_str())
+        {
             Some((_, list)) => list.push(entry),
             None => by_attempt.push((attempt.id.to_string(), vec![entry])),
         }
@@ -634,7 +645,9 @@ fn live_subagent_card_ids(entries: &[Entry]) -> HashSet<String> {
         batch.clear();
     };
     for entry in entries {
-        let Some(item) = entry.event_item().filter(|_| event_type(entry) == Some(ItemType::Subagent))
+        let Some(item) = entry
+            .event_item()
+            .filter(|_| event_type(entry) == Some(ItemType::Subagent))
         else {
             flush(&mut batch, &mut visible);
             continue;
@@ -801,7 +814,10 @@ fn fold_reply(entry: &TimelineEntry) -> Option<FoldReply<'_>> {
 fn fold_retained_assistant_ids(entries: &[Entry]) -> HashSet<String> {
     let groups = group_by_turn(entries, |entry, runless, response| {
         fold_run_id(entry, runless).or_else(|| {
-            if matches!(entry.kind, EntryKind::Work { .. } | EntryKind::Message { .. }) {
+            if matches!(
+                entry.kind,
+                EntryKind::Work { .. } | EntryKind::Message { .. }
+            ) {
                 None
             } else {
                 response.map(str::to_owned)
@@ -819,7 +835,11 @@ fn fold_retained_assistant_ids(entries: &[Entry]) -> HashSet<String> {
             if steers.contains(&index) {
                 replies.push(FoldReply::Steer);
             }
-            if let Some(reply) = group.entries.get(index).and_then(|&i| fold_reply(&entries[i])) {
+            if let Some(reply) = group
+                .entries
+                .get(index)
+                .and_then(|&i| fold_reply(&entries[i]))
+            {
                 replies.push(reply);
             }
         }
@@ -905,11 +925,15 @@ fn turn_folds(input: &FoldInput<'_>) -> HashMap<String, TurnFold> {
             continue;
         }
         let members: Vec<&Entry> = group.entries.iter().map(|&i| &entries[i]).collect();
-        let terminal_index = members.iter().rposition(|e| {
-            message(e).is_some_and(|m| input.terminal_ids.contains(m.id.as_str()))
-        });
+        let terminal_index = members
+            .iter()
+            .rposition(|e| message(e).is_some_and(|m| input.terminal_ids.contains(m.id.as_str())));
         let terminal_pos = terminal_index.unwrap_or(members.len());
-        let visible_compaction = members.iter().rev().find(|e| is_compaction(e)).map(|e| &e.id);
+        let visible_compaction = members
+            .iter()
+            .rev()
+            .find(|e| is_compaction(e))
+            .map(|e| &e.id);
         let mut hidden: Vec<String> = Vec::new();
         for (index, entry) in members.iter().enumerate() {
             if Some(index) == terminal_index {
@@ -973,7 +997,10 @@ fn turn_folds(input: &FoldInput<'_>) -> HashMap<String, TurnFold> {
                 let terminal_end = terminal_index
                     .and_then(|i| message(members[i]))
                     .map(|m| m.updated_at.as_str());
-                elapsed_ms(start, max_iso(terminal_end, Some(last_end)).unwrap_or(last_end))
+                elapsed_ms(
+                    start,
+                    max_iso(terminal_end, Some(last_end)).unwrap_or(last_end),
+                )
             }
         };
         let duration = elapsed.map(format_duration);
@@ -1251,7 +1278,11 @@ fn row_entries(entries: &[Entry], ctx: &RowContext) -> Vec<Entry> {
         ToolCallVisibility::Zen => {
             let answering =
                 ctx.is_working && !ctx.latest_run.as_ref().is_some_and(|r| r.turn_ended);
-            let answering_run = if answering { unsettled_run_id(ctx) } else { None };
+            let answering_run = if answering {
+                unsettled_run_id(ctx)
+            } else {
+                None
+            };
             let answering_from = if answering {
                 response_start(&entries)
             } else {
@@ -1266,7 +1297,10 @@ fn row_entries(entries: &[Entry], ctx: &RowContext) -> Vec<Entry> {
                 .enumerate()
                 .filter(|(index, entry)| {
                     let Some(message) = message(entry) else {
-                        return shown_as_final_answer_only(entry, &ctx.pending_approval_request_ids);
+                        return shown_as_final_answer_only(
+                            entry,
+                            &ctx.pending_approval_request_ids,
+                        );
                     };
                     let id = message.id.as_str();
                     message.role != Role::Assistant
@@ -1300,7 +1334,11 @@ fn row_entries(entries: &[Entry], ctx: &RowContext) -> Vec<Entry> {
 
 /// `deriveRevertTurnCountByUserMessageId`. Run ordinals keep increasing after a rewind; only
 /// visible local runs define predecessors.
-fn revert_turn_counts(entries: &[Entry], ctx: &RowContext, unsettled: Option<&str>) -> HashMap<String, i64> {
+fn revert_turn_counts(
+    entries: &[Entry],
+    ctx: &RowContext,
+    unsettled: Option<&str>,
+) -> HashMap<String, i64> {
     let from_checkpoints: HashMap<Option<String>, i64>;
     let turn_count_by_run = match &ctx.available_revert_turn_counts {
         Some(counts) => counts,
@@ -1569,7 +1607,9 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
         .copied()
         .find(|e| work(e).is_some_and(is_active_turn_activity));
     let keeps_live = latest_running.is_some()
-        || (latest_visible.and_then(|e| work(e)).is_some_and(indicates_success)
+        || (latest_visible
+            .and_then(|e| work(e))
+            .is_some_and(indicates_success)
             && pending.is_empty());
     let latest_failed = latest_running.is_none()
         && latest_visible.and_then(|e| work(e)).is_some_and(|w| {
@@ -1583,8 +1623,8 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
     });
     let active_placement = latest_visible.map(|e| e.id.clone());
     let active_work_row = match (active_anchor, latest_visible) {
-        (Some(anchor), Some(latest)) if !latest_failed => {
-            work(latest_running.unwrap_or(latest)).map(|shown| {
+        (Some(anchor), Some(latest)) if !latest_failed => work(latest_running.unwrap_or(latest))
+            .map(|shown| {
                 let group_id = work_group_id(&anchor.id);
                 Row::new(
                     if keeps_live {
@@ -1595,15 +1635,17 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
                     anchor.created_at.clone(),
                     RowKind::WorkLive {
                         entry: shown.clone(),
-                        entries: visible_active.iter().filter_map(|e| work(e).cloned()).collect(),
+                        entries: visible_active
+                            .iter()
+                            .filter_map(|e| work(e).cloned())
+                            .collect(),
                         expanded: ctx.expanded_work_group_ids.contains(&group_id),
                         group_id,
                         active: keeps_live,
                         thought: latest_thought.and_then(|e| work(e).cloned()),
                     },
                 )
-            })
-        }
+            }),
         _ => None,
     };
     let active_work_ids: HashSet<&str> = if active_work_row.is_some() || latest_failed {
@@ -1664,8 +1706,12 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
     let running_compaction_run = (active_run_is_compaction && !compaction_run_finished)
         .then_some(unsettled)
         .flatten();
-    let compacts_on_return = running_compaction_run
-        .is_some_and(|run| matches!(compaction_runs.get(run), Some(Some(IdleCompaction::OnReturn))));
+    let compacts_on_return = running_compaction_run.is_some_and(|run| {
+        matches!(
+            compaction_runs.get(run),
+            Some(Some(IdleCompaction::OnReturn))
+        )
+    });
     let resume_compaction = active_compaction.filter(|e| {
         work(e).is_some_and(|w| w.run_id.is_some()) && resume_age_by_entry.contains_key(&e.id)
     });
@@ -1677,7 +1723,9 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
             .and_then(|w| w.run_id.as_ref())
             .map(|r| r.to_string())
     };
-    let ended_run = latest_run.filter(|r| r.turn_ended).map(|r| r.run_id.as_str());
+    let ended_run = latest_run
+        .filter(|r| r.turn_ended)
+        .map(|r| r.run_id.as_str());
     let zen_answer_landed = zen
         && ended_run.is_some()
         && entries
@@ -1823,7 +1871,10 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
                 {
                     continue;
                 }
-                let reason = run.and_then(|r| compaction_runs.get(r.as_str())).cloned().flatten();
+                let reason = run
+                    .and_then(|r| compaction_runs.get(r.as_str()))
+                    .cloned()
+                    .flatten();
                 let item = w.item().filter(|i| matches!(i, TurnItem::Compaction(_)));
                 let status = item.map(TurnItemExt::status);
                 let failed = status == Some(&ItemStatus::Failed);
@@ -2036,9 +2087,15 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
                 ));
             }
             EntryKind::Message { message, projected } => {
-                if let Some(run) = message.run_id.as_ref().filter(|_| is_compaction_command(message)) {
+                if let Some(run) = message
+                    .run_id
+                    .as_ref()
+                    .filter(|_| is_compaction_command(message))
+                {
                     let run = run.as_str();
-                    if !compacted_runs.contains(run) && Some(run) != active_compaction_run.as_deref() {
+                    if !compacted_runs.contains(run)
+                        && Some(run) != active_compaction_run.as_deref()
+                    {
                         let pending_compaction = Some(run) == running_compaction_run;
                         let label = match (pending_compaction, compaction_runs.get(run)) {
                             (true, Some(Some(reason))) => idle_compacting_label(reason),
@@ -2097,7 +2154,9 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
         .last()
         .and_then(|e| assistant(e))
         .is_some_and(|m| m.streaming);
-    let has_working_row = rows.iter().any(|r| matches!(r.kind, RowKind::Working { .. }));
+    let has_working_row = rows
+        .iter()
+        .any(|r| matches!(r.kind, RowKind::Working { .. }));
     if ctx.is_working && !has_working_row && active_header == entries.len() && !working_suppressed {
         rows.push(working_row());
     }
@@ -2112,8 +2171,10 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
             Some(anchor) => {
                 let group_id = work_group_id(&anchor.id);
                 let expanded = ctx.expanded_work_group_ids.contains(&group_id);
-                let grouped: Vec<WorkEntry> =
-                    visible_active.iter().filter_map(|e| work(e).cloned()).collect();
+                let grouped: Vec<WorkEntry> = visible_active
+                    .iter()
+                    .filter_map(|e| work(e).cloned())
+                    .collect();
                 rows.push(Row::new(
                     LIVE_ACTIVITY_ROW_ID,
                     ctx.active_turn_started_at.clone(),
@@ -2124,7 +2185,11 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
                     },
                 ));
                 if expanded {
-                    rows.push(expanded_group_row(&group_id, &anchor.created_at, grouped.clone()));
+                    rows.push(expanded_group_row(
+                        &group_id,
+                        &anchor.created_at,
+                        grouped.clone(),
+                    ));
                 }
                 rows.extend(viewed_images_rows(&group_id, &anchor.created_at, &grouped));
             }
@@ -2184,15 +2249,18 @@ fn attach_created_thread_summaries(
             && matches!(&*projected.item, TurnItem::ThreadCreated(_))
             && let Some(run) = projected.item.run_id()
         {
-            created_by_run.entry(run.to_string()).or_default().push(Row::new(
-                format!("summary:{}", entry.id),
-                entry.created_at.clone(),
-                RowKind::Event {
-                    projected: projected.clone(),
-                    subagents: Vec::new(),
-                    resource_summary: true,
-                },
-            ));
+            created_by_run
+                .entry(run.to_string())
+                .or_default()
+                .push(Row::new(
+                    format!("summary:{}", entry.id),
+                    entry.created_at.clone(),
+                    RowKind::Event {
+                        projected: projected.clone(),
+                        subagents: Vec::new(),
+                        resource_summary: true,
+                    },
+                ));
         }
     }
     let mut result = Vec::with_capacity(rows.len());
@@ -2241,7 +2309,11 @@ fn attach_trailing_tool_groups(rows: Vec<Row>) -> Vec<Row> {
         else {
             continue;
         };
-        let Some(run) = message.run_id.as_ref().filter(|_| message.role == Role::Assistant) else {
+        let Some(run) = message
+            .run_id
+            .as_ref()
+            .filter(|_| message.role == Role::Assistant)
+        else {
             continue;
         };
         let mut last_trailing: Option<usize> = None;
@@ -2354,7 +2426,9 @@ fn finish_grouping(rows: Vec<Row>) -> Vec<Row> {
             let Some(message) = own_user_message(row) else {
                 return (false, None);
             };
-            let previous = index.checked_sub(1).and_then(|i| own_user_message(rows.get(i)));
+            let previous = index
+                .checked_sub(1)
+                .and_then(|i| own_user_message(rows.get(i)));
             let with_next = own_user_message(next).is_some();
             let with_previous = previous.is_some();
             if !with_next && !with_previous {

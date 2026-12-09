@@ -213,7 +213,10 @@ pub fn apply_stream_item(state: &mut ThreadProjection, item: StreamItem) -> Appl
 }
 
 fn upsert<T: Clone, K: PartialEq>(items: &mut Vec<T>, item: T, key: impl Fn(&T) -> &K) {
-    match items.iter().position(|candidate| key(candidate) == key(&item)) {
+    match items
+        .iter()
+        .position(|candidate| key(candidate) == key(&item))
+    {
         Some(index) => items[index] = item,
         None => items.push(item),
     }
@@ -303,14 +306,20 @@ fn apply_event(data: &mut Projection, event: Event, partial: Option<Option<i64>>
         Event::PlanUpdated(e) => {
             base!(e);
             let id = plan_id(&e.payload).map(str::to_owned);
-            match data.plans.iter().position(|plan| plan_id(plan) == id.as_deref()) {
+            match data
+                .plans
+                .iter()
+                .position(|plan| plan_id(plan) == id.as_deref())
+            {
                 Some(index) if id.is_some() => data.plans[index] = e.payload,
                 _ => data.plans.push(e.payload),
             }
         }
         Event::CheckpointCaptured(e) => {
             base!(e);
-            upsert(&mut data.checkpoints, e.payload, |checkpoint| &checkpoint.id);
+            upsert(&mut data.checkpoints, e.payload, |checkpoint| {
+                &checkpoint.id
+            });
         }
         Event::TurnItemUpdated(e) => {
             if e.thread_id != data.thread.id || e.payload.item_type().is_none() {
@@ -426,7 +435,8 @@ fn is_below_partial_window(data: &Projection, item: &TurnItem, latest_local: Opt
     if latest_local.is_some_and(|latest| item.ordinal() <= latest) {
         return true;
     }
-    oldest_local_turn_ordinal(&data.visible_turn_items).is_some_and(|oldest| item.ordinal() < oldest)
+    oldest_local_turn_ordinal(&data.visible_turn_items)
+        .is_some_and(|oldest| item.ordinal() < oldest)
 }
 
 fn should_drop_missing_partial_turn_item(
@@ -463,7 +473,9 @@ fn should_drop_missing_partial_turn_item(
 
 fn upsert_visible_turn_item(data: &mut Projection, item: Item, partial: Option<Option<i64>>) {
     let rows = &data.visible_turn_items;
-    let index = rows.iter().rposition(|row| &row.source_item_id == item.id());
+    let index = rows
+        .iter()
+        .rposition(|row| &row.source_item_id == item.id());
     let next = VisibleItem {
         position: 0,
         visibility: Visibility::Local,
@@ -688,7 +700,8 @@ fn check_turn_item_delta(
     let (text, streaming, status) = text_of(&existing)?;
     match (expected, &*existing) {
         (Expected::Any, _) => {}
-        (Expected::Assistant(id), TurnItem::AssistantMessage(m)) if m.message_id.as_str() == id => {}
+        (Expected::Assistant(id), TurnItem::AssistantMessage(m)) if m.message_id.as_str() == id => {
+        }
         (Expected::Plan(id), TurnItem::ProposedPlan(p)) if p.plan_id.as_str() == id => {}
         _ => return None,
     }
@@ -781,8 +794,13 @@ fn apply_text_delta(
                 return false;
             }
             if let Some(mirror) = &d.mirror_item_id
-                && check_turn_item_delta(state, mirror, Expected::Assistant(d.id.as_str()), d.offset)
-                    .is_none()
+                && check_turn_item_delta(
+                    state,
+                    mirror,
+                    Expected::Assistant(d.id.as_str()),
+                    d.offset,
+                )
+                .is_none()
             {
                 return false;
             }

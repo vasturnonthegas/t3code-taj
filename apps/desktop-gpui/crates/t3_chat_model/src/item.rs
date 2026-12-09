@@ -220,7 +220,10 @@ impl TurnItemExt for TurnItem {
         each_known!(self, it => it.deferred_work.as_ref(), None)
     }
 
-    fn set_deferred_work(&mut self, value: Option<OrchestrationV2TurnItemNotificationDeferredWork>) {
+    fn set_deferred_work(
+        &mut self,
+        value: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
+    ) {
         each_known!(self, it => it.deferred_work = value, ())
     }
 }
@@ -235,5 +238,7 @@ pub fn status_is_active(status: &ItemStatus) -> bool {
 
 /// `DateTime.formatIso(item.startedAt ?? item.updatedAt)`.
 pub fn item_created_at(item: &TurnItem) -> &str {
-    item.started_at().unwrap_or_else(|| item.updated_at()).as_str()
+    item.started_at()
+        .unwrap_or_else(|| item.updated_at())
+        .as_str()
 }
