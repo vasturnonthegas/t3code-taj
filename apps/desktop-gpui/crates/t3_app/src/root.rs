@@ -52,7 +52,7 @@ impl Render for StatusLine {
             ConnectionStatus::StartingServer => (Tone::Info, "Starting server".to_string()),
             ConnectionStatus::Connecting => (Tone::Info, "Connecting".to_string()),
             ConnectionStatus::Connected => (Tone::Success, "Connected".to_string()),
-            ConnectionStatus::Reconnecting { attempt } => {
+            ConnectionStatus::Reconnecting { attempt, .. } => {
                 (Tone::Warning, format!("Reconnecting (attempt {attempt})"))
             }
             ConnectionStatus::Failed(error) => (Tone::Error, format!("Connection failed: {error}")),
