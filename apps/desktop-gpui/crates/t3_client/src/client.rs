@@ -101,23 +101,34 @@ impl Client {
         self.state.clone()
     }
 
-    /// One unary RPC. Calls made while disconnected wait for the next session; a call that was
-    /// sent when the socket dropped fails with [`Error::Disconnected`].
-    pub async fn call(&self, tag: &str, payload: Value) -> Result<Value, Error> {
-        self.call_inner(tag, payload, false).await
+    /// One unary RPC, queued as soon as this is called (polling only waits for the answer).
+    /// Calls made while disconnected wait for the next session; a call that was sent when the
+    /// socket dropped fails with [`Error::Disconnected`].
+    pub fn call(
+        &self,
+        tag: &str,
+        payload: Value,
+    ) -> impl Future<Output = Result<Value, Error>> + Send + 'static {
+        self.call_inner(tag, payload, false)
     }
 
-    async fn call_inner(&self, tag: &str, payload: Value, replay: bool) -> Result<Value, Error> {
+    fn call_inner(
+        &self,
+        tag: &str,
+        payload: Value,
+        replay: bool,
+    ) -> impl Future<Output = Result<Value, Error>> + Send + 'static {
         let (reply, answer) = oneshot::channel();
-        self.ops
-            .send(Op::Call(Call {
-                tag: tag.into(),
-                payload,
-                replay,
-                reply,
-            }))
-            .map_err(|_| Error::Closed)?;
-        answer.await.unwrap_or(Err(Error::Closed))
+        let sent = self.ops.send(Op::Call(Call {
+            tag: tag.into(),
+            payload,
+            replay,
+            reply,
+        }));
+        async move {
+            sent.map_err(|_| Error::Closed)?;
+            answer.await.unwrap_or(Err(Error::Closed))
+        }
     }
 
     /// A stream RPC that restarts with the same payload after a reconnect.
@@ -126,10 +137,7 @@ impl Client {
     }
 
     pub fn subscribe_with(&self, tag: &str, payload: Value, resume: Resume) -> Subscription {
-        let id = SubscriptionId(
-            self.ids
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-        );
+        let id = SubscriptionId(self.ids.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         let (sink, items) = async_channel::unbounded();
         let sub = Sub {
             tag: tag.into(),
@@ -155,7 +163,11 @@ impl Client {
 
     /// `orchestration.subscribeShell`: project and thread list; resumes from its cursor.
     pub fn subscribe_shell(&self) -> Subscription {
-        self.subscribe_with("orchestration.subscribeShell", json!({}), Resume::AfterSequence)
+        self.subscribe_with(
+            "orchestration.subscribeShell",
+            json!({}),
+            Resume::AfterSequence,
+        )
     }
 
     /// `orchestration.subscribeThread`: one thread's snapshot then events; resumes from its cursor.
@@ -175,9 +187,12 @@ impl Client {
         )
     }
 
-    /// `orchestration.dispatchCommand`. Fills in a `commandId` when missing. Only
+    /// `orchestration.dispatchCommand`, queued immediately. Fills in a `commandId` when missing. Only
     /// `message.dispatch` is resent after a dropped socket (same `commandId`, server dedupes).
-    pub async fn dispatch_command(&self, mut command: Value) -> Result<Value, Error> {
+    pub fn dispatch_command(
+        &self,
+        mut command: Value,
+    ) -> impl Future<Output = Result<Value, Error>> + Send + 'static {
         if let Some(fields) = command.as_object_mut() {
             fields
                 .entry("commandId")
@@ -185,7 +200,6 @@ impl Client {
         }
         let replay = command.get("type").and_then(Value::as_str) == Some("message.dispatch");
         self.call_inner("orchestration.dispatchCommand", command, replay)
-            .await
     }
 
     /// Drops the current socket and reconnects now (subscriptions resume from their cursors).
@@ -298,13 +312,11 @@ impl Supervisor {
             other => other?,
         };
         let url = auth::socket_url(&base, &ticket)?;
-        let (socket, _) = tokio::time::timeout(
-            OPEN_TIMEOUT,
-            tokio_tungstenite::connect_async(url.as_str()),
-        )
-        .await
-        .map_err(|_| Error::Socket("socket open timed out".into()))?
-        .map_err(|e| Error::Socket(e.to_string()))?;
+        let (socket, _) =
+            tokio::time::timeout(OPEN_TIMEOUT, tokio_tungstenite::connect_async(url.as_str()))
+                .await
+                .map_err(|_| Error::Socket("socket open timed out".into()))?
+                .map_err(|e| Error::Socket(e.to_string()))?;
         Ok(socket)
     }
 

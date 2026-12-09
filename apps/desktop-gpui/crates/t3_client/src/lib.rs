@@ -18,7 +18,10 @@ pub use cursor::Resume;
 pub enum ConnectionState {
     Connecting,
     Connected,
-    Reconnecting { attempt: u32, error: String },
+    Reconnecting {
+        attempt: u32,
+        error: String,
+    },
     /// Retrying cannot help (credentials refused); waits for [`Client::reconnect`].
     Failed(String),
     Closed,

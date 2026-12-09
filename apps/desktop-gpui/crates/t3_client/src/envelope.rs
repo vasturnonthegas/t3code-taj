@@ -87,7 +87,9 @@ pub enum FromServer {
         exit: Exit,
     },
     /// The whole connection failed.
-    Defect { defect: Value },
+    Defect {
+        defect: Value,
+    },
     Pong,
 }
 
@@ -118,8 +120,12 @@ pub enum Exit {
 #[serde(tag = "_tag")]
 pub enum Cause {
     /// A typed error from the RPC's error schema (`{_tag: "...Error", ...}`).
-    Fail { error: Value },
-    Die { defect: Value },
+    Fail {
+        error: Value,
+    },
+    Die {
+        defect: Value,
+    },
     Interrupt {
         #[serde(rename = "fiberId", default)]
         fiber_id: Option<Value>,

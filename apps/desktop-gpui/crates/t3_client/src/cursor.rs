@@ -89,7 +89,9 @@ mod tests {
         let base = json!({"threadId": "t1"});
         assert_eq!(cursor.payload(&base), base);
 
-        assert!(cursor.accept(&json!({"kind": "snapshot", "snapshotSequence": 10, "projection": {}})));
+        assert!(
+            cursor.accept(&json!({"kind": "snapshot", "snapshotSequence": 10, "projection": {}}))
+        );
         assert!(cursor.accept(&json!({"kind": "event", "sequence": 11, "event": {}})));
         assert!(cursor.accept(&json!({"kind": "synchronized"})));
         assert_eq!(
@@ -115,13 +117,17 @@ mod tests {
     #[test]
     fn shell_cursor_follows_snapshot_updates_and_heartbeats() {
         let mut cursor = Cursor::new(Resume::AfterSequence);
-        cursor.accept(&json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 5, "projects": []}}));
+        cursor.accept(
+            &json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 5, "projects": []}}),
+        );
         assert_eq!(cursor.last(), Some(5));
         cursor.accept(&json!({"kind": "thread.updated", "sequence": 8, "location": "active"}));
         cursor.accept(&json!({"kind": "cursor", "sequence": 9}));
         cursor.accept(&json!({"kind": "synchronized", "throughSequence": 7}));
-        cursor.accept(&json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 2},
-            "resolvedRepositoryIdentityRoots": ["/w"]}));
+        cursor.accept(
+            &json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 2},
+            "resolvedRepositoryIdentityRoots": ["/w"]}),
+        );
         assert_eq!(cursor.payload(&json!({})), json!({"afterSequence": 9}));
     }
 

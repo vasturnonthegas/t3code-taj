@@ -63,13 +63,21 @@ impl Credentials {
 pub fn desktop_bootstrap_token(secret: &str, now_ms: u64) -> String {
     let mut mac =
         Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes keys of any length");
-    mac.update(format!("t3-desktop-bootstrap:{}", now_ms / BOOTSTRAP_TOKEN_WINDOW_MS).as_bytes());
+    mac.update(
+        format!(
+            "t3-desktop-bootstrap:{}",
+            now_ms / BOOTSTRAP_TOKEN_WINDOW_MS
+        )
+        .as_bytes(),
+    );
     hex::encode(mac.finalize().into_bytes())
 }
 
 /// `ws(s)://host/ws?wsTicket=…&orchestrationProtocol=2`.
 pub fn socket_url(http_base: &Url, ticket: &str) -> Result<Url, Error> {
-    let mut url = http_base.join("/ws").map_err(|e| Error::Http(e.to_string()))?;
+    let mut url = http_base
+        .join("/ws")
+        .map_err(|e| Error::Http(e.to_string()))?;
     let scheme = if url.scheme() == "https" { "wss" } else { "ws" };
     url.set_scheme(scheme)
         .map_err(|()| Error::Http(format!("cannot make a socket URL from {http_base}")))?;
@@ -216,6 +224,11 @@ mod tests {
             "ws://127.0.0.1:14110/ws?wsTicket=t+k&orchestrationProtocol=2"
         );
         let base = Url::parse("https://example.test/").unwrap();
-        assert!(socket_url(&base, "x").unwrap().as_str().starts_with("wss://example.test/ws?"));
+        assert!(
+            socket_url(&base, "x")
+                .unwrap()
+                .as_str()
+                .starts_with("wss://example.test/ws?")
+        );
     }
 }

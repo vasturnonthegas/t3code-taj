@@ -25,8 +25,14 @@ async fn accept_socket(listener: &TcpListener) -> Ws {
             request.push(stream.read_u8().await.unwrap());
         }
         let text = String::from_utf8(request).unwrap();
-        assert!(text.starts_with("POST /api/auth/websocket-ticket"), "{text}");
-        assert!(text.to_lowercase().contains("authorization: bearer bearer-1"));
+        assert!(
+            text.starts_with("POST /api/auth/websocket-ticket"),
+            "{text}"
+        );
+        assert!(
+            text.to_lowercase()
+                .contains("authorization: bearer bearer-1")
+        );
         let body = r#"{"ticket":"ticket-1","expiresAt":"2099-01-01T00:00:00.000Z"}"#;
         let response = format!(
             "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
@@ -77,8 +83,15 @@ async fn session_acks_interrupts_resumes_and_replays_only_dispatch() {
     let (shell_id, thread_id) = (shell_req["id"].clone(), thread_req["id"].clone());
 
     let snapshot = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 5, "projects": [], "threads": []}});
-    send(&mut ws, json!({"_tag": "Chunk", "requestId": shell_id, "values": [snapshot]})).await;
-    assert_eq!(recv(&mut ws).await, json!({"_tag": "Ack", "requestId": shell_id}));
+    send(
+        &mut ws,
+        json!({"_tag": "Chunk", "requestId": shell_id, "values": [snapshot]}),
+    )
+    .await;
+    assert_eq!(
+        recv(&mut ws).await,
+        json!({"_tag": "Ack", "requestId": shell_id})
+    );
     assert_eq!(shell.next_item().await.unwrap().unwrap(), snapshot);
 
     let events = [
@@ -86,8 +99,15 @@ async fn session_acks_interrupts_resumes_and_replays_only_dispatch() {
         json!({"kind": "event", "sequence": 4, "event": {"type": "run.updated"}}),
         json!({"kind": "event", "sequence": 4, "event": {"type": "run.updated"}}),
     ];
-    send(&mut ws, json!({"_tag": "Chunk", "requestId": thread_id, "values": events})).await;
-    assert_eq!(recv(&mut ws).await, json!({"_tag": "Ack", "requestId": thread_id}));
+    send(
+        &mut ws,
+        json!({"_tag": "Chunk", "requestId": thread_id, "values": events}),
+    )
+    .await;
+    assert_eq!(
+        recv(&mut ws).await,
+        json!({"_tag": "Ack", "requestId": thread_id})
+    );
     assert_eq!(thread.next_item().await.unwrap().unwrap(), events[0]);
     assert_eq!(thread.next_item().await.unwrap().unwrap(), events[1]);
 
@@ -105,7 +125,9 @@ async fn session_acks_interrupts_resumes_and_replays_only_dispatch() {
         let client = client.clone();
         async move {
             client
-                .dispatch_command(json!({"type": "message.dispatch", "commandId": "c1", "text": "hi"}))
+                .dispatch_command(
+                    json!({"type": "message.dispatch", "commandId": "c1", "text": "hi"}),
+                )
                 .await
         }
     });
@@ -127,8 +149,13 @@ async fn session_acks_interrupts_resumes_and_replays_only_dispatch() {
     .await;
     assert_eq!(dispatch.await.unwrap(), Ok(json!({"sequence": 9})));
 
-    let update = json!({"kind": "thread.updated", "sequence": 6, "location": "active", "thread": {}});
-    send(&mut ws, json!({"_tag": "Chunk", "requestId": resumed["id"], "values": [update]})).await;
+    let update =
+        json!({"kind": "thread.updated", "sequence": 6, "location": "active", "thread": {}});
+    send(
+        &mut ws,
+        json!({"_tag": "Chunk", "requestId": resumed["id"], "values": [update]}),
+    )
+    .await;
     assert_eq!(shell.next_item().await.unwrap().unwrap(), update);
 
     send(

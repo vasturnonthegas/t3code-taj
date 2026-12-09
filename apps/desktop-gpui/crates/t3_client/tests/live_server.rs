@@ -71,7 +71,10 @@ impl Server {
             .await
             .unwrap();
         drop(stdin);
-        log(format!("spawned server pid {pid} on port {PORT}, home {}", home.display()));
+        log(format!(
+            "spawned server pid {pid} on port {PORT}, home {}",
+            home.display()
+        ));
         Self { child, pid }
     }
 
@@ -83,7 +86,10 @@ impl Server {
             Ok(status) => log(format!("server pid {} exited: {:?}", self.pid, status)),
             Err(_) => {
                 let _ = self.child.kill().await;
-                log(format!("server pid {} killed after SIGTERM timeout", self.pid));
+                log(format!(
+                    "server pid {} killed after SIGTERM timeout",
+                    self.pid
+                ));
             }
         }
     }
@@ -109,11 +115,7 @@ async fn wait_until_up(base: &str) {
 }
 
 /// Reads items until `matches` returns true; returns that item.
-async fn until(
-    sub: &Subscription,
-    what: &str,
-    mut matches: impl FnMut(&Value) -> bool,
-) -> Value {
+async fn until(sub: &Subscription, what: &str, mut matches: impl FnMut(&Value) -> bool) -> Value {
     timeout(STEP, async {
         loop {
             let item = sub
@@ -140,10 +142,15 @@ async fn wait_state(client: &Client, want: impl Fn(&ConnectionState) -> bool, wh
 
 fn run_status(item: &Value) -> Option<(&str, &str)> {
     let event = &item["event"];
-    if item["kind"] != "event" || !matches!(event["type"].as_str(), Some("run.created" | "run.updated")) {
+    if item["kind"] != "event"
+        || !matches!(event["type"].as_str(), Some("run.created" | "run.updated"))
+    {
         return None;
     }
-    Some((event["payload"]["id"].as_str()?, event["payload"]["status"].as_str()?))
+    Some((
+        event["payload"]["id"].as_str()?,
+        event["payload"]["status"].as_str()?,
+    ))
 }
 
 /// The replay provider advertises its models only after its first probe, so dispatch retries.
@@ -187,7 +194,10 @@ async fn live_server_round_trip() {
     std::fs::write(workspace.join("README.md"), "# live test\n").unwrap();
 
     let secret = format!("{}{}", uuid().replace('-', ""), uuid().replace('-', ""));
-    let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    let now_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as u64;
     let token = t3_client::desktop_bootstrap_token(&secret, now_ms);
     let server = Server::start(&repo, &home, &token, &secret).await;
     let base = format!("http://127.0.0.1:{PORT}");
@@ -198,8 +208,13 @@ async fn live_server_round_trip() {
     log("connected: token exchanged, ticket issued, /ws open");
 
     let config = client.subscribe_server_config();
-    let snapshot = until(&config, "server config snapshot", |item| item["type"] == "snapshot").await;
-    let providers = snapshot["config"]["providers"].as_array().map_or(0, Vec::len);
+    let snapshot = until(&config, "server config snapshot", |item| {
+        item["type"] == "snapshot"
+    })
+    .await;
+    let providers = snapshot["config"]["providers"]
+        .as_array()
+        .map_or(0, Vec::len);
     log(format!("server config snapshot: {providers} providers"));
 
     let shell = client.subscribe_shell();
@@ -207,8 +222,12 @@ async fn live_server_round_trip() {
     log(format!(
         "shell snapshot: sequence {}, {} projects, {} threads",
         snapshot["snapshot"]["snapshotSequence"],
-        snapshot["snapshot"]["projects"].as_array().map_or(0, Vec::len),
-        snapshot["snapshot"]["threads"].as_array().map_or(0, Vec::len),
+        snapshot["snapshot"]["projects"]
+            .as_array()
+            .map_or(0, Vec::len),
+        snapshot["snapshot"]["threads"]
+            .as_array()
+            .map_or(0, Vec::len),
     ));
 
     let project_id = uuid();
@@ -229,7 +248,9 @@ async fn live_server_round_trip() {
         item["kind"] == "project.updated" && item["project"]["id"] == project_id.as_str()
     })
     .await;
-    log(format!("project {project_id} created and seen on the shell stream"));
+    log(format!(
+        "project {project_id} created and seen on the shell stream"
+    ));
 
     let thread_id = uuid();
     let created = client
@@ -255,8 +276,14 @@ async fn live_server_round_trip() {
     .await;
 
     let thread = client.subscribe_thread(&thread_id);
-    let snapshot = until(&thread, "thread snapshot", |item| item["kind"] == "snapshot").await;
-    log(format!("thread snapshot at sequence {}", snapshot["snapshotSequence"]));
+    let snapshot = until(&thread, "thread snapshot", |item| {
+        item["kind"] == "snapshot"
+    })
+    .await;
+    log(format!(
+        "thread snapshot at sequence {}",
+        snapshot["snapshotSequence"]
+    ));
 
     let sent = send_message(&client, &thread_id, "Show me what you can do", "showcase").await;
     log(format!("message.dispatch (showcase) -> {sent}"));
@@ -265,7 +292,10 @@ async fn live_server_round_trip() {
         if let Some(kind) = item["event"]["type"].as_str() {
             event_types.push(kind.to_owned());
         }
-        matches!(run_status(item), Some((_, "completed" | "failed" | "interrupted" | "cancelled")))
+        matches!(
+            run_status(item),
+            Some((_, "completed" | "failed" | "interrupted" | "cancelled"))
+        )
     })
     .await;
     event_types.dedup();
@@ -275,9 +305,11 @@ async fn live_server_round_trip() {
 
     let first_run = run_status(&done).unwrap().0.to_owned();
     send_message(&client, &thread_id, "Write a file", "approval").await;
-    let active = until(&thread, "second run to start", |item| {
-        matches!(run_status(item), Some((id, "running" | "waiting")) if id != first_run)
-    })
+    let active = until(
+        &thread,
+        "second run to start",
+        |item| matches!(run_status(item), Some((id, "running" | "waiting")) if id != first_run),
+    )
     .await;
     let (run_id, status) = run_status(&active).unwrap();
     let run_id = run_id.to_owned();
@@ -294,11 +326,20 @@ async fn live_server_round_trip() {
         matches!(run_status(item), Some((id, status)) if id == run_id && status != "waiting" && status != "running")
     })
     .await;
-    assert_eq!(run_status(&interrupted).unwrap().1, "interrupted", "{interrupted}");
+    assert_eq!(
+        run_status(&interrupted).unwrap().1,
+        "interrupted",
+        "{interrupted}"
+    );
     log(format!("run {run_id} interrupted"));
 
     client.reconnect();
-    wait_state(&client, |s| matches!(s, ConnectionState::Reconnecting { .. }), "reconnecting").await;
+    wait_state(
+        &client,
+        |s| matches!(s, ConnectionState::Reconnecting { .. }),
+        "reconnecting",
+    )
+    .await;
     log("socket dropped; reconnecting");
     wait_state(&client, |s| *s == ConnectionState::Connected, "reconnected").await;
     log("reconnected");
@@ -321,8 +362,12 @@ async fn live_server_round_trip() {
         .await
         .expect("thread.create after reconnect");
     let resumed = until(&shell, "new thread on the resumed shell stream", |item| {
-        let authoritative = item["kind"] == "snapshot" && item.get("resolvedRepositoryIdentityRoots").is_none();
-        assert!(!authoritative, "resume should replay from the cursor, not resend a snapshot");
+        let authoritative =
+            item["kind"] == "snapshot" && item.get("resolvedRepositoryIdentityRoots").is_none();
+        assert!(
+            !authoritative,
+            "resume should replay from the cursor, not resend a snapshot"
+        );
         item["kind"] == "thread.updated" && item["thread"]["id"] == second_thread.as_str()
     })
     .await;

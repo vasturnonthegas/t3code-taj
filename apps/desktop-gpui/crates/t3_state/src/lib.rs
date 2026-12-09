@@ -167,12 +167,17 @@ impl AppState {
                     cx.notify();
                 }
             }),
-            mirror_stream(&client, cx, Client::subscribe_server_config, |state, item, cx| {
-                if item.get("type").and_then(Value::as_str) == Some("snapshot") {
-                    state.server_config = item.get("config").cloned();
-                    cx.notify();
-                }
-            }),
+            mirror_stream(
+                &client,
+                cx,
+                Client::subscribe_server_config,
+                |state, item, cx| {
+                    if item.get("type").and_then(Value::as_str) == Some("snapshot") {
+                        state.server_config = item.get("config").cloned();
+                        cx.notify();
+                    }
+                },
+            ),
         ];
         self.backend = Some(Backend {
             client,
@@ -205,10 +210,10 @@ impl AppState {
 
     /// Sends one `orchestration.dispatchCommand`; resolves to the server's `{sequence}`.
     pub fn dispatch(&self, command: Value, cx: &mut Context<Self>) -> Task<Result<Value, Error>> {
-        let Some(client) = self.client().cloned() else {
+        let Some(client) = self.client() else {
             return Task::ready(Err(Error::Closed));
         };
-        cx.background_spawn(async move { client.dispatch_command(command).await })
+        cx.background_spawn(client.dispatch_command(command))
     }
 
     /// Opens a thread stream. Dropping the returned subscription closes it.
@@ -287,13 +292,16 @@ fn mirror_stream(
     mut apply: impl FnMut(&mut AppState, Value, &mut Context<AppState>) + 'static,
 ) -> Task<()> {
     let client = client.clone();
+    let mut subscription = open(&client);
     cx.spawn(async move |this, cx| {
         loop {
-            let subscription = open(&client);
             while let Some(item) = subscription.next_item().await {
                 match item {
                     Ok(value) => {
-                        if this.update(cx, |state, cx| apply(state, value, cx)).is_err() {
+                        if this
+                            .update(cx, |state, cx| apply(state, value, cx))
+                            .is_err()
+                        {
                             return;
                         }
                     }
@@ -305,6 +313,7 @@ fn mirror_stream(
                 return;
             }
             cx.background_executor().timer(REOPEN_DELAY).await;
+            subscription = open(&client);
         }
     })
 }
