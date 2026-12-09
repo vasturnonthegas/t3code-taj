@@ -248,7 +248,12 @@ mod tests {
             let keys = cx.update(|cx| normalized(shortcut.keys, cx));
             let shadows: Vec<_> = live
                 .iter()
-                .filter(|(k, a, c)| *k == keys && a != shortcut.action && c.is_some())
+                // The focused terminal owns cmd-n/cmd-w/cmd-shift-[ like web's `terminalFocus` defaults.
+                .filter(|(k, a, c)| {
+                    *k == keys
+                        && a != shortcut.action
+                        && c.as_deref().is_some_and(|c| c != "Terminal")
+                })
                 .collect();
             assert!(
                 shadows.is_empty(),

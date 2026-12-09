@@ -146,6 +146,8 @@ fn main() {
                 Box::new(move |cx: &mut App| {
                     let mut json = driver_state.read(cx).to_json();
                     json["layout"] = root.read(cx).layout_json(cx);
+                    let terminal = root.read(cx).terminal().clone();
+                    json["terminal"] = terminal.update(cx, |t, cx| t.to_json(cx));
                     json["shell"] = shell::to_json(cx);
                     json
                 }),
