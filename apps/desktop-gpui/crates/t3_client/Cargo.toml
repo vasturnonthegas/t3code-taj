@@ -10,10 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-t3_protocol.workspace = true
-anyhow.workspace = true
 async-channel.workspace = true
-base64.workspace = true
 futures.workspace = true
 hex.workspace = true
 hmac.workspace = true
