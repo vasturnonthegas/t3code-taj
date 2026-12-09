@@ -2,7 +2,9 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Escape, InputEvent, MoveDown, MoveUp, Textarea, TextareaState};
+use gpui_kit::component::input::{
+    Escape, Input, InputEvent, InputState, MoveDown, MoveUp, Textarea, TextareaState,
+};
 use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -24,6 +26,21 @@ use crate::draft::{
     client_command,
 };
 use crate::runs::ThreadRuns;
+
+mod jump_action {
+    use gpui_kit as gpui;
+
+    /// `mod+1..9` while the model menu is open picks the n-th listed model (web `modelPicker.jump.*`).
+    #[derive(Clone, Debug, PartialEq, gpui::Action)]
+    #[action(namespace = composer, no_json)]
+    pub struct JumpToModel {
+        pub index: usize,
+    }
+}
+
+pub use jump_action::JumpToModel;
+
+pub(crate) const MODEL_MENU_KEY_CONTEXT: &str = "ComposerModelMenu";
 
 gpui_kit::actions!(
     composer,
@@ -81,6 +98,7 @@ pub struct ComposerView {
     state: Entity<AppState>,
     target: ComposerTarget,
     input: Entity<TextareaState>,
+    model_search: Entity<InputState>,
     /// The draft the editor holds: the target it was loaded for.
     loaded: Option<DraftKey>,
     thread_id: Option<ThreadId>,
@@ -127,12 +145,24 @@ impl ComposerView {
         });
         cx.subscribe_in(&input, window, Self::on_input_event)
             .detach();
+        let model_search = cx.new(|cx| InputState::new(window, cx).placeholder("Search models"));
+        cx.subscribe_in(
+            &model_search,
+            window,
+            |this, _, event, window, cx| match event {
+                InputEvent::Change => cx.notify(),
+                InputEvent::PressEnter { .. } => this.jump_to_model(0, window, cx),
+                _ => {}
+            },
+        )
+        .detach();
         cx.observe_in(&state, window, |this, _, window, cx| this.sync(window, cx))
             .detach();
         let mut this = Self {
             state,
             target,
             input,
+            model_search,
             loaded: None,
             thread_id: None,
             project_id: None,
@@ -202,6 +232,11 @@ impl ComposerView {
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.input.update(cx, |input, cx| input.focus(window, cx));
+    }
+
+    /// Whether a send or launch is waiting for the server; Enter is ignored until it lands.
+    pub fn sending(&self) -> bool {
+        self.in_flight
     }
 
     /// Whether the thread has a turn running (Stop shows, sends queue or steer).
@@ -416,18 +451,18 @@ impl ComposerView {
     }
 
     fn submit(&mut self, intent: SubmitIntent, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.text(cx);
+        if self.editing_queued.is_none() && client_command(&text) == Some(ClientCommand::Model) {
+            self.set_text("", window, cx);
+            self.menu = None;
+            self.toggle_menu(Menu::Model, window, cx);
+            return;
+        }
         if self.in_flight {
             return;
         }
-        let text = self.text(cx);
         if let Some((run_id, previous)) = self.editing_queued.take() {
             self.save_queued_edit(run_id, text, previous, window, cx);
-            return;
-        }
-        if client_command(&text) == Some(ClientCommand::Model) {
-            self.set_text("", window, cx);
-            self.menu = Some(Menu::Model);
-            cx.notify();
             return;
         }
         if text.trim().is_empty() && self.attachments.is_empty() {
@@ -740,40 +775,83 @@ impl ComposerView {
         cx.notify();
     }
 
-    fn toggle_menu(&mut self, menu: Menu, cx: &mut Context<Self>) {
+    fn toggle_menu(&mut self, menu: Menu, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = if self.menu == Some(menu) {
             None
         } else {
             Some(menu)
         };
+        if self.menu == Some(Menu::Model) {
+            self.model_search.update(cx, |search, cx| {
+                search.set_value("", window, cx);
+                search.focus(window, cx);
+            });
+        }
         cx.notify();
     }
 
-    fn open_model_picker(&mut self, _: &OpenModelPicker, _: &mut Window, cx: &mut Context<Self>) {
-        self.toggle_menu(Menu::Model, cx);
+    fn open_model_picker(
+        &mut self,
+        _: &OpenModelPicker,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.toggle_menu(Menu::Model, window, cx);
+    }
+
+    /// The models the open menu lists for the current search, in display order.
+    fn listed_models(&self, cx: &App) -> Vec<(String, String)> {
+        let query = self.model_search.read(cx).value();
+        self.catalog
+            .search(&query)
+            .into_iter()
+            .flat_map(|(provider, models)| {
+                models
+                    .into_iter()
+                    .map(|model| (provider.instance_id.clone(), model.slug.clone()))
+            })
+            .collect()
+    }
+
+    fn jump_to_model(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.menu != Some(Menu::Model) {
+            return;
+        }
+        if let Some((instance, slug)) = self.listed_models(cx).into_iter().nth(index) {
+            self.pick_model(instance, slug, window, cx);
+        }
+    }
+
+    fn on_jump_to_model(
+        &mut self,
+        action: &JumpToModel,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.jump_to_model(action.index, window, cx);
     }
 
     fn open_options_picker(
         &mut self,
         _: &OpenOptionsPicker,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if self
             .selection()
             .is_some_and(|s| !self.catalog.options_for(&s).is_empty())
         {
-            self.toggle_menu(Menu::Options, cx);
+            self.toggle_menu(Menu::Options, window, cx);
         }
     }
 
     fn open_runtime_picker(
         &mut self,
         _: &OpenRuntimePicker,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.toggle_menu(Menu::Runtime, cx);
+        self.toggle_menu(Menu::Runtime, window, cx);
     }
 
     fn close_menu(&mut self, _: &CloseMenu, _: &mut Window, cx: &mut Context<Self>) {
@@ -854,8 +932,6 @@ impl ComposerView {
             .flex_col()
             .gap_1()
             .p_2()
-            .max_h(px(320.))
-            .overflow_y_scroll()
             .rounded_md()
             .border_1()
             .border_color(theme.border)
@@ -866,16 +942,22 @@ impl ComposerView {
         let body: Vec<AnyElement> = match menu {
             Menu::Model => {
                 let mut rows = Vec::new();
-                if self.catalog.providers.is_empty() {
+                let results = self.catalog.search(&self.model_search.read(cx).value());
+                if results.is_empty() {
                     rows.push(
                         div()
                             .text_sm()
                             .text_color(muted)
-                            .child("No models available yet.")
+                            .child(if self.catalog.providers.is_empty() {
+                                "No models available yet."
+                            } else {
+                                "No models match."
+                            })
                             .into_any_element(),
                     );
                 }
-                for provider in &self.catalog.providers {
+                let mut listed = 0;
+                for (provider, models) in results {
                     let heading = match &provider.account {
                         Some(account) => format!("{} · {account}", provider.display_name),
                         None => provider.display_name.clone(),
@@ -893,16 +975,25 @@ impl ComposerView {
                             .child(format!("{heading}{status}"))
                             .into_any_element(),
                     );
-                    for model in &provider.models {
+                    for model in models {
+                        listed += 1;
                         let selected = selection.as_ref().is_some_and(|s| {
                             s.instance_id == provider.instance_id && s.model == model.slug
                         });
                         let (instance, slug) = (provider.instance_id.clone(), model.slug.clone());
+                        let jump = (listed <= 9).then(|| {
+                            div()
+                                .flex_none()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(format!("⌘{listed}"))
+                        });
                         rows.push(
                             menu_row(
                                 format!("composer.model.{}.{}", provider.instance_id, model.slug),
                                 model.name.clone(),
                             )
+                            .children(jump)
                             .ghost()
                             .selected(selected)
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -1035,7 +1126,30 @@ impl ComposerView {
                 }
             }
         };
-        Some(panel.children(body).into_any_element())
+        let search = (menu == Menu::Model).then(|| {
+            Input::new(&self.model_search)
+                .id("composer.model-search")
+                .accessibility_id("composer.model-search")
+                .aria_label("Search models")
+                .small()
+        });
+        let list = div()
+            .id("composer.menu.list")
+            .flex()
+            .flex_col()
+            .gap_1()
+            .max_h(px(320.))
+            .overflow_y_scroll()
+            .children(body);
+        Some(
+            panel
+                .when(menu == Menu::Model, |panel| {
+                    panel.key_context(MODEL_MENU_KEY_CONTEXT)
+                })
+                .children(search)
+                .child(list)
+                .into_any_element(),
+        )
     }
 
     fn render_queue(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -1225,7 +1339,9 @@ impl ComposerView {
                     .ghost()
                     .dropdown_caret(true)
                     .aria_expanded(self.menu == Some(Menu::Project))
-                    .on_click(cx.listener(|this, _, _, cx| this.toggle_menu(Menu::Project, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.toggle_menu(Menu::Project, window, cx)
+                    })),
             );
         }
 
@@ -1251,7 +1367,9 @@ impl ComposerView {
                 .dropdown_caret(true)
                 .tooltip("Model (⌘⇧M)")
                 .aria_expanded(self.menu == Some(Menu::Model))
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_menu(Menu::Model, cx))),
+                .on_click(
+                    cx.listener(|this, _, window, cx| this.toggle_menu(Menu::Model, window, cx)),
+                ),
         );
 
         if let Some(selection) = &selection {
@@ -1271,9 +1389,9 @@ impl ComposerView {
                         .dropdown_caret(true)
                         .tooltip("Model options (⌘⇧E)")
                         .aria_expanded(self.menu == Some(Menu::Options))
-                        .on_click(
-                            cx.listener(|this, _, _, cx| this.toggle_menu(Menu::Options, cx)),
-                        ),
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.toggle_menu(Menu::Options, window, cx)
+                        })),
                 );
             }
         }
@@ -1284,7 +1402,9 @@ impl ComposerView {
                 .dropdown_caret(true)
                 .tooltip("Permissions (⌘⇧A)")
                 .aria_expanded(self.menu == Some(Menu::Runtime))
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_menu(Menu::Runtime, cx))),
+                .on_click(
+                    cx.listener(|this, _, window, cx| this.toggle_menu(Menu::Runtime, window, cx)),
+                ),
         );
 
         let shows_interaction = selection
@@ -1415,6 +1535,7 @@ impl Render for ComposerView {
             .id("composer.root")
             .key_context(KEY_CONTEXT)
             .on_action(cx.listener(Self::open_model_picker))
+            .on_action(cx.listener(Self::on_jump_to_model))
             .on_action(cx.listener(Self::open_options_picker))
             .on_action(cx.listener(Self::open_runtime_picker))
             .on_action(cx.listener(Self::toggle_interaction_mode))
