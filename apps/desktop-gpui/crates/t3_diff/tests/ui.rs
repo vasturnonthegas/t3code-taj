@@ -124,13 +124,15 @@ fn hide_whitespace_recounts(cx: &mut TestAppContext) {
         "diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,2 +1,2 @@\n-  if (x) {\n-return 1;\n+if (x) {\n+  return 2;\n",
     );
     panel.update(cx, |panel, cx| panel.set_document(doc, cx));
-    assert_eq!(json(cx, &panel)["additions"], 2);
-    frame(cx, handle, |window, cx| window.click("diff.whitespace", cx));
+    // Hidden by default, as the web's `diffIgnoreWhitespace` setting.
     let state = json(cx, &panel);
+    assert_eq!(state["hideWhitespace"], true);
     assert_eq!(
         (state["additions"].clone(), state["deletions"].clone()),
         (1.into(), 1.into())
     );
+    frame(cx, handle, |window, cx| window.click("diff.whitespace", cx));
+    assert_eq!(json(cx, &panel)["additions"], 2);
 }
 
 #[gpui_kit::test]

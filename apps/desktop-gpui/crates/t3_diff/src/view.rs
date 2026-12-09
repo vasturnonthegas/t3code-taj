@@ -129,7 +129,7 @@ impl DiffPanel {
             truncated: false,
             layout: Layout::Unified,
             wrap: false,
-            hide_whitespace: false,
+            hide_whitespace: true,
             files_open: true,
             collapse_by_default: false,
             folds: HashMap::new(),
@@ -208,6 +208,13 @@ impl DiffPanel {
             };
         }
         self.rebuild_rows(cx);
+        // Checkpoint diffs come from Git, which hides whitespace better than a re-diff can.
+        if matches!(
+            self.request,
+            Some(DiffRequest::Turn { .. } | DiffRequest::Thread { .. })
+        ) {
+            self.reload(cx);
+        }
     }
 
     /// Shows a parsed document directly (tests, callers that already hold a patch).
@@ -334,10 +341,11 @@ impl DiffPanel {
             .filter(|(thread, _)| thread == request.thread())
             .map(|(_, turns)| turns.clone());
         let root = self.workspace_root(cx);
+        let ignore_whitespace = self.hide_whitespace;
         self.load = Load::Loading;
         cx.notify();
         self._task = Some(cx.spawn(async move |this, cx| {
-            let result = fetch(&client, &request, cached, root, cx).await;
+            let result = fetch(&client, &request, cached, root, ignore_whitespace, cx).await;
             this.update(cx, |this, cx| {
                 if this.generation != generation {
                     return;
@@ -535,6 +543,7 @@ async fn fetch(
     request: &DiffRequest,
     cached: Option<Vec<Turn>>,
     root: Option<String>,
+    ignore_whitespace: bool,
     cx: &mut gpui_kit::AsyncApp,
 ) -> Result<Loaded, String> {
     let thread = request.thread().0.clone();
@@ -584,7 +593,7 @@ async fn fetch(
             };
             (
                 "orchestration.getTurnDiff",
-                json!({"threadId": thread, "fromTurnCount": (turn.count - 1).max(0), "toTurnCount": turn.count}),
+                json!({"threadId": thread, "fromTurnCount": (turn.count - 1).max(0), "toTurnCount": turn.count, "ignoreWhitespace": ignore_whitespace}),
             )
         }
         _ => {
@@ -598,7 +607,7 @@ async fn fetch(
             };
             (
                 "orchestration.getFullThreadDiff",
-                json!({"threadId": thread, "toTurnCount": last.count}),
+                json!({"threadId": thread, "toTurnCount": last.count, "ignoreWhitespace": ignore_whitespace}),
             )
         }
     };
@@ -811,7 +820,7 @@ impl DiffPanel {
             )
             .child(
                 div()
-                    .flex_1()
+                    .flex_shrink(1.)
                     .min_w_0()
                     .flex()
                     .flex_row()
@@ -841,7 +850,7 @@ impl DiffPanel {
                             .child(name.to_owned()),
                     ),
             )
-            .child(counts(file.additions, file.deletions, &p))
+            .child(counts(file.additions, file.deletions, &p).ml_1())
             .test_support()
             .into_any_element()
     }
@@ -1084,17 +1093,16 @@ impl DiffPanel {
 
     fn render_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
         let p = *cx.palette();
-        let (files, additions, deletions, all_folded) = match &self.body {
-            Body::Files { shown, keys, .. } => {
+        let (files, additions, deletions) = match &self.body {
+            Body::Files { shown, .. } => {
                 let files = shown.files();
                 (
                     files.len(),
                     files.iter().map(|f| f.additions).sum::<u32>(),
                     files.iter().map(|f| f.deletions).sum::<u32>(),
-                    rows::all_collapsed(keys, &self.collapsed()),
                 )
             }
-            _ => (0, 0, 0, false),
+            _ => (0, 0, 0),
         };
         let layout = self.layout;
         div()
@@ -1148,27 +1156,6 @@ impl DiffPanel {
                         .text_color(p.text_muted)
                         .child(format!("{files} file{}", if files == 1 { "" } else { "s" }))
                         .child(counts(additions, deletions, &p)),
-                )
-                .child(
-                    IconButton::new(
-                        "diff.collapse-all",
-                        IconName::ChevronsUpDown,
-                        if all_folded {
-                            "Expand all files"
-                        } else {
-                            "Collapse all files"
-                        },
-                    )
-                    .selected(all_folded)
-                    .on_click(cx.listener(|this, _, _, cx| this.toggle_all(cx))),
-                )
-                .child(
-                    IconButton::new("diff.files-toggle", IconName::File, "Show changed files")
-                        .selected(self.files_open)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.files_open = !this.files_open;
-                            cx.notify();
-                        })),
                 )
             })
             .into_any_element()
@@ -1404,6 +1391,8 @@ impl DiffPanel {
                         .id("diff.hscroll")
                         .size_full()
                         .overflow_x_scroll()
+                        // GPUI otherwise turns vertical wheel deltas into horizontal scroll here.
+                        .restrict_scroll_to_axis()
                         .child(div().h_full().min_w_full().w(width).child(list.w_full())),
                     None => div().id("diff.hscroll").size_full().child(list.w_full()),
                 };
@@ -1510,6 +1499,39 @@ impl Render for DiffPanel {
                     )
                     .when(loading && has_files, |this| {
                         this.child(Spinner::new("diff.refreshing").size(px(14.)))
+                    })
+                    .when(has_files, |this| {
+                        let all_folded = match &self.body {
+                            Body::Files { keys, .. } => {
+                                rows::all_collapsed(keys, &self.collapsed())
+                            }
+                            _ => false,
+                        };
+                        this.child(
+                            IconButton::new(
+                                "diff.collapse-all",
+                                IconName::ChevronsUpDown,
+                                if all_folded {
+                                    "Expand all files"
+                                } else {
+                                    "Collapse all files"
+                                },
+                            )
+                            .selected(all_folded)
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_all(cx))),
+                        )
+                        .child(
+                            IconButton::new(
+                                "diff.files-toggle",
+                                IconName::File,
+                                "Show changed files",
+                            )
+                            .selected(self.files_open)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.files_open = !this.files_open;
+                                cx.notify();
+                            })),
+                        )
                     })
                     .when(self.request.is_some(), |this| {
                         this.child(
