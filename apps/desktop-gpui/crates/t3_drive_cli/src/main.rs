@@ -13,7 +13,7 @@
 //!   key    "cmd-a" | "up up enter"       keystrokes through the keymap
 //!   type   "literal text"
 //!   wait-for (--text T | --id ID | --gone T | --state /json/pointer=VALUE) [--timeout-ms MS]
-//!   raw '{"cmd": ...}'
+//!   raw '{"cmd": ...}'                  e.g. '{"cmd":"resize","width":900,"height":600}'
 //! ```
 //!
 //! DIR defaults to `$T3_DRIVE_DIR`. Prints the driver's JSON reply. Exit 0 ok, 1 driver error,

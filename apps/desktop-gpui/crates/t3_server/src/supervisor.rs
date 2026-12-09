@@ -116,6 +116,7 @@ impl Supervisor {
                 }
             };
             self.pid.store(child.id().unwrap_or(0), Ordering::SeqCst);
+            tracing::info!(pid = child.id(), "server child spawned");
 
             let ready = wait_ready(&http, &self.http_base, &readiness_secret);
             tokio::pin!(ready);

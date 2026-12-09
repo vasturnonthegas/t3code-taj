@@ -322,3 +322,20 @@ fn server_push_replaces_settings(cx: &mut TestAppContext) {
     });
     assert_eq!(setting(cx, &view, "snoozeLimitedThreads"), json!(true));
 }
+
+#[gpui_kit::test]
+fn open_key_and_escape_return_to_the_thread(cx: &mut TestAppContext) {
+    let (state, _, handle) = open(cx);
+    cx.update(t3_settings::init);
+    let thread = Route::Thread(t3_state::ThreadId("thread-1".into()));
+    state.update(cx, |state, cx| state.navigate(thread.clone(), cx));
+    cx.run_until_parked();
+
+    cx.simulate_keystrokes(handle, t3_settings::OPEN_KEYS);
+    assert_eq!(
+        cx.update(|cx| state.read(cx).route.clone()),
+        Route::Settings
+    );
+    cx.simulate_keystrokes(handle, t3_settings::CLOSE_KEYS);
+    assert_eq!(cx.update(|cx| state.read(cx).route.clone()), thread);
+}
