@@ -210,21 +210,31 @@ fn thread_watch_wakes_render_as_one_line_that_opens_the_session(cx: &mut TestApp
     let chat = cx.update(|cx| view.read(cx).chat().cloned()).expect("chat");
     let timeline = chat.read_with(cx, |chat, _| chat.timeline.clone());
     let notification = |id: &str, ordinal: i64, source: Value, summary: &str| {
-        json!({"visibility": "local", "item": {"id": id, "threadId": "orc", "ordinal": ordinal,
-            "type": "notification", "status": "completed", "source": source,
-            "outcome": "completed", "summary": summary}})
+        t3_chat_rows::fixture::notification("orc", id, ordinal, source, summary)
     };
     timeline.update(cx, |timeline, cx| {
         timeline.apply_stream_item(
-            &json!({"kind": "snapshot", "projection": {
-            "thread": {"id": "orc", "title": "Orchestrator"},
-            "visibleTurnItems": [
-                notification("n1", 1, json!({"kind": "thread_watch", "threadId": "w1",
-                    "runId": "r1", "status": "completed"}), "\"Say hello\" finished its turn"),
-                notification("n2", 2, json!({"kind": "thread_watch", "threadId": "gone",
-                    "runId": "r2", "status": "failed"}), "\"Old work\" failed"),
-                notification("n3", 3, json!({"kind": "monitor"}), "A monitor line"),
-            ]}}),
+            &t3_chat_rows::fixture::snapshot(
+                "orc",
+                "Orchestrator",
+                vec![
+                    notification(
+                        "n1",
+                        1,
+                        json!({"kind": "thread_watch", "threadId": "w1",
+                        "runId": "r1", "status": "completed"}),
+                        "\"Say hello\" finished its turn",
+                    ),
+                    notification(
+                        "n2",
+                        2,
+                        json!({"kind": "thread_watch", "threadId": "gone",
+                        "runId": "r2", "status": "failed"}),
+                        "\"Old work\" failed",
+                    ),
+                    notification("n3", 3, json!({"kind": "monitor"}), "A monitor line"),
+                ],
+            ),
             cx,
         )
     });
@@ -239,7 +249,11 @@ fn thread_watch_wakes_render_as_one_line_that_opens_the_session(cx: &mut TestApp
         );
         assert_eq!(
             window.find("timeline.row-n3").label(),
-            Some("Notification, Done")
+            Some("Activity, 1 step")
+        );
+        assert_eq!(
+            window.find("timeline.entry-n3").label(),
+            Some("A monitor line")
         );
         window.click("wake.open-n1", cx);
     });

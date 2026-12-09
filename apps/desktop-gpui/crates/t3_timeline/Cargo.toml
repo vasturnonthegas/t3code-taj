@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 t3_chat_model.workspace = true
 t3_chat_rows.workspace = true
+t3_protocol.workspace = true
 t3_state.workspace = true
 t3_ui.workspace = true
 gpui-kit.workspace = true

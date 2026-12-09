@@ -5,33 +5,32 @@ use gpui_kit::{
     AppContext as _, Bounds, Entity, Pixels, ScrollDelta, TestAppContext, WindowHandle, base::Root,
     point, px, size,
 };
-use serde_json::{Value, json};
+use std::sync::atomic::{AtomicI64, Ordering};
+
+use serde_json::Value;
+use t3_chat_rows::fixture;
 use t3_state::ThreadId;
 use t3_timeline::{Entry, Follow, PILL_DELAY, TimelineView};
 
 const VIEWPORT: f32 = 600.;
 
 fn item(i: usize) -> Value {
-    let kind = if i.is_multiple_of(2) {
-        "user_message"
+    let text = format!("Message {i}\nsecond line of {i}");
+    let id = format!("r{i}");
+    if i.is_multiple_of(2) {
+        fixture::user_message("t1", &id, i as i64, &text)
     } else {
-        "assistant_message"
-    };
-    json!({"id": format!("r{i}"), "threadId": "t1", "ordinal": i, "type": kind,
-        "status": "completed", "text": format!("Message {i}\nsecond line of {i}")})
+        fixture::assistant_message("t1", &id, i as i64, &text, false)
+    }
 }
 
 fn snapshot(range: std::ops::Range<usize>) -> Value {
-    let items: Vec<_> = range
-        .map(|i| json!({"visibility": "local", "item": item(i)}))
-        .collect();
-    json!({"kind": "snapshot", "snapshotSequence": 1,
-        "projection": {"thread": {"id": "t1", "title": "T"}, "visibleTurnItems": items}})
+    fixture::snapshot("t1", "T", range.map(item).collect())
 }
 
 fn upsert(item: Value) -> Value {
-    json!({"kind": "event", "sequence": 2,
-        "event": {"type": "turn-item.updated", "threadId": "t1", "payload": item}})
+    static SEQUENCE: AtomicI64 = AtomicI64::new(1);
+    fixture::upsert(SEQUENCE.fetch_add(1, Ordering::Relaxed) + 1, item)
 }
 
 struct Harness {
@@ -135,6 +134,7 @@ fn streaming_growth_keeps_the_end_and_only_changes_the_streaming_row(cx: &mut Te
         let mut streaming = item(11);
         streaming["text"] = text.clone().into();
         streaming["streaming"] = true.into();
+        streaming["status"] = "running".into();
         harness.feed(cx, upsert(streaming));
         assert!(bottom_visible(harness.bounds(cx, "r11")), "chunk {chunk}");
     }

@@ -6,15 +6,19 @@
 //! "anchor at the end", a released list holds its row, and prepending history is a plain
 //! `splice(0..0, n)`. The history control is an overlay, never row 0, for the same reason.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Entity, FontWeight, IntoElement, ListAlignment, ListOffset, ListState,
-    Pixels, Render, Role, ScrollEvent, SharedString, Task, Window, div, list, px,
+    AnyElement, App, Context, Entity, FontWeight, IntoElement, ListAlignment, ListOffset,
+    ListState, Pixels, Render, Role, ScrollEvent, SharedString, Subscription, Task, Window, div,
+    list, px,
 };
 use serde_json::{Value, json};
+use t3_chat_model::ToolCallVisibility;
+use t3_chat_rows::{RowHost, RowHostEvent};
 use t3_state::{AppState, ThreadId};
 use t3_ui::metrics::{TEXT_MD, TEXT_SM};
 use t3_ui::{ActivePalette as _, EmptyState, Icon, IconName, Spinner};
@@ -47,6 +51,8 @@ pub struct TimelineView {
     stream: Option<Task<()>>,
     stream_open: bool,
     error: Option<SharedString>,
+    host: Option<Entity<RowHost>>,
+    _host_events: Option<Subscription>,
 }
 
 impl TimelineView {
@@ -70,7 +76,19 @@ impl TimelineView {
             stream: None,
             stream_open: false,
             error: None,
+            host: None,
+            _host_events: None,
         }
+    }
+
+    /// The open thread's row host (open inspectors, folds, live output, request answers).
+    pub fn host(&self) -> Option<&Entity<RowHost>> {
+        self.host.as_ref()
+    }
+
+    /// The thread's projection, for chrome that reads runs or pending requests.
+    pub fn doc(&self) -> &ThreadDoc {
+        &self.doc
     }
 
     pub fn state(&self) -> &Entity<AppState> {
@@ -121,6 +139,17 @@ impl TimelineView {
         self.stream_open = false;
         self.error = None;
         self.doc = ThreadDoc::new(thread.as_ref().map_or("", |id| id.0.as_str()));
+        self.host = thread.as_ref().map(|id| {
+            let state = self.state.clone();
+            let id = id.0.clone();
+            cx.new(|_| RowHost::new(Some(Rc::new(state)), id))
+        });
+        self._host_events = self.host.as_ref().map(|host| {
+            cx.subscribe(host, |this, _, event, cx| match event {
+                RowHostEvent::Refold => this.derive(cx),
+                RowHostEvent::Rows(_) => this.rewrap(cx),
+            })
+        });
         self.history = HistoryWindow::default();
         self.entries.clear();
         self.keys.clear();
@@ -168,10 +197,35 @@ impl TimelineView {
 
     /// Applies one `subscribeThread` item. Public so tests can feed a recorded stream.
     pub fn apply_stream_item(&mut self, item: &Value, cx: &mut Context<Self>) {
-        if self.doc.apply(item) == Applied::Changed {
-            self.error = None;
-            self.sync_entries(cx);
+        match self.doc.apply(item) {
+            Applied::Changed => {
+                self.error = None;
+                self.derive(cx);
+            }
+            Applied::Resync => {
+                self.stream = None;
+                self.stream_open = false;
+                self.ensure_stream(cx);
+            }
+            Applied::Unchanged => {}
         }
+    }
+
+    fn derive(&mut self, cx: &mut Context<Self>) {
+        self.doc.tool_call_visibility = tool_call_visibility(&self.state, cx);
+        match self.host.clone() {
+            Some(host) => self.doc.derive(Some((&host, host.read(cx)))),
+            None => self.doc.derive(None),
+        }
+        self.sync_entries(cx);
+    }
+
+    fn rewrap(&mut self, cx: &mut Context<Self>) {
+        match self.host.clone() {
+            Some(host) => self.doc.rewrap(Some((&host, host.read(cx)))),
+            None => self.doc.rewrap(None),
+        }
+        self.sync_entries(cx);
     }
 
     fn sync_entries(&mut self, cx: &mut Context<Self>) {
@@ -342,6 +396,7 @@ impl TimelineView {
             "threadId": self.thread.as_ref().map(|id| id.0.clone()),
             "loaded": self.doc.loaded(),
             "rows": self.doc.rows().len(),
+            "kinds": self.doc.rows().iter().map(|row| row.kind()).collect::<Vec<_>>(),
             "shown": self.entries.len(),
             "earlier": self.earlier,
             "following": self.follow.is_following(),
@@ -439,6 +494,15 @@ impl TimelineView {
         }
         None
     }
+}
+
+fn tool_call_visibility(state: &Entity<AppState>, cx: &App) -> ToolCallVisibility {
+    let setting = state
+        .read(cx)
+        .server_config
+        .as_ref()
+        .and_then(|config| config.get("settings")?.get("toolCallVisibility")?.as_str());
+    setting.map_or_else(ToolCallVisibility::default, ToolCallVisibility::parse)
 }
 
 impl Render for TimelineView {
