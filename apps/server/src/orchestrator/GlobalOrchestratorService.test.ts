@@ -28,6 +28,7 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
+import * as DocumentText from "../provider/DocumentText.ts";
 import * as ProviderRegistryMock from "../provider/testUtils/providerRegistryMock.ts";
 import * as ServerSettingsService from "../serverSettings.ts";
 import * as GlobalOrchestrator from "./GlobalOrchestratorService.ts";
@@ -81,8 +82,8 @@ const makeHarness = Effect.gen(function* () {
 
   const dispatch = (command: OrchestrationV2ServerCommand) =>
     Effect.sync(() => {
-      const thread = threads.get(command.threadId as ThreadId);
-      if (command.type === "thread.pin" && thread) thread.pinned = true;
+      const thread = command.type === "thread.pin" ? threads.get(command.threadId) : undefined;
+      if (thread) thread.pinned = true;
       return { sequence: 1 } as never;
     });
 
@@ -106,8 +107,10 @@ const makeHarness = Effect.gen(function* () {
       dispatch,
     }),
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
+      namedProjectsRoot: root,
       ensureScratchProject: Effect.succeed({ projectId: scratchProjectId }),
     }),
+    Layer.mock(DocumentText.DocumentText)({}),
     ProviderRegistryMock.layer([provider(claude, "claudeAgent"), provider(cursor, "cursor")]),
   );
   return { threads, launches, layer };
@@ -126,7 +129,14 @@ const withService = <A, E>(
   body: (
     service: GlobalOrchestrator.GlobalOrchestratorService["Service"],
     harness: Effect.Success<typeof makeHarness>,
-  ) => Effect.Effect<A, E, ServerSettingsService.ServerSettingsService | ServerConfig.ServerConfig>,
+  ) => Effect.Effect<
+    A,
+    E,
+    | ServerSettingsService.ServerSettingsService
+    | ServerConfig.ServerConfig
+    | FileSystem.FileSystem
+    | Path.Path
+  >,
 ) =>
   Effect.gen(function* () {
     const harness = yield* makeHarness;
