@@ -12,7 +12,10 @@ import {
   type ModelSelection,
   type ProjectScript,
   type RuntimeMode,
+  type OrchestrationV2Run,
+  type OrchestrationV2ServerCommand,
   type OrchestrationV2ThreadShell,
+  RunId,
   ThreadId,
 } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -62,6 +65,12 @@ const clientLaunchHarness = (input: {
   readonly refusedByCeiling?: true;
   /** A thread making the call, instead of a client. */
   readonly callerThread?: OrchestrationV2ThreadShell;
+  /** The orchestrator thread and the model its workers run. */
+  readonly orchestrator?: { readonly threadId: ThreadId; readonly worker: ModelSelection | null };
+  /** Commands dispatched after launch, such as a watch. */
+  readonly dispatched?: Array<OrchestrationV2ServerCommand>;
+  /** The launched run's status by the time the launch reads it back. */
+  readonly runStatusAfterLaunch?: OrchestrationV2Run["status"];
 }) => {
   const projectId = ProjectId.make("project:client-target");
   const modelSelection = {
@@ -79,6 +88,14 @@ const clientLaunchHarness = (input: {
     }),
     ServerSettings.layerTest({
       fallbackModelSelection: input.fallbackModel ?? null,
+      ...(input.orchestrator === undefined
+        ? {}
+        : {
+            orchestrator: {
+              threadId: input.orchestrator.threadId,
+              workerModelSelection: input.orchestrator.worker,
+            },
+          }),
       ...(input.defaultRuntimeMode === undefined
         ? {}
         : { defaultRuntimeMode: input.defaultRuntimeMode }),
@@ -127,6 +144,19 @@ const clientLaunchHarness = (input: {
       capabilities: new Set(["orchestration" as const]),
     }),
     Layer.mock(ThreadManagement.ThreadManagementService)({
+      dispatch: (command) =>
+        Effect.sync(() => {
+          input.dispatched?.push(command);
+          return {} as never;
+        }),
+      getThreadRecords: (threadId) =>
+        Effect.succeed({
+          thread: { id: threadId },
+          runs:
+            input.runStatusAfterLaunch === undefined
+              ? []
+              : [{ id: RunId.make(`run:${threadId}`), status: input.runStatusAfterLaunch }],
+        } as never),
       // A thread exists once a launch started it.
       getThreadShell: (threadId) => {
         if (threadId === input.callerThread?.id) return Effect.succeed(input.callerThread);
@@ -173,7 +203,16 @@ const clientLaunchHarness = (input: {
               title: launch.title,
               modelSelection: launch.modelSelection,
             },
-            runs: [],
+            runs:
+              launch.initialMessage === undefined
+                ? []
+                : [
+                    {
+                      id: RunId.make(`run:${launch.threadId}`),
+                      userMessageId: launch.initialMessage.messageId,
+                      status: "queued",
+                    },
+                  ],
           },
           resumed: false,
         } as unknown as ThreadLaunch.ThreadLaunchResult);
@@ -1074,5 +1113,77 @@ it.effect("an agent cannot delete the built-in scratch project, even with force"
       code: "invalid_request",
       message: expect.stringMatching(/scratch|no project/i),
     });
+  }),
+);
+
+it.effect("the orchestrator's watched worker runs the worker model and reports a quick end", () =>
+  Effect.gen(function* () {
+    const orchestratorId = ThreadId.make("thread:orchestrator");
+    const worker = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-6.1-sol" };
+    const caller = (id: ThreadId) =>
+      ({
+        id,
+        projectId: ProjectId.make("project:scratch"),
+        modelSelection: {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          model: "claude-opus",
+        },
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        providerInstanceId: ProviderInstanceId.make("claudeAgent"),
+        activeRunId: "run:caller",
+        archivedAt: null,
+        deletedAt: null,
+      }) as unknown as OrchestrationV2ThreadShell;
+    const launchAs = Effect.fn("test.launchAs")(function* (
+      callerId: ThreadId,
+      params: { readonly watch?: boolean; readonly modelSelection?: ModelSelection },
+    ) {
+      const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+      const dispatched: Array<OrchestrationV2ServerCommand> = [];
+      const { projectId, dependencies } = clientLaunchHarness({
+        runtimeModeCeiling: "full-access",
+        launched,
+        dispatched,
+        callerThread: caller(callerId),
+        orchestrator: { threadId: orchestratorId, worker },
+        runStatusAfterLaunch: "failed",
+      });
+      const toolkit = yield* ProjectToolkit.pipe(
+        Effect.provide(
+          McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(
+            Layer.provide(dependencies),
+          ),
+        ),
+      );
+      const result = yield* toolkit
+        .handle("t3_thread_launch", { projectId, title: "Worker", message: "Fix it", ...params })
+        .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+      return { result: result.at(-1)?.result, launched, dispatched };
+    });
+
+    const watched = yield* launchAs(orchestratorId, { watch: true });
+    expect(watched.launched[0]?.modelSelection).toEqual(worker);
+    expect(watched.dispatched).toMatchObject([
+      {
+        type: "thread.watch.set",
+        threadId: watched.launched[0]?.threadId,
+        watcherThreadId: orchestratorId,
+        watching: true,
+      },
+    ]);
+    // It failed before the watch began, so no wake will come: the launch says so instead.
+    expect(watched.result).toMatchObject({ watching: true, status: "failed" });
+
+    const named = yield* launchAs(orchestratorId, {
+      modelSelection: { instanceId: ProviderInstanceId.make("claudeAgent"), model: "claude-opus" },
+    });
+    expect(named.launched[0]?.modelSelection.model).toBe("claude-opus");
+    expect(named.dispatched).toEqual([]);
+
+    const ordinary = yield* launchAs(ThreadId.make("thread:ordinary"), {});
+    expect(ordinary.launched[0]?.modelSelection.model).toBe("claude-opus");
+    expect(ordinary.result).toMatchObject({ status: "queued" });
+    expect(ordinary.result).not.toHaveProperty("watching");
   }),
 );

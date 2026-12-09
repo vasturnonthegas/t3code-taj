@@ -6,8 +6,22 @@ import {
   T3_CODE_ORCHESTRATION_INSTRUCTIONS,
   t3AcpPromptWithInstructions,
   t3OrchestrationPrompt,
+  t3CodeOrchestrationSections,
   t3OrchestrationSystemPrompt,
 } from "./orchestrationInstructions.ts";
+
+describe("T3 orchestration instructions", () => {
+  it.each([true, false])(
+    "keep every section under Codex's 4,000-byte entry limit (native subagents: %s)",
+    (nativeSubagents) => {
+      const sections = t3CodeOrchestrationSections(nativeSubagents);
+      for (const section of sections) {
+        assert.isBelow(new TextEncoder().encode(section).byteLength, 4_000);
+      }
+      assert.include(sections.join("\n"), "`watch:true`, or `t3_thread_watch`, end your turn");
+    },
+  );
+});
 
 describe("T3 device instructions", () => {
   it.each([
