@@ -447,7 +447,10 @@ impl Render for TimelineView {
             .id("timeline.root")
             .accessibility_id("timeline.root")
             .role(Role::Log)
-            .aria_label("Conversation")
+            .aria_label(match self.earlier {
+                0 => "Conversation".to_string(),
+                n => format!("Conversation, {n} earlier messages not loaded"),
+            })
             .relative()
             .size_full()
             .min_h_0();

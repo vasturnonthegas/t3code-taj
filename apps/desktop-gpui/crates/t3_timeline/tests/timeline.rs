@@ -12,7 +12,7 @@ use t3_timeline::{Entry, Follow, PILL_DELAY, TimelineView};
 const VIEWPORT: f32 = 600.;
 
 fn item(i: usize) -> Value {
-    let kind = if i % 2 == 0 {
+    let kind = if i.is_multiple_of(2) {
         "user_message"
     } else {
         "assistant_message"
