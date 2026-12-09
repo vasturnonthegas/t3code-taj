@@ -191,11 +191,27 @@ fn is_transient(status: StatusCode) -> bool {
 async fn status_error(what: &str, response: reqwest::Response) -> Error {
     let status = response.status();
     let body = response.text().await.unwrap_or_default();
-    let message = format!("{what}: HTTP {status} {}", body.trim());
+    describe_status(what, status, &body)
+}
+
+/// Server errors are JSON (`{_tag, message?, reason?, traceId}`); keep the readable part.
+fn describe_status(what: &str, status: StatusCode, body: &str) -> Error {
+    let json = serde_json::from_str::<serde_json::Value>(body).ok();
+    let field = |key: &str| {
+        json.as_ref()
+            .and_then(|json| json.get(key))
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    };
+    let detail = field("message")
+        .or_else(|| field("reason").map(|reason| reason.replace('_', " ")))
+        .unwrap_or_else(|| body.trim().to_owned());
     if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
-        Error::Unauthorized(message)
+        Error::Unauthorized(format!(
+            "The server refused this app's credentials ({detail})"
+        ))
     } else {
-        Error::Http(message)
+        Error::Http(format!("{what}: HTTP {status} {detail}"))
     }
 }
 
@@ -213,6 +229,21 @@ mod tests {
         assert_eq!(
             desktop_bootstrap_token("secret", 0),
             desktop_bootstrap_token("secret", BOOTSTRAP_TOKEN_WINDOW_MS - 1)
+        );
+    }
+
+    #[test]
+    fn status_errors_keep_the_readable_part() {
+        let body = r#"{"_tag":"EnvironmentAuthInvalidError","code":"auth_invalid","reason":"invalid_credential","traceId":"222b"}"#;
+        let error = describe_status("socket ticket", StatusCode::UNAUTHORIZED, body);
+        assert!(
+            matches!(&error, Error::Unauthorized(message) if message == "The server refused this app's credentials (invalid credential)"),
+            "{error:?}"
+        );
+        let error = describe_status("socket ticket", StatusCode::BAD_REQUEST, "plain text ");
+        assert!(
+            matches!(&error, Error::Http(message) if message == "socket ticket: HTTP 400 Bad Request plain text"),
+            "{error:?}"
         );
     }
 

@@ -1209,7 +1209,7 @@ impl ThreadSidebar {
                 ConnectionStatus::Failed(error) => EmptyState::new(
                     "sidebar.empty",
                     IconName::TriangleAlert,
-                    "Can't reach the server",
+                    "Can't connect to the server",
                 )
                 .description(error.clone())
                 .action(
@@ -1224,7 +1224,14 @@ impl ThreadSidebar {
                     IconName::LoaderCircle,
                     "Reconnecting\u{2026}",
                 )
-                .description(error.clone()),
+                .description(error.clone())
+                .action(
+                    Button::new("sidebar.retry")
+                        .accessibility_id("sidebar.retry")
+                        .small()
+                        .label("Retry now")
+                        .on_click(move |_, _, cx| state.read(cx).reconnect()),
+                ),
                 ConnectionStatus::Idle => {
                     EmptyState::new("sidebar.empty", IconName::Inbox, "Not connected")
                         .description("Threads appear once a server is connected.")

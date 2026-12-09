@@ -10,6 +10,7 @@ use t3_orchestrator::{OrchestratorEvent, OrchestratorView};
 use t3_settings::{Page, SettingsView};
 use t3_shell::window_state::WindowTracker;
 use t3_state::{AppState, ConnectionStatus, Route};
+use t3_terminal::TerminalDrawer;
 use t3_threads::ThreadSidebar;
 use t3_ui::layout::AppLayout;
 use t3_ui::metrics::TEXT_SM;
@@ -22,6 +23,7 @@ pub struct RootView {
     orchestrator: Entity<OrchestratorView>,
     settings: Entity<SettingsView>,
     diff: Entity<DiffPanel>,
+    terminal: Entity<TerminalDrawer>,
     empty: AnyView,
     new_composer: Entity<ComposerView>,
     _tracker: Option<Entity<WindowTracker>>,
@@ -127,8 +129,9 @@ impl RootView {
                 }
             })
             .into();
+        let terminal = cx.new(|cx| TerminalDrawer::new(state.clone(), empty.clone(), cx));
         let layout = cx.new(|cx| {
-            let mut layout = AppLayout::new(sidebar.into(), empty.clone(), window, cx);
+            let mut layout = AppLayout::new(sidebar.into(), terminal.clone().into(), window, cx);
             layout.set_right_panel(Some(diff.clone().into()), cx);
             layout.set_status(Some(status), cx);
             layout
@@ -153,6 +156,7 @@ impl RootView {
             orchestrator,
             settings,
             diff,
+            terminal,
             empty,
             new_composer: composer,
             _tracker: tracker,
@@ -175,10 +179,14 @@ impl RootView {
             Route::Orchestrator => (self.orchestrator.clone().into(), "Orchestrator".into()),
             Route::Settings => (self.settings.clone().into(), "Settings".into()),
         };
-        self.layout.update(cx, |layout, cx| {
-            layout.set_main(main, cx);
-            layout.set_title(title, cx);
-        });
+        self.terminal
+            .update(cx, |terminal, cx| terminal.set_main(main, cx));
+        self.layout
+            .update(cx, |layout, cx| layout.set_title(title, cx));
+    }
+
+    pub fn terminal(&self) -> &Entity<TerminalDrawer> {
+        &self.terminal
     }
 
     pub fn show_settings(

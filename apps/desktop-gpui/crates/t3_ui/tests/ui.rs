@@ -123,6 +123,39 @@ fn dragging_handles_resizes_within_limits(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn shrinking_the_window_keeps_the_main_column_visible(cx: &mut TestAppContext) {
+    let (handle, layout) = open_layout(cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let center = window.find(ids::SIDEBAR_RESIZE).bounds().center();
+        window.drag(center, point(px(2000.), center.y), cx);
+        let center = window.find(ids::RIGHT_PANEL_RESIZE).bounds().center();
+        window.drag(center, point(px(0.), center.y), cx);
+    })
+    .unwrap();
+
+    cx.simulate_window_resize(handle.into(), size(px(800.), px(560.)));
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let main = window.find(ids::MAIN).bounds();
+        let panel = window.find(ids::RIGHT_PANEL).bounds();
+        assert!(main.size.width >= px(300.), "main squeezed to {main:?}");
+        assert!(panel.right() <= px(800.), "panel overflows: {panel:?}");
+        assert_eq!(panel.size.width, layout::RIGHT_PANEL_MIN_WIDTH);
+    })
+    .unwrap();
+
+    cx.simulate_window_resize(handle.into(), size(px(1280.), px(800.)));
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find(ids::SIDEBAR).bounds().size.width, px(440.));
+        assert_eq!(window.find(ids::RIGHT_PANEL).bounds().size.width, px(480.));
+    })
+    .unwrap();
+    cx.update(|cx| assert_eq!(layout.read(cx).right_panel_width(), px(480.)));
+}
+
+#[gpui_kit::test]
 fn gallery_renders_in_both_themes_with_unique_ids(cx: &mut TestAppContext) {
     cx.update(t3_ui::init);
     let handle = cx.open_window(size(px(1180.), px(900.)), |window, cx| {

@@ -259,6 +259,17 @@ fn handle(
                 }))
             })?
         }
+        "resize" => {
+            let dimension = |key: &str| {
+                request[key]
+                    .as_f64()
+                    .map(|value| gpui_kit::px(value as f32))
+                    .ok_or_else(|| anyhow!("resize needs numeric width and height"))
+            };
+            let size = gpui_kit::size(dimension("width")?, dimension("height")?);
+            window_handle.update(cx, |_, window, _| window.resize(size))?;
+            Ok(json!({"width": f32::from(size.width), "height": f32::from(size.height)}))
+        }
         "tree" => window_handle.update(cx, |_, window, cx| -> Result<Value> {
             let nodes = ax::tree(window, cx)?;
             Ok(json!({

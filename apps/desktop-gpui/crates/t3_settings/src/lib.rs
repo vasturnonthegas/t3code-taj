@@ -14,9 +14,12 @@ pub mod providers;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::input::{Escape, InputEvent, InputState};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Entity, IntoElement, Render, Subscription, Task, Window};
+use gpui_kit::{
+    App, Context, Entity, FocusHandle, Global, IntoElement, KeyBinding, Render, Subscription, Task,
+    WeakEntity, Window, actions, div,
+};
 use serde_json::{Value, json};
 use t3_client::Error;
 use t3_protocol::Rpc as _;
@@ -28,8 +31,35 @@ use fields::{Change, Field};
 
 const ORCHESTRATOR_ENSURE: &str = "orchestrator.ensure";
 
-/// Applies the saved appearance at startup. A `--theme` flag on the command line wins.
+actions!(settings, [OpenSettings, CloseSettings]);
+
+const KEY_CONTEXT: &str = "Settings";
+/// Web defaults: `mod+,` opens settings, Escape returns to where the user was.
+pub const OPEN_KEYS: &str = "cmd-,";
+pub const CLOSE_KEYS: &str = "escape";
+
+#[derive(Default)]
+struct Views(Vec<WeakEntity<SettingsView>>);
+
+impl Global for Views {}
+
+/// Registers the settings keys and applies the saved appearance at startup. A `--theme` flag on
+/// the command line wins over the saved appearance.
 pub fn init(cx: &mut App) {
+    // `cmd-,` itself is bound app-wide by `t3_app`'s keymap (`tern::OpenSettings`).
+    cx.bind_keys([KeyBinding::new(
+        CLOSE_KEYS,
+        CloseSettings,
+        Some(KEY_CONTEXT),
+    )]);
+    cx.on_action(|_: &OpenSettings, cx| {
+        let view = cx
+            .try_global::<Views>()
+            .and_then(|views| views.0.iter().rev().find_map(WeakEntity::upgrade));
+        if let Some(view) = view {
+            view.update(cx, |view, cx| view.open(cx));
+        }
+    });
     if std::env::args().any(|arg| arg == "--theme") {
         return;
     }
@@ -79,6 +109,10 @@ pub struct SettingsView {
     create_error: Option<String>,
     worker_picker_open: bool,
     appearance_file: Option<PathBuf>,
+    /// The route Settings was opened from; closing returns there.
+    return_to: Route,
+    shown: bool,
+    focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -90,7 +124,10 @@ impl SettingsView {
                 .clean_on_escape()
         });
         let subscriptions = vec![
-            cx.observe(&state, |this, _, cx| this.sync(cx)),
+            cx.observe_in(&state, window, |this, _, window, cx| {
+                this.follow_route(window, cx);
+                this.sync(cx);
+            }),
             cx.subscribe(&search, |this, input, event, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.query = input.read(cx).value().trim().to_owned();
@@ -118,8 +155,13 @@ impl SettingsView {
             create_error: None,
             worker_picker_open: false,
             appearance_file: appearance::path(),
+            return_to: Route::Empty,
+            shown: false,
+            focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         };
+        let weak = cx.entity().downgrade();
+        cx.default_global::<Views>().0.push(weak);
         this.sync(cx);
         this
     }
@@ -144,6 +186,39 @@ impl SettingsView {
     /// Where the theme choice is saved; `None` keeps it in memory only.
     pub fn set_appearance_file(&mut self, path: Option<PathBuf>) {
         self.appearance_file = path;
+    }
+
+    /// Opens Settings over the current route.
+    pub fn open(&mut self, cx: &mut Context<Self>) {
+        self.state
+            .update(cx, |state, cx| state.navigate(Route::Settings, cx));
+    }
+
+    /// Closes the open worker picker, else leaves Settings for the route it was opened from.
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        if self.worker_picker_open {
+            self.worker_picker_open = false;
+            cx.notify();
+            return;
+        }
+        let route = self.return_to.clone();
+        self.state.update(cx, |state, cx| {
+            if state.route == Route::Settings {
+                state.navigate(route, cx);
+            }
+        });
+    }
+
+    /// Remembers where Settings was opened from, and takes focus on entry so its keys work.
+    fn follow_route(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let route = self.state.read(cx).route.clone();
+        let entering = route == Route::Settings && !self.shown;
+        self.shown = route == Route::Settings;
+        if !self.shown {
+            self.return_to = route;
+        } else if entering {
+            window.focus(&self.focus, cx);
+        }
     }
 
     pub fn show_page(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
@@ -470,6 +545,17 @@ fn describe(error: &Error) -> String {
 
 impl Render for SettingsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        pages::render(self, window, cx)
+        div()
+            .size_full()
+            .key_context(KEY_CONTEXT)
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &CloseSettings, _, cx| this.close(cx)))
+            // The search box takes Escape to clear itself; once it is empty, Escape leaves.
+            .capture_action(cx.listener(|this, _: &Escape, _, cx| {
+                if this.query.is_empty() {
+                    this.close(cx);
+                }
+            }))
+            .child(pages::render(self, window, cx))
     }
 }
