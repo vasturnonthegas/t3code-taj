@@ -71,6 +71,8 @@ const clientLaunchHarness = (input: {
   readonly dispatched?: Array<OrchestrationV2ServerCommand>;
   /** The launched run's status by the time the launch reads it back. */
   readonly runStatusAfterLaunch?: OrchestrationV2Run["status"];
+  /** The owner's latest message in the calling thread. */
+  readonly ownerMessage?: string;
 }) => {
   const projectId = ProjectId.make("project:client-target");
   const modelSelection = {
@@ -156,6 +158,10 @@ const clientLaunchHarness = (input: {
             input.runStatusAfterLaunch === undefined
               ? []
               : [{ id: RunId.make(`run:${threadId}`), status: input.runStatusAfterLaunch }],
+          messages:
+            input.ownerMessage === undefined
+              ? []
+              : [{ role: "user", createdBy: "user", text: input.ownerMessage }],
         } as never),
       // A thread exists once a launch started it.
       getThreadShell: (threadId) => {
@@ -230,6 +236,9 @@ const clientLaunchHarness = (input: {
             : Option.none(),
         ),
       workspaceScanDirectory: Effect.succeed,
+      snapshot: Effect.succeed({
+        projects: [{ id: projectId, title: "Hello Lab", deletedAt: null }],
+      } as never),
     }),
     Layer.mock(PeerForwarding.PeerForwarding)({}),
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
@@ -1141,7 +1150,9 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
         readonly watch?: boolean;
         readonly modelSelection?: ModelSelection;
         readonly projectId?: ProjectId;
+        readonly scratch?: boolean;
       },
+      owner?: { readonly message: string; readonly providers: ReadonlyArray<ServerProvider> },
     ) {
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const dispatched: Array<OrchestrationV2ServerCommand> = [];
@@ -1152,6 +1163,7 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
         callerThread: caller(callerId),
         orchestrator: { threadId: orchestratorId, worker },
         runStatusAfterLaunch: "failed",
+        ...(owner === undefined ? {} : { ownerMessage: owner.message, providers: owner.providers }),
       });
       const toolkit = yield* ProjectToolkit.pipe(
         Effect.provide(
@@ -1161,7 +1173,12 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
         ),
       );
       const result = yield* toolkit
-        .handle("t3_thread_launch", { projectId, title: "Worker", message: "Fix it", ...params })
+        .handle("t3_thread_launch", {
+          ...(params.scratch === true ? {} : { projectId }),
+          title: "Worker",
+          message: "Fix it",
+          ...params,
+        })
         .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
       return { result: result.at(-1)?.result, launched, dispatched };
     });
@@ -1193,6 +1210,54 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
     expect(ownProject.result).toMatchObject({
       code: "invalid_request",
       message: expect.stringContaining("t3_project_list"),
+    });
+
+    // Two subscriptions match the owner's words: refused whichever one the model picked.
+    const replay = (instanceId: string, displayName: string): ServerProvider => ({
+      instanceId: ProviderInstanceId.make(instanceId),
+      driver: ProviderDriverKind.make("acpRegistry"),
+      displayName,
+      enabled: true,
+      installed: true,
+      version: "test",
+      status: "ready",
+      auth: { status: "authenticated" },
+      checkedAt: "2026-12-09T00:00:00.000Z",
+      models: [{ slug: "showcase", name: "Showcase", isCustom: false, capabilities: null }],
+      slashCommands: [],
+      skills: [],
+    });
+    const subscriptions = [
+      replay("claudeAgent", "Replay work"),
+      replay("codex", "Replay personal"),
+    ];
+    const ambiguous = yield* launchAs(
+      orchestratorId,
+      { modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "showcase" } },
+      { message: "Start a session on my Replay account", providers: subscriptions },
+    );
+    expect(ambiguous.launched).toEqual([]);
+    expect(ambiguous.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("ask the user which one"),
+    });
+    const unique = yield* launchAs(
+      orchestratorId,
+      { modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "showcase" } },
+      { message: "Start a session in Hello Lab on Replay personal", providers: subscriptions },
+    );
+    expect(unique.launched[0]?.modelSelection.instanceId).toBe("codex");
+
+    // The owner named a project: a scratch folder is refused, with the project's id.
+    const scratch = yield* launchAs(
+      orchestratorId,
+      { scratch: true },
+      { message: "Start a session in Hello Lab on Replay personal", providers: subscriptions },
+    );
+    expect(scratch.launched).toEqual([]);
+    expect(scratch.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("projectId project:client-target"),
     });
 
     const ordinary = yield* launchAs(ThreadId.make("thread:ordinary"), {});
