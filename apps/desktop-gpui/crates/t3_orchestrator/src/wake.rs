@@ -4,7 +4,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, FontWeight, Role, Window, div, px};
-use t3_chat_rows::{Row, RowBody, WorkStatus};
+use t3_chat_rows::{Notification, Row};
 use t3_state::{Route, ThreadId};
 use t3_ui::metrics::{TEXT_MD, TEXT_SM};
 use t3_ui::{ActivePalette as _, Badge, Icon, IconName, Tone};
@@ -12,12 +12,13 @@ use t3_ui::{ActivePalette as _, Badge, Icon, IconName, Tone};
 use crate::model::{summary_title, wake_line};
 
 pub(crate) fn render(row: &Row, window: &mut Window, cx: &mut App) -> AnyElement {
-    let RowBody::Notification {
+    let Some(Notification {
         source,
         summary,
         subject: Some(subject),
         subject_status,
-    } = &row.body
+        ..
+    }) = row.notification()
     else {
         return plain(row, window, cx);
     };
@@ -34,7 +35,7 @@ pub(crate) fn render(row: &Row, window: &mut Window, cx: &mut App) -> AnyElement
             .map(|thread| thread.title.clone())
     });
     let title = listed
-        .or_else(|| summary_title(summary).map(str::to_owned))
+        .or_else(|| summary_title(&summary).map(str::to_owned))
         .unwrap_or_else(|| "A session".into());
     let (headline, label, tone) = wake_line(&title, subject_status.as_deref().unwrap_or(""));
     let p = *cx.palette();
@@ -106,17 +107,5 @@ pub(crate) fn render(row: &Row, window: &mut Window, cx: &mut App) -> AnyElement
 }
 
 fn plain(row: &Row, window: &mut Window, cx: &mut App) -> AnyElement {
-    let summary = match &row.body {
-        RowBody::Notification { summary, .. } => Some(summary.clone()),
-        _ => None,
-    };
-    let work = Row {
-        body: RowBody::Work {
-            title: "Notification".into(),
-            status: WorkStatus::Completed,
-            detail: summary,
-        },
-        ..row.clone()
-    };
-    t3_chat_rows::render(&work, window, cx)
+    t3_chat_rows::render_as(t3_chat_rows::WORK, row, window, cx)
 }

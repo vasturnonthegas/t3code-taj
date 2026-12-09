@@ -18,8 +18,8 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::base::text::{CodeBlock, Link, SelectionFormat, TextView, TextViewStyle};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClipboardItem, ElementId, FontStyle, Global, HighlightStyle, Hsla, Role, SharedString,
-    div, px, rems, rgb,
+    AnyElement, App, ClipboardItem, ElementId, FontStyle, Global, HighlightStyle, Hsla, Role,
+    SharedString, div, px, rems, rgb,
 };
 use t3_ui::{ActivePalette as _, Icon, IconName, Palette, tooltip};
 
@@ -138,7 +138,9 @@ fn style(p: &Palette) -> TextViewStyle {
 }
 
 fn allowed_url(url: &str) -> bool {
-    let scheme = url.split_once(':').map(|(scheme, _)| scheme.to_ascii_lowercase());
+    let scheme = url
+        .split_once(':')
+        .map(|(scheme, _)| scheme.to_ascii_lowercase());
     matches!(
         scheme.as_deref(),
         Some("http" | "https" | "mailto" | "irc" | "ircs" | "xmpp")

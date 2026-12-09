@@ -172,16 +172,19 @@ pub fn splice_plan(old: &[(SharedString, u64)], new: &[(SharedString, u64)]) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use t3_chat_rows::RowBody;
+    use t3_chat_model::{Row as ModelRow, RowKind};
 
     fn rows(n: usize) -> Vec<Arc<Row>> {
         (0..n)
             .map(|i| {
-                Arc::new(Row {
-                    id: format!("r{i}").into(),
-                    revision: 0,
-                    body: RowBody::UserMessage { text: "hi".into() },
-                })
+                let model = ModelRow {
+                    id: format!("r{i}"),
+                    created_at: None,
+                    continues_work_log: false,
+                    history_end_ordinal: None,
+                    kind: RowKind::SentMessage { text: "hi".into() },
+                };
+                Arc::new(Row::new(Arc::new(model), 0, None))
             })
             .collect()
     }

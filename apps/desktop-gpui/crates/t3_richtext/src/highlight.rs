@@ -273,17 +273,96 @@ const SHELL_KEYWORDS: &[&str] = &[
     "cd", "exit",
 ];
 const SQL_KEYWORDS: &[&str] = &[
-    "select", "from", "where", "and", "or", "not", "insert", "into", "values", "update", "set",
-    "delete", "create", "table", "index", "drop", "alter", "add", "join", "left", "right",
-    "inner", "outer", "on", "group", "by", "order", "having", "limit", "offset", "as", "distinct",
-    "union", "all", "primary", "key", "foreign", "references", "default", "unique", "begin",
-    "commit", "rollback", "with", "case", "when", "then", "else", "end", "is", "in", "like",
+    "select",
+    "from",
+    "where",
+    "and",
+    "or",
+    "not",
+    "insert",
+    "into",
+    "values",
+    "update",
+    "set",
+    "delete",
+    "create",
+    "table",
+    "index",
+    "drop",
+    "alter",
+    "add",
+    "join",
+    "left",
+    "right",
+    "inner",
+    "outer",
+    "on",
+    "group",
+    "by",
+    "order",
+    "having",
+    "limit",
+    "offset",
+    "as",
+    "distinct",
+    "union",
+    "all",
+    "primary",
+    "key",
+    "foreign",
+    "references",
+    "default",
+    "unique",
+    "begin",
+    "commit",
+    "rollback",
+    "with",
+    "case",
+    "when",
+    "then",
+    "else",
+    "end",
+    "is",
+    "in",
+    "like",
 ];
 const RUBY_KEYWORDS: &[&str] = &[
-    "alias", "and", "begin", "break", "case", "class", "def", "defined?", "do", "else", "elsif",
-    "end", "ensure", "for", "if", "in", "module", "next", "not", "or", "redo", "rescue", "retry",
-    "return", "self", "super", "then", "undef", "unless", "until", "when", "while", "yield",
-    "require", "attr_reader", "attr_accessor",
+    "alias",
+    "and",
+    "begin",
+    "break",
+    "case",
+    "class",
+    "def",
+    "defined?",
+    "do",
+    "else",
+    "elsif",
+    "end",
+    "ensure",
+    "for",
+    "if",
+    "in",
+    "module",
+    "next",
+    "not",
+    "or",
+    "redo",
+    "rescue",
+    "retry",
+    "return",
+    "self",
+    "super",
+    "then",
+    "undef",
+    "unless",
+    "until",
+    "when",
+    "while",
+    "yield",
+    "require",
+    "attr_reader",
+    "attr_accessor",
 ];
 const CSS_KEYWORDS: &[&str] = &[
     "@media",
@@ -296,8 +375,19 @@ const CSS_KEYWORDS: &[&str] = &[
 ];
 
 const C_CONSTANTS: &[&str] = &[
-    "true", "false", "null", "undefined", "nil", "None", "True", "False", "NULL", "nullptr", "NaN",
-    "Infinity", "iota",
+    "true",
+    "false",
+    "null",
+    "undefined",
+    "nil",
+    "None",
+    "True",
+    "False",
+    "NULL",
+    "nullptr",
+    "NaN",
+    "Infinity",
+    "iota",
 ];
 
 fn grammar(lang: &str) -> Option<Grammar> {
@@ -315,112 +405,110 @@ fn grammar(lang: &str) -> Option<Grammar> {
         quotes: &['"', '\'', '`'],
         capitalized_types: true,
     };
-    let grammar = match lang {
-        "ts" | "tsx" | "typescript" | "js" | "jsx" | "javascript" | "mjs" | "cjs" | "mts" | "cts" => {
-            c_like(TS_KEYWORDS)
-        }
-        "go" | "golang" => c_like(GO_KEYWORDS),
-        "java" | "kotlin" | "kt" | "kts" | "swift" | "scala" | "dart" | "cs" | "csharp" | "c#" => {
-            c_like(JVM_KEYWORDS)
-        }
-        "c" | "h" | "cpp" | "c++" | "cc" | "cxx" | "hpp" | "hh" | "objc" | "objective-c" | "m" => {
-            Grammar {
+    let grammar =
+        match lang {
+            "ts" | "tsx" | "typescript" | "js" | "jsx" | "javascript" | "mjs" | "cjs" | "mts"
+            | "cts" => c_like(TS_KEYWORDS),
+            "go" | "golang" => c_like(GO_KEYWORDS),
+            "java" | "kotlin" | "kt" | "kts" | "swift" | "scala" | "dart" | "cs" | "csharp"
+            | "c#" => c_like(JVM_KEYWORDS),
+            "c" | "h" | "cpp" | "c++" | "cc" | "cxx" | "hpp" | "hh" | "objc" | "objective-c"
+            | "m" => Grammar {
                 quotes: &['"', '\''],
                 ..c_like(C_KEYWORDS)
-            }
-        }
-        "rust" | "rs" => Grammar {
-            family: Family::Rust,
-            keywords: RUST_KEYWORDS,
-            constants: &["true", "false", "None", "Some", "Ok", "Err"],
-            line_comments: C_LINE,
-            block_comment: C_BLOCK,
-            quotes: &['"'],
-            capitalized_types: true,
-        },
-        "python" | "py" | "python3" | "pyi" => Grammar {
-            family: Family::Python,
-            keywords: PY_KEYWORDS,
-            constants: C_CONSTANTS,
-            line_comments: &["#"],
-            block_comment: None,
-            quotes: &['"', '\''],
-            capitalized_types: true,
-        },
-        "sh" | "bash" | "zsh" | "shell" | "console" | "shellsession" | "fish" => Grammar {
-            family: Family::Shell,
-            keywords: SHELL_KEYWORDS,
-            constants: &["true", "false"],
-            line_comments: &["#"],
-            block_comment: None,
-            quotes: &['"', '\''],
-            capitalized_types: false,
-        },
-        "json" | "jsonc" | "json5" => Grammar {
-            family: Family::Json,
-            keywords: &[],
-            constants: &["true", "false", "null"],
-            line_comments: C_LINE,
-            block_comment: C_BLOCK,
-            quotes: &['"'],
-            capitalized_types: false,
-        },
-        "toml" | "ini" => Grammar {
-            family: Family::Toml,
-            keywords: &[],
-            constants: &["true", "false"],
-            line_comments: &["#", ";"],
-            block_comment: None,
-            quotes: &['"', '\''],
-            capitalized_types: false,
-        },
-        "yaml" | "yml" => Grammar {
-            family: Family::Yaml,
-            keywords: &[],
-            constants: &["true", "false", "null", "yes", "no", "on", "off", "~"],
-            line_comments: &["#"],
-            block_comment: None,
-            quotes: &['"', '\''],
-            capitalized_types: false,
-        },
-        "css" | "scss" | "less" => Grammar {
-            family: Family::Css,
-            keywords: CSS_KEYWORDS,
-            constants: &[],
-            line_comments: if lang == "css" { &[] } else { C_LINE },
-            block_comment: C_BLOCK,
-            quotes: &['"', '\''],
-            capitalized_types: false,
-        },
-        "sql" | "postgres" | "postgresql" | "mysql" | "sqlite" => Grammar {
-            family: Family::Sql,
-            keywords: SQL_KEYWORDS,
-            constants: &["null", "true", "false"],
-            line_comments: &["--"],
-            block_comment: C_BLOCK,
-            quotes: &['\'', '"'],
-            capitalized_types: false,
-        },
-        "ruby" | "rb" => Grammar {
-            family: Family::Ruby,
-            keywords: RUBY_KEYWORDS,
-            constants: &["true", "false", "nil"],
-            line_comments: &["#"],
-            block_comment: None,
-            quotes: &['"', '\''],
-            capitalized_types: true,
-        },
-        "diff" | "patch" => Grammar {
-            family: Family::Diff,
-            keywords: &[],
-            constants: &[],
-            line_comments: &[],
-            block_comment: None,
-            quotes: &[],
-            capitalized_types: false,
-        },
-        _ => return None,
-    };
+            },
+            "rust" | "rs" => Grammar {
+                family: Family::Rust,
+                keywords: RUST_KEYWORDS,
+                constants: &["true", "false", "None", "Some", "Ok", "Err"],
+                line_comments: C_LINE,
+                block_comment: C_BLOCK,
+                quotes: &['"'],
+                capitalized_types: true,
+            },
+            "python" | "py" | "python3" | "pyi" => Grammar {
+                family: Family::Python,
+                keywords: PY_KEYWORDS,
+                constants: C_CONSTANTS,
+                line_comments: &["#"],
+                block_comment: None,
+                quotes: &['"', '\''],
+                capitalized_types: true,
+            },
+            "sh" | "bash" | "zsh" | "shell" | "console" | "shellsession" | "fish" => Grammar {
+                family: Family::Shell,
+                keywords: SHELL_KEYWORDS,
+                constants: &["true", "false"],
+                line_comments: &["#"],
+                block_comment: None,
+                quotes: &['"', '\''],
+                capitalized_types: false,
+            },
+            "json" | "jsonc" | "json5" => Grammar {
+                family: Family::Json,
+                keywords: &[],
+                constants: &["true", "false", "null"],
+                line_comments: C_LINE,
+                block_comment: C_BLOCK,
+                quotes: &['"'],
+                capitalized_types: false,
+            },
+            "toml" | "ini" => Grammar {
+                family: Family::Toml,
+                keywords: &[],
+                constants: &["true", "false"],
+                line_comments: &["#", ";"],
+                block_comment: None,
+                quotes: &['"', '\''],
+                capitalized_types: false,
+            },
+            "yaml" | "yml" => Grammar {
+                family: Family::Yaml,
+                keywords: &[],
+                constants: &["true", "false", "null", "yes", "no", "on", "off", "~"],
+                line_comments: &["#"],
+                block_comment: None,
+                quotes: &['"', '\''],
+                capitalized_types: false,
+            },
+            "css" | "scss" | "less" => Grammar {
+                family: Family::Css,
+                keywords: CSS_KEYWORDS,
+                constants: &[],
+                line_comments: if lang == "css" { &[] } else { C_LINE },
+                block_comment: C_BLOCK,
+                quotes: &['"', '\''],
+                capitalized_types: false,
+            },
+            "sql" | "postgres" | "postgresql" | "mysql" | "sqlite" => Grammar {
+                family: Family::Sql,
+                keywords: SQL_KEYWORDS,
+                constants: &["null", "true", "false"],
+                line_comments: &["--"],
+                block_comment: C_BLOCK,
+                quotes: &['\'', '"'],
+                capitalized_types: false,
+            },
+            "ruby" | "rb" => Grammar {
+                family: Family::Ruby,
+                keywords: RUBY_KEYWORDS,
+                constants: &["true", "false", "nil"],
+                line_comments: &["#"],
+                block_comment: None,
+                quotes: &['"', '\''],
+                capitalized_types: true,
+            },
+            "diff" | "patch" => Grammar {
+                family: Family::Diff,
+                keywords: &[],
+                constants: &[],
+                line_comments: &[],
+                block_comment: None,
+                quotes: &[],
+                capitalized_types: false,
+            },
+            _ => return None,
+        };
     Some(grammar)
 }
 
@@ -504,7 +592,9 @@ impl Lexer<'_> {
     }
 
     fn line_end(&self) -> usize {
-        self.rest().find('\n').map_or(self.code.len(), |i| self.at + i)
+        self.rest()
+            .find('\n')
+            .map_or(self.code.len(), |i| self.at + i)
     }
 
     fn run(mut self) -> Vec<(Range<usize>, Token)> {
@@ -525,9 +615,9 @@ impl Lexer<'_> {
             }
             if b.is_ascii_digit() {
                 self.number();
-            } else if is_ident_start(b) || (self.grammar.family == Family::Css && b == b'-') {
-                self.word();
-            } else if b == b'!' && self.grammar.family == Family::Css {
+            } else if is_ident_start(b)
+                || (self.grammar.family == Family::Css && matches!(b, b'-' | b'!'))
+            {
                 self.word();
             } else {
                 self.at += self.rest().chars().next().map_or(1, char::len_utf8);
@@ -551,9 +641,7 @@ impl Lexer<'_> {
         let shell_word_start = self.at == 0 || self.bytes[self.at - 1].is_ascii_whitespace();
         let line_comment = self.grammar.line_comments.iter().any(|marker| {
             rest.starts_with(marker)
-                && (*marker != "#"
-                    || self.grammar.family != Family::Shell
-                    || shell_word_start)
+                && (*marker != "#" || self.grammar.family != Family::Shell || shell_word_start)
         });
         if line_comment && !self.c_preprocessor() {
             let end = self.line_end();
@@ -570,7 +658,11 @@ impl Lexer<'_> {
 
     fn string(&mut self) -> bool {
         let rest = self.rest();
-        let Some(quote) = rest.chars().next().filter(|c| self.grammar.quotes.contains(c)) else {
+        let Some(quote) = rest
+            .chars()
+            .next()
+            .filter(|c| self.grammar.quotes.contains(c))
+        else {
             return false;
         };
         if self.grammar.family == Family::Rust && quote == '\'' {
@@ -607,8 +699,10 @@ impl Lexer<'_> {
         }
         let start = self.at;
         self.at = end;
-        let property = matches!(self.grammar.family, Family::Json | Family::Yaml | Family::Toml)
-            && self.rest().trim_start_matches([' ', '\t']).starts_with(':');
+        let property = matches!(
+            self.grammar.family,
+            Family::Json | Family::Yaml | Family::Toml
+        ) && self.rest().trim_start_matches([' ', '\t']).starts_with(':');
         self.push(
             start..end,
             if property {
@@ -682,10 +776,7 @@ impl Lexer<'_> {
             && (self.bytes[self.at].is_ascii_alphanumeric()
                 || self.bytes[self.at] == b'_'
                 || (self.bytes[self.at] == b'.'
-                    && self
-                        .bytes
-                        .get(self.at + 1)
-                        .is_some_and(u8::is_ascii_digit)))
+                    && self.bytes.get(self.at + 1).is_some_and(u8::is_ascii_digit)))
         {
             self.at += 1;
         }
@@ -715,9 +806,9 @@ impl Lexer<'_> {
         let next = self.rest().trim_start_matches([' ', '\t']).bytes().next();
         let token = if matches(self.grammar.keywords) {
             Some(Token::Keyword)
-        } else if matches(self.grammar.constants) {
-            Some(Token::Constant)
-        } else if self.grammar.family == Family::Shell && word.starts_with('$') {
+        } else if matches(self.grammar.constants)
+            || (self.grammar.family == Family::Shell && word.starts_with('$'))
+        {
             Some(Token::Constant)
         } else if self.grammar.family == Family::Rust && next == Some(b'!') {
             Some(Token::Function)
