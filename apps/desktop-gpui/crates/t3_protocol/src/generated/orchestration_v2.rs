@@ -2309,25 +2309,15 @@ crate::tagged_union! {
 OrchestrationV2PendingBackgroundTask, "kind" {
     Subagent(OrchestrationV2PendingBackgroundTaskSubagent) = "subagent",
     Command(OrchestrationV2PendingBackgroundTaskCommand) = "command",
-    Monitor(OrchestrationV2PendingBackgroundTaskMonitor) = "monitor",
-    BackgroundTask(OrchestrationV2PendingBackgroundTaskBackgroundTask) = "background_task",
-} keep {
-}
-}
-
-crate::tagged_union! {
-OrchestrationV2PendingBackgroundTask2, "kind" {
-    Subagent(OrchestrationV2PendingBackgroundTask2Subagent) = "subagent",
-    Command(OrchestrationV2PendingBackgroundTask2Command) = "command",
-    Monitor(OrchestrationV2PendingBackgroundTask2Command) = "monitor",
-    BackgroundTask(OrchestrationV2PendingBackgroundTask2Command) = "background_task",
+    Monitor(OrchestrationV2PendingBackgroundTaskCommand) = "monitor",
+    BackgroundTask(OrchestrationV2PendingBackgroundTaskCommand) = "background_task",
 } keep {
 }
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2PendingBackgroundTask2Command {
+pub struct OrchestrationV2PendingBackgroundTaskCommand {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub command: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2353,7 +2343,7 @@ pub struct OrchestrationV2PendingBackgroundTask2Command {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2PendingBackgroundTask2Subagent {
+pub struct OrchestrationV2PendingBackgroundTaskSubagent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub command: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2379,96 +2369,6 @@ pub struct OrchestrationV2PendingBackgroundTask2Subagent {
     pub provider_instance_id: Option<ProviderInstanceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub child_thread_id: Option<ThreadId>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-pub enum OrchestrationV2PendingBackgroundTaskBackgroundTask {
-    OrchestrationV2PendingBackgroundTaskBackgroundTask0(
-        OrchestrationV2PendingBackgroundTaskCommand0,
-    ),
-    OrchestrationV2PendingBackgroundTaskBackgroundTask02(
-        OrchestrationV2PendingBackgroundTaskCommand0,
-    ),
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-pub enum OrchestrationV2PendingBackgroundTaskCommand {
-    OrchestrationV2PendingBackgroundTaskCommand0(OrchestrationV2PendingBackgroundTaskCommand0),
-    OrchestrationV2PendingBackgroundTaskCommand02(OrchestrationV2PendingBackgroundTaskCommand0),
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2PendingBackgroundTaskCommand0 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub item_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source_thread_id: Option<String>,
-    pub task_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parent_task_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub native_item_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub run_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub awaited: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub needs_user_action: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub needs_user_action_at: Option<String>,
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-pub enum OrchestrationV2PendingBackgroundTaskMonitor {
-    OrchestrationV2PendingBackgroundTaskMonitor0(OrchestrationV2PendingBackgroundTaskCommand0),
-    OrchestrationV2PendingBackgroundTaskMonitor02(OrchestrationV2PendingBackgroundTaskCommand0),
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-pub enum OrchestrationV2PendingBackgroundTaskSubagent {
-    OrchestrationV2PendingBackgroundTaskSubagent0(OrchestrationV2PendingBackgroundTaskSubagent0),
-    OrchestrationV2PendingBackgroundTaskSubagent02(OrchestrationV2PendingBackgroundTaskSubagent0),
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2PendingBackgroundTaskSubagent0 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub item_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source_thread_id: Option<String>,
-    pub task_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parent_task_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub native_item_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub run_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub awaited: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub needs_user_action: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub needs_user_action_at: Option<String>,
-    pub kind: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider_instance_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub child_thread_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -2703,8 +2603,8 @@ pub struct OrchestrationV2ProviderSession {
     pub cwd: String,
     pub model: Option<String>,
     pub capabilities: OrchestrationV2ProviderCapabilities,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub extension_statuses: Option<Vec<OrchestrationV2ProviderSessionExtensionStatusesItem>>,
+    #[serde(default)]
+    pub extension_statuses: Vec<OrchestrationV2ProviderSessionExtensionStatusesItem>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub startup_phase: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2757,26 +2657,14 @@ pub struct OrchestrationV2ProviderThread {
     pub last_run_ordinal: Option<i64>,
     pub handoff_ids: Vec<ContextHandoffId>,
     pub forked_from: Option<OrchestrationV2ProviderThreadForkedFrom>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending_background_tasks: Option<Vec<OrchestrationV2PendingBackgroundTask>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "crate::serde_ext::tri_state"
-    )]
-    pub context_usage: Option<Option<ThreadTokenUsageSnapshot>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "crate::serde_ext::tri_state"
-    )]
-    pub native_metadata: Option<Option<OrchestrationV2ProviderThreadNativeMetadata2>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "crate::serde_ext::tri_state"
-    )]
-    pub goal: Option<Option<OrchestrationV2ProviderGoal>>,
+    #[serde(default)]
+    pub pending_background_tasks: Vec<OrchestrationV2PendingBackgroundTask>,
+    #[serde(default)]
+    pub context_usage: Option<ThreadTokenUsageSnapshot>,
+    #[serde(default)]
+    pub native_metadata: Option<OrchestrationV2ProviderThreadNativeMetadata>,
+    #[serde(default)]
+    pub goal: Option<OrchestrationV2ProviderGoal>,
     pub created_at: crate::IsoDateTime,
     pub updated_at: crate::IsoDateTime,
 }
@@ -2798,36 +2686,6 @@ pub struct OrchestrationV2ProviderThreadNativeMetadata {
     pub cursor_store_cwd: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_selection: Option<ModelSelection>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "crate::serde_ext::tri_state"
-    )]
-    pub title: Option<Option<String>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "crate::serde_ext::tri_state"
-    )]
-    pub updated_at: Option<Option<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub item_identity_version: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fork_head_message_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub claude_attachment_budget:
-        Option<OrchestrationV2ProviderThreadNativeMetadataClaudeAttachmentBudget>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub claude_delivered_app_context: Option<std::collections::BTreeMap<String, String>>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ProviderThreadNativeMetadata2 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cursor_store_cwd: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub model_selection: Option<ModelSelection2>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -3772,12 +3630,12 @@ pub struct OrchestrationV2ThreadShell {
     )]
     pub latest_user_authored_message_at: Option<Option<crate::IsoDateTime>>,
     pub has_actionable_proposed_plan: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending_background_tasks: Option<Vec<OrchestrationV2PendingBackgroundTask>>,
+    #[serde(default)]
+    pub pending_background_tasks: Vec<OrchestrationV2PendingBackgroundTask>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub running_subagent_count: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider_instance_history: Option<Vec<String>>,
+    #[serde(default)]
+    pub provider_instance_history: Vec<ProviderInstanceId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -4075,7 +3933,7 @@ pub struct OrchestrationV2ThreadShellPatch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_actionable_proposed_plan: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending_background_tasks: Option<Vec<OrchestrationV2PendingBackgroundTask2>>,
+    pub pending_background_tasks: Option<Vec<OrchestrationV2PendingBackgroundTask>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub running_subagent_count: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -5627,4 +5485,10 @@ pub struct OrchestrationV2WorkflowRunHandles {
 pub struct ThreadGroup {
     pub id: String,
     pub name: String,
+}
+
+#[cfg(test)]
+#[test]
+fn decoding_defaults_parse() {
+    let _ = default_orchestration_v2_provider_capabilities_runtime_policy();
 }

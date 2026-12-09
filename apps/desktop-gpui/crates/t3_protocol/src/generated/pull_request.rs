@@ -35,11 +35,3 @@ PullRequestReviewDecision {
     ReviewRequired = "review-required",
 }
 }
-
-crate::string_enum! {
-PullRequestState {
-    Open = "open",
-    Closed = "closed",
-    Merged = "merged",
-}
-}

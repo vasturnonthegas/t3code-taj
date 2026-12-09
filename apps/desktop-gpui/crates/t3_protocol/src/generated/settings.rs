@@ -881,7 +881,7 @@ pub struct ServerSettings {
     #[serde(default = "default_server_settings_snooze_presets")]
     pub snooze_presets: Vec<SnoozePresetSetting>,
     #[serde(default)]
-    pub hidden_thread_tags: Vec<serde_json::Value>,
+    pub hidden_thread_tags: Vec<String>,
     #[serde(default)]
     pub hide_tagged_threads: bool,
     #[serde(default)]
@@ -1272,7 +1272,7 @@ pub struct ServerSettingsUpdateResult {
     #[serde(default = "default_server_settings_update_result_snooze_presets")]
     pub snooze_presets: Vec<SnoozePresetSetting>,
     #[serde(default)]
-    pub hidden_thread_tags: Vec<serde_json::Value>,
+    pub hidden_thread_tags: Vec<String>,
     #[serde(default)]
     pub hide_tagged_threads: bool,
     #[serde(default)]
@@ -1688,4 +1688,85 @@ WorktreeKeepWhen {
     UncommittedChanges = "uncommitted-changes",
     TrackedChanges = "tracked-changes",
 }
+}
+
+#[cfg(test)]
+#[test]
+fn decoding_defaults_parse() {
+    let _ = default_cloud_speech_credentials_elevenlabs();
+    let _ = default_cloud_speech_credentials_openai();
+    let _ = default_cloud_speech_credentials_openrouter();
+    let _ = default_cloud_speech_credentials_xai();
+    let _ = default_server_settings_agent_feedback();
+    let _ = default_server_settings_agent_feedback_mode();
+    let _ = default_server_settings_automatic_git_fetch_interval();
+    let _ = default_server_settings_background_activity();
+    let _ = default_server_settings_background_activity_overrides();
+    let _ = default_server_settings_background_activity_profile();
+    let _ = default_server_settings_background_activity_profile_2();
+    let _ = default_server_settings_background_activity_schema_version();
+    let _ = default_server_settings_branch_name_prefix();
+    let _ = default_server_settings_branch_naming_mode();
+    let _ = default_server_settings_cloud_speech_credentials();
+    let _ = default_server_settings_compact_idle_threads();
+    let _ = default_server_settings_continue_threads_after_server_update();
+    let _ = default_server_settings_default_appearance();
+    let _ = default_server_settings_default_runtime_mode();
+    let _ = default_server_settings_enable_agent_browser_access();
+    let _ = default_server_settings_enable_preview_tunnel();
+    let _ = default_server_settings_enable_provider_update_checks();
+    let _ = default_server_settings_keep_awake_while_agents_work();
+    let _ = default_server_settings_new_worktrees_start_from_origin();
+    let _ = default_server_settings_observability();
+    let _ = default_server_settings_provider_health_refresh_interval();
+    let _ = default_server_settings_response_streaming_mode();
+    let _ = default_server_settings_sidebar_auto_settle_after_days();
+    let _ = default_server_settings_sidebar_auto_settle_on_merge();
+    let _ = default_server_settings_snooze_presets();
+    let _ = default_server_settings_source_control_writing_style();
+    let _ = default_server_settings_speech_acceleration();
+    let _ = default_server_settings_speech_model_id();
+    let _ = default_server_settings_speech_model_unload_timeout();
+    let _ = default_server_settings_storage_cleanup();
+    let _ = default_server_settings_text_generation_model_selection();
+    let _ = default_server_settings_update_result_agent_feedback();
+    let _ = default_server_settings_update_result_automatic_git_fetch_interval();
+    let _ = default_server_settings_update_result_background_activity();
+    let _ = default_server_settings_update_result_background_activity_profile();
+    let _ = default_server_settings_update_result_branch_name_prefix();
+    let _ = default_server_settings_update_result_branch_naming_mode();
+    let _ = default_server_settings_update_result_cloud_speech_credentials();
+    let _ = default_server_settings_update_result_compact_idle_threads();
+    let _ = default_server_settings_update_result_continue_threads_after_server_update();
+    let _ = default_server_settings_update_result_default_appearance();
+    let _ = default_server_settings_update_result_default_runtime_mode();
+    let _ = default_server_settings_update_result_enable_agent_browser_access();
+    let _ = default_server_settings_update_result_enable_preview_tunnel();
+    let _ = default_server_settings_update_result_enable_provider_update_checks();
+    let _ = default_server_settings_update_result_keep_awake_while_agents_work();
+    let _ = default_server_settings_update_result_new_worktrees_start_from_origin();
+    let _ = default_server_settings_update_result_observability();
+    let _ = default_server_settings_update_result_provider_health_refresh_interval();
+    let _ = default_server_settings_update_result_response_streaming_mode();
+    let _ = default_server_settings_update_result_sidebar_auto_settle_after_days();
+    let _ = default_server_settings_update_result_sidebar_auto_settle_on_merge();
+    let _ = default_server_settings_update_result_snooze_presets();
+    let _ = default_server_settings_update_result_source_control_writing_style();
+    let _ = default_server_settings_update_result_speech_acceleration();
+    let _ = default_server_settings_update_result_speech_model_id();
+    let _ = default_server_settings_update_result_speech_model_unload_timeout();
+    let _ = default_server_settings_update_result_storage_cleanup();
+    let _ = default_server_settings_update_result_text_generation_model_selection();
+    let _ = default_server_settings_update_result_usage_history_retention_days();
+    let _ = default_server_settings_update_result_workflow_skipped_runs_kept();
+    let _ = default_server_settings_usage_history_retention_days();
+    let _ = default_server_settings_workflow_skipped_runs_kept();
+    let _ = default_source_control_writing_style_settings_follow_change_request_templates();
+    let _ = default_source_control_writing_style_settings_mode();
+    let _ = default_storage_cleanup_settings_worktree_keep_when();
+    let _ = default_text_generator_config_api_key();
+    let _ = default_text_generator_config_enabled();
+    let _ = default_usage_limit_source_config_enabled();
+    let _ = default_usage_limit_source_config_management_key();
+    let _ = default_worktree_cleanup_rules_worktree_keep_when();
 }

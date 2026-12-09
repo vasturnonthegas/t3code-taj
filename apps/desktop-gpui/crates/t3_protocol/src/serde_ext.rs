@@ -191,10 +191,11 @@ pub fn serialize_tagged<S: Serializer, T: Serialize>(
     value.serialize(serializer)
 }
 
-/// Decoding defaults the generator cannot write as a Rust literal; `tests/defaults.rs` decodes
-/// every root with them.
+/// Decoding defaults the generator cannot write as a Rust literal; each generated
+/// module calls its own in a `decoding_defaults_parse` test.
 pub fn json_default<T: DeserializeOwned>(json: &str) -> T {
-    serde_json::from_str(json).unwrap_or_else(|error| panic!("bad generated default {json}: {error}"))
+    serde_json::from_str(json)
+        .unwrap_or_else(|error| panic!("bad generated default {json}: {error}"))
 }
 
 /// Key absent ⇒ `None`, `null` ⇒ `Some(None)` (`optional(NullOr(T))`).

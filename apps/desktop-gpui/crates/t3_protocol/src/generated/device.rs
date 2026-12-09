@@ -73,3 +73,16 @@ pub struct SshDeviceHostConfig {
 fn default_ssh_device_host_config_kind() -> String {
     "ssh".to_owned()
 }
+
+#[cfg(test)]
+#[test]
+fn decoding_defaults_parse() {
+    let _ = default_eas_device_host_config_access_token();
+    let _ = default_eas_device_host_config_idle_minutes();
+    let _ = default_eas_device_host_config_max_concurrent_sessions();
+    let _ = default_eas_device_host_config_max_session_minutes();
+    let _ = default_simlock_device_host_config_agent_token();
+    let _ = default_simlock_device_host_config_max_lease_minutes();
+    let _ = default_simlock_device_host_config_max_leases();
+    let _ = default_ssh_device_host_config_kind();
+}

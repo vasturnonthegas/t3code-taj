@@ -11,26 +11,3 @@ pub struct ModelSelection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub options: Option<ProviderOptionSelections>,
 }
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ModelSelection2 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider: Option<serde_json::Value>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub instance_id: Option<serde_json::Value>,
-    pub model: serde_json::Value,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "crate::serde_ext::tri_state"
-    )]
-    pub options: Option<Option<ModelSelection2Options>>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-pub enum ModelSelection2Options {
-    VecModelSelection2Options0Item(Vec<ProviderOptionSelection>),
-    Value(std::collections::BTreeMap<String, serde_json::Value>),
-}

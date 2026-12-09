@@ -98,52 +98,7 @@ pub struct SnapShotAccessibilityNode {
     pub state: Option<SnapShotAccessibilityNodeState>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actions: Option<Vec<String>>,
-    pub children: Vec<Box<SnapShotAccessibilityNode2>>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SnapShotAccessibilityNode2 {
-    pub role: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub value: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    pub bounds: Option<SnapShotAccessibilityNodeBounds>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state: Option<SnapShotAccessibilityNode2State>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub actions: Option<Vec<String>>,
-    pub children: Vec<Box<SnapShotAccessibilityNode2>>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SnapShotAccessibilityNode2State {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub active: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub busy: Option<bool>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "crate::serde_ext::tri_state"
-    )]
-    pub checked: Option<Option<SnapShotAccessibilityNodeStateChecked>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub editable: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expanded: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub focused: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub selected: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub visible: Option<bool>,
+    pub children: Vec<Box<SnapShotAccessibilityNode>>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

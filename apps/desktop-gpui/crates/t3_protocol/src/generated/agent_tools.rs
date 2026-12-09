@@ -116,3 +116,10 @@ pub struct ThreadToolOverrides {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skills: Option<std::collections::BTreeMap<String, bool>>,
 }
+
+#[cfg(test)]
+#[test]
+fn decoding_defaults_parse() {
+    let _ = default_mcp_server_config_enabled();
+    let _ = default_mcp_server_project_override_enabled();
+}

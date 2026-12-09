@@ -51,7 +51,7 @@ ThreadPullRequestLinkSource {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThreadPullRequestSnapshot {
-    pub state: PullRequestState,
+    pub state: PullRequestContextMetadataState,
     pub title: String,
     pub head_branch: String,
     pub base_branch: String,
@@ -116,7 +116,7 @@ pub struct ThreadPullRequestStack {
 pub struct ThreadPullRequestStackLayer {
     pub number: i64,
     pub head_branch: String,
-    pub state: PullRequestState,
+    pub state: PullRequestContextMetadataState,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

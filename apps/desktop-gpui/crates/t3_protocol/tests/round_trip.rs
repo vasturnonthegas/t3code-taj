@@ -24,7 +24,10 @@ fn round_trip<T: DeserializeOwned + Serialize>(label: &str, value: &Value) -> T 
     let encoded = normalize(serde_json::to_value(&decoded).expect("encode"));
     let value = &normalize(value.clone());
     if &encoded != value {
-        panic!("{label}: re-encoded JSON differs\n{}", first_difference(value, &encoded, "$"));
+        panic!(
+            "{label}: re-encoded JSON differs\n{}",
+            first_difference(value, &encoded, "$")
+        );
     }
     decoded
 }
@@ -37,7 +40,9 @@ fn normalize(value: Value) -> Value {
             .and_then(serde_json::Number::from_f64)
             .map_or(Value::Number(number), Value::Number),
         Value::Array(items) => Value::Array(items.into_iter().map(normalize).collect()),
-        Value::Object(map) => Value::Object(map.into_iter().map(|(k, v)| (k, normalize(v))).collect()),
+        Value::Object(map) => {
+            Value::Object(map.into_iter().map(|(k, v)| (k, normalize(v))).collect())
+        }
         other => other,
     }
 }
@@ -108,9 +113,21 @@ fn shell_stream_round_trips() {
     use t3_protocol::OrchestrationV2ShellStreamItemBase as Item;
     let items = stream::<OrchestrationSubscribeShell>("stream_shell");
     assert!(items.iter().any(|item| matches!(item, Item::Snapshot(_))));
-    assert!(items.iter().any(|item| matches!(item, Item::ThreadUpdated(_))));
-    assert!(items.iter().any(|item| matches!(item, Item::Synchronized(_))));
-    assert!(!items.iter().any(|item| matches!(item, Item::Unrecognized(_))));
+    assert!(
+        items
+            .iter()
+            .any(|item| matches!(item, Item::ThreadUpdated(_)))
+    );
+    assert!(
+        items
+            .iter()
+            .any(|item| matches!(item, Item::Synchronized(_)))
+    );
+    assert!(
+        !items
+            .iter()
+            .any(|item| matches!(item, Item::Unrecognized(_)))
+    );
 }
 
 #[test]
@@ -173,7 +190,10 @@ fn commands_round_trip_and_dispatch() {
             !matches!(decoded, OrchestrationV2Command::Unrecognized(_)),
             "{variant}"
         );
-        assert_eq!(serde_json::to_value(&decoded).expect("encode")["type"], variant);
+        assert_eq!(
+            serde_json::to_value(&decoded).expect("encode")["type"],
+            variant
+        );
         unary_success::<OrchestrationDispatchCommand>(exit);
     }
 }

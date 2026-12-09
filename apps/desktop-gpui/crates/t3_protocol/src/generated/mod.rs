@@ -8,6 +8,7 @@
 mod acp_registry;
 mod agent_feedback;
 mod agent_tools;
+mod assistant_citations;
 mod auth;
 mod base_schemas;
 mod chat_attachment;
@@ -47,6 +48,7 @@ mod usage_limit_source_id;
 pub use acp_registry::*;
 pub use agent_feedback::*;
 pub use agent_tools::*;
+pub use assistant_citations::*;
 pub use auth::*;
 pub use base_schemas::*;
 pub use chat_attachment::*;

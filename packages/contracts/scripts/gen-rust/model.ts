@@ -262,6 +262,10 @@ export class Model {
 
   /** A legacy-tolerant source struct (`Unknown` fields) whose encode writes the stricter `to` shape. */
   private isLooseSourceOf(from: SchemaLike, to: SchemaLike): boolean {
+    if (from.ast._tag === "Arrays" && to.ast._tag === "Arrays") {
+      const element = from.value?.ast ?? from.ast.rest[0];
+      return element !== undefined && isOpaqueAst(element);
+    }
     const fromShape = this.shapeOf(node(from));
     const toShape = this.shapeOf(node(to));
     if (fromShape === undefined || toShape === undefined) return false;
@@ -638,6 +642,8 @@ export class Model {
       fields: [],
     });
     if (identity !== undefined) this.cache.set(identity, name);
+    if (isSchemaLike(identity) && this.exportsByAst.has(identity.ast))
+      this.cache.set(identity.ast, name);
     const fields: Array<Field> = [];
     for (const [wire, value] of entries) {
       if (strip.has(wire)) continue;
@@ -703,9 +709,11 @@ export class Model {
       s?.from !== undefined &&
       s.to !== undefined &&
       isOptionalAst(s.from.ast) &&
-      !isOptionalAst(s.to.ast)
+      (!isOptionalAst(s.to.ast) || decodingDefault(wire, s) !== undefined)
     ) {
-      const ty = this.resolve(node(s.to), hint);
+      const { core, hasNull } = this.nullable(node(s.to));
+      const resolved = this.resolve(core, hint);
+      const ty = hasNull && !resolved.startsWith("Option<") ? `Option<${resolved}>` : resolved;
       const defaultJson = decodingDefault(wire, s);
       if (defaultJson === undefined) {
         this.notes.push(

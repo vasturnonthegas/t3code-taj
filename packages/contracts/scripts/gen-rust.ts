@@ -201,9 +201,16 @@ const main = async () => {
     files.push(path);
   };
   for (const name of moduleNames) {
+    const helpers = [...helpersByModule.get(name)!].sort();
+    const check =
+      helpers.length === 0
+        ? []
+        : [
+            `#[cfg(test)]\n#[test]\nfn decoding_defaults_parse() {\n${helpers.map((fn) => `    let _ = ${fn}();`).join("\n")}\n}`,
+          ];
     write(
       `${name}.rs`,
-      ["#[allow(unused_imports)]\nuse super::*;", ...byModule.get(name)!].join("\n\n"),
+      ["#[allow(unused_imports)]\nuse super::*;", ...byModule.get(name)!, ...check].join("\n\n"),
     );
   }
   write("methods.rs", methods.map((code) => qualify(model.canonical(code))).join("\n\n"));
