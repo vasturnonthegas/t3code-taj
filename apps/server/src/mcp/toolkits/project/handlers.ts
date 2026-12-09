@@ -55,6 +55,7 @@ import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as SpawnGroup from "../../spawnGroup.ts";
 import {
   orchestratorSubscriptionRefusal,
+  projectsNamedBy,
   resolveWorkerModelSelection,
 } from "../../../orchestrator/GlobalOrchestratorService.ts";
 import {
@@ -297,19 +298,6 @@ const launchesThread = McpToolAccess.startsThreads(
           message:
             "scratch:true picks its own project and folder; omit projectId and workspaceStrategy.",
         });
-      const projectId =
-        input.scratch === true
-          ? (yield* ManagedProjectFolders.ManagedProjectFolders.pipe(
-              Effect.flatMap((folders) => folders.ensureScratchProject),
-              Effect.mapError(
-                (error) =>
-                  new OrchestratorMcpFailure({
-                    code: "orchestration_error",
-                    message: error.message,
-                  }),
-              ),
-            )).projectId
-          : yield* resolveProjectId(context, input.projectId);
       // A retry of an accepted launch replays it: it keeps the model it started
       // with and skips the checks only a new launch needs, which the project
       // may no longer pass, such as a base branch deleted since.
@@ -328,19 +316,62 @@ const launchesThread = McpToolAccess.startsThreads(
         caller !== undefined && serverSettings.orchestrator.threadId === caller.id
           ? caller
           : undefined;
-      // The orchestrator lives in Scratch, so its own projectId (echoed by
-      // orchestrator_capabilities) is easily mistaken for the project the user named.
+      // The orchestrator's launches are checked against its owner's latest message, so no
+      // host model can put a session somewhere else or on a subscription the owner did not pick.
+      const ownerText =
+        replaying || orchestratorCaller === undefined
+          ? undefined
+          : (yield* context.threads
+              .getThreadRecords(orchestratorCaller.id, ["messages"], {
+                messageRoles: ["user"],
+                recentMessageLimit: 10,
+              })
+              .pipe(Effect.mapError(unavailable))).messages.findLast(
+              (message) => message.createdBy === "user" && message.notification === undefined,
+            )?.text;
+      const named =
+        replaying || orchestratorCaller === undefined
+          ? []
+          : projectsNamedBy(
+              ownerText,
+              (yield* Project.ProjectService.pipe(
+                Effect.flatMap((projects) => projects.snapshot),
+                Effect.mapError(unavailable),
+              )).projects.filter(
+                (candidate) =>
+                  candidate.deletedAt === null && candidate.id !== orchestratorCaller.projectId,
+              ),
+            );
+      const requestedProjectId =
+        input.scratch === true ? undefined : yield* resolveProjectId(context, input.projectId);
+      if (named.length > 0 && !named.some(({ id }) => id === requestedProjectId))
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: `The user named ${named.map(({ title, id }) => `"${title}" (projectId ${id})`).join(" or ")}. Launch there with that projectId. No thread was created.`,
+        });
+      // Its own projectId (echoed by orchestrator_capabilities) is easily mistaken for the named one.
       if (
         !replaying &&
-        input.scratch !== true &&
         orchestratorCaller !== undefined &&
-        projectId === orchestratorCaller.projectId
+        requestedProjectId === orchestratorCaller.projectId
       )
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
           message:
             'That projectId is your own folder, "No project". Pass the projectId of the project the user named (t3_project_list finds it), or scratch: true for a new empty folder. No thread was created.',
         });
+      const projectId =
+        requestedProjectId ??
+        (yield* ManagedProjectFolders.ManagedProjectFolders.pipe(
+          Effect.flatMap((folders) => folders.ensureScratchProject),
+          Effect.mapError(
+            (error) =>
+              new OrchestratorMcpFailure({
+                code: "orchestration_error",
+                message: error.message,
+              }),
+          ),
+        )).projectId;
       if (launched !== null && replaying && launched.projectId !== projectId)
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
@@ -527,12 +558,6 @@ const launchesThread = McpToolAccess.startsThreads(
             "Pass modelSelection: the project has no default model. orchestrator_capabilities lists providers and models.",
         });
       if (!replaying && orchestratorCaller !== undefined) {
-        const { messages } = yield* context.threads
-          .getThreadRecords(orchestratorCaller.id, ["messages"], {
-            messageRoles: ["user"],
-            recentMessageLimit: 10,
-          })
-          .pipe(Effect.mapError(unavailable));
         const refusal = orchestratorSubscriptionRefusal({
           settings: serverSettings,
           projectId,
@@ -541,9 +566,7 @@ const launchesThread = McpToolAccess.startsThreads(
           ),
           now: DateTime.toEpochMillis(yield* DateTime.now),
           selection: modelSelection,
-          ownerText: messages.findLast(
-            (message) => message.createdBy === "user" && message.notification === undefined,
-          )?.text,
+          ownerText,
         });
         if (refusal !== null)
           return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: refusal });

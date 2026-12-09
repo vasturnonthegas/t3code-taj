@@ -236,6 +236,9 @@ const clientLaunchHarness = (input: {
             : Option.none(),
         ),
       workspaceScanDirectory: Effect.succeed,
+      snapshot: Effect.succeed({
+        projects: [{ id: projectId, title: "Hello Lab", deletedAt: null }],
+      } as never),
     }),
     Layer.mock(PeerForwarding.PeerForwarding)({}),
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
@@ -1147,6 +1150,7 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
         readonly watch?: boolean;
         readonly modelSelection?: ModelSelection;
         readonly projectId?: ProjectId;
+        readonly scratch?: boolean;
       },
       owner?: { readonly message: string; readonly providers: ReadonlyArray<ServerProvider> },
     ) {
@@ -1169,7 +1173,12 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
         ),
       );
       const result = yield* toolkit
-        .handle("t3_thread_launch", { projectId, title: "Worker", message: "Fix it", ...params })
+        .handle("t3_thread_launch", {
+          ...(params.scratch === true ? {} : { projectId }),
+          title: "Worker",
+          message: "Fix it",
+          ...params,
+        })
         .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
       return { result: result.at(-1)?.result, launched, dispatched };
     });
@@ -1235,9 +1244,21 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
     const unique = yield* launchAs(
       orchestratorId,
       { modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "showcase" } },
-      { message: "Start a session on Replay personal", providers: subscriptions },
+      { message: "Start a session in Hello Lab on Replay personal", providers: subscriptions },
     );
     expect(unique.launched[0]?.modelSelection.instanceId).toBe("codex");
+
+    // The owner named a project: a scratch folder is refused, with the project's id.
+    const scratch = yield* launchAs(
+      orchestratorId,
+      { scratch: true },
+      { message: "Start a session in Hello Lab on Replay personal", providers: subscriptions },
+    );
+    expect(scratch.launched).toEqual([]);
+    expect(scratch.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("projectId project:client-target"),
+    });
 
     const ordinary = yield* launchAs(ThreadId.make("thread:ordinary"), {});
     expect(ordinary.launched[0]?.modelSelection.model).toBe("claude-opus");

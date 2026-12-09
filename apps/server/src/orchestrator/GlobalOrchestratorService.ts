@@ -160,6 +160,19 @@ function nameWords(text: string): Array<string> {
     .filter((word) => word.length > 1 && !NAME_FILLER.has(word));
 }
 
+/** The projects whose whole title the owner's words contain ("in Hello Lab"). */
+export function projectsNamedBy<P extends { readonly title: string }>(
+  ownerText: string | undefined,
+  projects: ReadonlyArray<P>,
+): ReadonlyArray<P> {
+  if (ownerText === undefined) return [];
+  const said = ` ${nameWords(ownerText).join(" ")} `;
+  return projects.filter((project) => {
+    const title = nameWords(project.title).join(" ");
+    return title.length > 0 && said.includes(` ${title} `);
+  });
+}
+
 /** Words that name an instance: "replayWork" / "Replay work" give replay, work. */
 function subscriptionWords(provider: ServerProvider) {
   return new Set([
