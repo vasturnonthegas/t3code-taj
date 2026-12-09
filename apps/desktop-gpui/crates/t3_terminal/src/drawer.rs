@@ -8,8 +8,8 @@ use std::collections::HashMap;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyView, App, Context, Focusable as _, DragMoveEvent, Entity, FontWeight, Global, IntoElement,
-    Pixels, Render, Role, SharedString, Task, WeakEntity, Window, actions, div, px,
+    AnyView, App, Context, DragMoveEvent, Entity, Focusable as _, FontWeight, Global, IntoElement,
+    MouseButton, Pixels, Render, Role, SharedString, Task, WeakEntity, Window, actions, div, px,
 };
 use serde_json::{Value, json};
 use t3_client::Client;
@@ -19,9 +19,18 @@ use t3_ui::{ActivePalette as _, IconButton, IconName};
 
 use crate::session::{Status, TerminalSession};
 use crate::view::TerminalView;
-use crate::vt::Theme;
+use crate::vt::{Rgb, Theme};
 
-actions!(terminal, [Toggle, NewTerminal, CloseTerminal, PreviousTerminal, NextTerminal]);
+actions!(
+    terminal,
+    [
+        Toggle,
+        NewTerminal,
+        CloseTerminal,
+        PreviousTerminal,
+        NextTerminal
+    ]
+);
 
 /// Web defaults (`packages/shared/src/keybindings.ts`).
 pub const TOGGLE_KEYS: &str = "cmd-j";
@@ -37,6 +46,12 @@ const MAIN_MIN_HEIGHT: Pixels = px(160.);
 const HEADER_HEIGHT: Pixels = px(32.);
 const INITIAL_GRID: (u16, u16) = (80, 24);
 
+fn rgb_of(color: gpui_kit::Hsla) -> Rgb {
+    let rgba = color.to_rgb();
+    let byte = |v: f32| (v.clamp(0., 1.) * 255.).round() as u8;
+    Rgb::new(byte(rgba.r), byte(rgba.g), byte(rgba.b))
+}
+
 #[derive(Default)]
 struct Drawers(Vec<WeakEntity<TerminalDrawer>>);
 
@@ -44,7 +59,10 @@ impl Global for Drawers {}
 
 pub(crate) fn init_actions(cx: &mut App) {
     cx.on_action(|_: &Toggle, cx| {
-        let drawers = cx.try_global::<Drawers>().map(|d| d.0.clone()).unwrap_or_default();
+        let drawers = cx
+            .try_global::<Drawers>()
+            .map(|d| d.0.clone())
+            .unwrap_or_default();
         for drawer in drawers.iter().filter_map(WeakEntity::upgrade) {
             drawer.update(cx, |drawer, cx| drawer.toggle(cx));
         }
@@ -77,6 +95,7 @@ pub struct TerminalDrawer {
     /// Running terminal ids per thread, from `subscribeTerminalMetadata`.
     server_terminals: HashMap<String, Vec<String>>,
     metadata: Option<(Client, Task<()>)>,
+    dark: bool,
 }
 
 impl TerminalDrawer {
@@ -96,6 +115,7 @@ impl TerminalDrawer {
             focus_pending: false,
             server_terminals: HashMap::new(),
             metadata: None,
+            dark: cx.palette().is_dark,
         };
         this.watch_metadata(cx);
         this
@@ -154,7 +174,10 @@ impl TerminalDrawer {
         let key = |summary: &Value| {
             (
                 summary["threadId"].as_str().unwrap_or_default().to_string(),
-                summary["terminalId"].as_str().unwrap_or_default().to_string(),
+                summary["terminalId"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_string(),
             )
         };
         let upsert = |terminals: &mut HashMap<String, Vec<String>>, summary: &Value| {
@@ -194,7 +217,11 @@ impl TerminalDrawer {
 
     /// Adds tabs for running server terminals of `thread` that no tab shows yet.
     fn adopt_server_terminals(&mut self, thread: &str, cx: &mut Context<Self>) {
-        let ids = self.server_terminals.get(thread).cloned().unwrap_or_default();
+        let ids = self
+            .server_terminals
+            .get(thread)
+            .cloned()
+            .unwrap_or_default();
         for id in ids {
             let known = self.threads.get(thread).is_some_and(|terminals| {
                 terminals
@@ -223,12 +250,42 @@ impl TerminalDrawer {
         Some((cwd, worktree))
     }
 
+    /// The web's ANSI colors on the app's terminal surface colors.
     fn theme(cx: &App) -> Theme {
-        if cx.palette().is_dark {
+        let palette = cx.palette();
+        let base = if palette.is_dark {
             Theme::dark()
         } else {
             Theme::light()
+        };
+        Theme {
+            fg: rgb_of(palette.terminal_foreground),
+            bg: rgb_of(palette.terminal_background),
+            ..base
         }
+    }
+
+    fn sync_theme(&mut self, cx: &mut Context<Self>) {
+        let dark = cx.palette().is_dark;
+        if self.dark == dark {
+            return;
+        }
+        self.dark = dark;
+        let sessions: Vec<_> = self
+            .threads
+            .values()
+            .flat_map(|terminals| &terminals.tabs)
+            .map(|tab| tab.read(cx).session().clone())
+            .collect();
+        cx.spawn(async move |_, cx| {
+            let _ = cx.update(|cx| {
+                let theme = Self::theme(cx);
+                for session in sessions {
+                    session.update(cx, |session, cx| session.set_theme(&theme, cx));
+                }
+            });
+        })
+        .detach();
     }
 
     fn add_tab(&mut self, thread: &str, terminal_id: String, focus: bool, cx: &mut Context<Self>) {
@@ -267,7 +324,12 @@ impl TerminalDrawer {
             .into_iter()
             .flat_map(|t| &t.tabs)
             .map(|tab| tab.read(cx).session().read(cx).terminal_id.clone())
-            .chain(self.server_terminals.get(thread).cloned().unwrap_or_default())
+            .chain(
+                self.server_terminals
+                    .get(thread)
+                    .cloned()
+                    .unwrap_or_default(),
+            )
             .collect();
         (1..)
             .map(|n| format!("term-{n}"))
@@ -410,7 +472,7 @@ impl TerminalDrawer {
         let session = view.read(cx).session().read(cx);
         let id = session.terminal_id.clone();
         let number = id.strip_prefix("term-").unwrap_or(&id).to_string();
-        let title = if session.label.is_empty() || session.label == id {
+        let title = if session.label.is_empty() {
             format!("Terminal {number}")
         } else {
             session.label.clone()
@@ -445,14 +507,19 @@ impl TerminalDrawer {
                     .hover(|tab| tab.bg(palette.accent_surface.opacity(0.5)))
             })
             .on_click(cx.listener(move |this, _, _, cx| this.activate(index, cx)))
-            .child(div().truncate().when(exited, |d| d.line_through()).child(title))
             .child(
-                IconButton::new(close_id, IconName::Close, "Close terminal").on_click(
-                    cx.listener(move |this, _, _, cx| {
+                div()
+                    .truncate()
+                    .when(exited, |d| d.line_through())
+                    .child(title),
+            )
+            .child(
+                IconButton::new(close_id, IconName::Close, "Close terminal").on_click(cx.listener(
+                    move |this, _, _, cx| {
                         cx.stop_propagation();
                         this.close_terminal(Some(index), cx)
-                    }),
-                ),
+                    },
+                )),
             )
     }
 
@@ -478,9 +545,14 @@ impl TerminalDrawer {
             .clone()
             .iter()
             .enumerate()
-            .map(|(index, tab)| self.render_tab(index, tab, index == active, cx).into_any_element())
+            .map(|(index, tab)| {
+                self.render_tab(index, tab, index == active, cx)
+                    .into_any_element()
+            })
             .collect();
-        let status = view.as_ref().map(|view| view.read(cx).session().read(cx).status.clone());
+        let status = view
+            .as_ref()
+            .map(|view| view.read(cx).session().read(cx).status.clone());
         let banner = match status {
             Some(Status::Exited(code)) => Some(match code {
                 Some(code) => format!("Process exited with code {code}"),
@@ -520,6 +592,8 @@ impl TerminalDrawer {
                     .right_0()
                     .h(px(6.))
                     .cursor_row_resize()
+                    // Keep focus in the terminal; a focusable ancestor would take it otherwise.
+                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .on_drag(DrawerResize, |_, _, _, cx| cx.new(|_| ResizeGhost)),
             )
             .child(
@@ -581,21 +655,26 @@ impl TerminalDrawer {
 
 impl Render for TerminalDrawer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let thread = self
-            .current_thread(cx)
-            .filter(|thread| self.threads.get(thread).is_some_and(|t| t.open && !t.tabs.is_empty()));
+        self.sync_theme(cx);
+        let thread = self.current_thread(cx).filter(|thread| {
+            self.threads
+                .get(thread)
+                .is_some_and(|t| t.open && !t.tabs.is_empty())
+        });
         let drawer = thread.map(|thread| self.render_drawer(&thread, window, cx));
         div()
             .id("terminal.host")
             .size_full()
             .flex()
             .flex_col()
-            .on_drag_move(cx.listener(|this, event: &DragMoveEvent<DrawerResize>, _, cx| {
-                let height = event.bounds.bottom() - event.event.position.y;
-                let max = (event.bounds.size.height - MAIN_MIN_HEIGHT).max(MIN_HEIGHT);
-                this.height = height.clamp(MIN_HEIGHT, max).round();
-                cx.notify();
-            }))
+            .on_drag_move(
+                cx.listener(|this, event: &DragMoveEvent<DrawerResize>, _, cx| {
+                    let height = event.bounds.bottom() - event.event.position.y;
+                    let max = (event.bounds.size.height - MAIN_MIN_HEIGHT).max(MIN_HEIGHT);
+                    this.height = height.clamp(MIN_HEIGHT, max).round();
+                    cx.notify();
+                }),
+            )
             .child(div().flex_1().min_h_0().child(self.main.clone()))
             .children(drawer)
     }

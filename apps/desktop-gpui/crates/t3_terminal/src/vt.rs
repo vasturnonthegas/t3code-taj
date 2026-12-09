@@ -11,7 +11,8 @@ use anyhow::{Context as _, Result, anyhow, bail};
 use serde::Deserialize;
 use wasmi::{Engine, Func, Linker, Memory, Module, Ref, Store, Val, ValType};
 
-static VT_WASM: &[u8] = include_bytes!("../../../../web/src/terminal/ghostty/vendor/ghostty-vt.wasm");
+static VT_WASM: &[u8] =
+    include_bytes!("../../../../web/src/terminal/ghostty/vendor/ghostty-vt.wasm");
 static WRITE_PTY_WASM: &[u8] =
     include_bytes!("../../../../web/src/terminal/ghostty/vendor/ghostty-write-pty.wasm");
 
@@ -144,7 +145,13 @@ impl Row {
             .cells
             .iter()
             .filter(|cell| cell.wide != 2)
-            .map(|cell| if cell.text.is_empty() { " " } else { &cell.text })
+            .map(|cell| {
+                if cell.text.is_empty() {
+                    " "
+                } else {
+                    &cell.text
+                }
+            })
             .collect();
         text.trim_end().to_string()
     }
@@ -274,7 +281,11 @@ impl Vt {
         let compiled = compiled()?;
         let mut store = Store::new(&compiled.engine, Host::default());
         let mut linker = Linker::<Host>::new(&compiled.engine);
-        linker.func_wrap("env", "log", |_: wasmi::Caller<'_, Host>, _: i32, _: i32| {})?;
+        linker.func_wrap(
+            "env",
+            "log",
+            |_: wasmi::Caller<'_, Host>, _: i32, _: i32| {},
+        )?;
         let instance = linker.instantiate_and_start(&mut store, &compiled.vt)?;
         let memory = instance
             .get_memory(&store, "memory")
@@ -285,7 +296,11 @@ impl Vt {
         trampoline_linker.func_wrap(
             "env",
             "t3_write_pty",
-            |mut caller: wasmi::Caller<'_, Host>, _terminal: i32, _userdata: i32, ptr: i32, len: i32| {
+            |mut caller: wasmi::Caller<'_, Host>,
+             _terminal: i32,
+             _userdata: i32,
+             ptr: i32,
+             len: i32| {
                 let Some(memory) = caller.data().memory else {
                     return;
                 };
@@ -296,7 +311,8 @@ impl Vt {
                 }
             },
         )?;
-        let trampoline = trampoline_linker.instantiate_and_start(&mut store, &compiled.write_pty)?;
+        let trampoline =
+            trampoline_linker.instantiate_and_start(&mut store, &compiled.write_pty)?;
         let write_pty = trampoline
             .get_func(&store, "ghostty_write_pty")
             .context("PTY trampoline exports no ghostty_write_pty")?;
@@ -349,12 +365,21 @@ impl Vt {
 
     fn init(&mut self, cols: u16, rows: u16, write_pty: u64, theme: &Theme) -> Result<()> {
         self.scratch = self.alloc(SCRATCH_BYTES)?;
-        self.terminal = self.new_handle("ghostty_terminal_new", &[cols.max(1).into(), rows.max(1).into()])?;
+        self.terminal = self.new_handle(
+            "ghostty_terminal_new",
+            &[cols.max(1).into(), rows.max(1).into()],
+        )?;
         self.write_u32(self.scratch, MAX_SCROLLBACK_BYTES);
         self.set_terminal(opt::SCROLLBACK_MAX_BYTES, self.scratch)?;
         self.apply_default_cursor_blink()?;
-        self.call("ghostty_terminal_set", &[self.terminal.into(), opt::USERDATA, 1])?;
-        self.call("ghostty_terminal_set", &[self.terminal.into(), opt::WRITE_PTY, write_pty])?;
+        self.call(
+            "ghostty_terminal_set",
+            &[self.terminal.into(), opt::USERDATA, 1],
+        )?;
+        self.call(
+            "ghostty_terminal_set",
+            &[self.terminal.into(), opt::WRITE_PTY, write_pty],
+        )?;
         self.render_state = self.new_handle("ghostty_render_state_new", &[])?;
         self.row_iterator_slot = self.alloc_opaque()?;
         self.ok(
@@ -373,7 +398,10 @@ impl Vt {
         self.cell_query = self.alloc(query::SIZE)?;
         let fields = [
             (render::CELL_STYLE, self.style),
-            (render::CELL_GRAPHEMES_LENGTH, self.cell_query + query::GRAPHEMES_LENGTH),
+            (
+                render::CELL_GRAPHEMES_LENGTH,
+                self.cell_query + query::GRAPHEMES_LENGTH,
+            ),
             (render::CELL_SELECTED, self.cell_query + query::SELECTED),
             (render::CELL_BACKGROUND, self.cell_query + query::BACKGROUND),
             (render::CELL_FOREGROUND, self.cell_query + query::FOREGROUND),
@@ -393,7 +421,8 @@ impl Vt {
             return Ok(());
         }
         let pointer = self.alloc(bytes.len() as u32)?;
-        self.bytes_mut(pointer, bytes.len() as u32).copy_from_slice(bytes);
+        self.bytes_mut(pointer, bytes.len() as u32)
+            .copy_from_slice(bytes);
         let result = self.call(
             "ghostty_terminal_vt_write",
             &[self.terminal.into(), pointer.into(), bytes.len() as u64],
@@ -416,7 +445,13 @@ impl Vt {
         Ok(())
     }
 
-    pub fn resize(&mut self, cols: u16, rows: u16, cell_width: u32, cell_height: u32) -> Result<()> {
+    pub fn resize(
+        &mut self,
+        cols: u16,
+        rows: u16,
+        cell_width: u32,
+        cell_height: u32,
+    ) -> Result<()> {
         self.ok(
             "ghostty_terminal_resize",
             &[
@@ -442,7 +477,11 @@ impl Vt {
         let palette = self.alloc(PALETTE_BYTES)?;
         self.call(
             "ghostty_terminal_get",
-            &[self.terminal.into(), data::COLOR_PALETTE_DEFAULT, palette.into()],
+            &[
+                self.terminal.into(),
+                data::COLOR_PALETTE_DEFAULT,
+                palette.into(),
+            ],
         )?;
         for (index, color) in theme.palette.iter().enumerate() {
             let at = palette + index as u32 * 3;
@@ -525,7 +564,11 @@ impl Vt {
         self.write_u32(self.scratch, 0);
         self.call(
             "ghostty_terminal_get",
-            &[self.terminal.into(), data::ACTIVE_SCREEN, self.scratch.into()],
+            &[
+                self.terminal.into(),
+                data::ACTIVE_SCREEN,
+                self.scratch.into(),
+            ],
         )
         .is_ok_and(|result| result == SUCCESS)
             && self.read_u32(self.scratch) == 1
@@ -536,7 +579,9 @@ impl Vt {
     }
 
     pub fn is_mouse_tracking(&mut self) -> bool {
-        [9, 1000, 1002, 1003].into_iter().any(|mode| self.mode(mode))
+        [9, 1000, 1002, 1003]
+            .into_iter()
+            .any(|mode| self.mode(mode))
     }
 
     /// Encodes one key press for the PTY, honoring the program's keyboard modes.
@@ -563,7 +608,8 @@ impl Vt {
             0
         } else {
             let pointer = self.alloc(text.len() as u32)?;
-            self.bytes_mut(pointer, text.len() as u32).copy_from_slice(text);
+            self.bytes_mut(pointer, text.len() as u32)
+                .copy_from_slice(text);
             pointer
         };
         let string = self.alloc(8)?;
@@ -617,13 +663,21 @@ impl Vt {
         }
         let input = text.as_bytes();
         let pointer = self.alloc(input.len() as u32)?;
-        self.bytes_mut(pointer, input.len() as u32).copy_from_slice(input);
+        self.bytes_mut(pointer, input.len() as u32)
+            .copy_from_slice(input);
         let bracketed = u64::from(self.is_bracketed_paste());
         let (pointer64, len) = (u64::from(pointer), input.len() as u64);
         let encoded = self.encode_output(|vt, output, size, written| {
             vt.call(
                 "ghostty_paste_encode",
-                &[pointer64, len, bracketed, output.into(), size.into(), written.into()],
+                &[
+                    pointer64,
+                    len,
+                    bracketed,
+                    output.into(),
+                    size.into(),
+                    written.into(),
+                ],
             )
         });
         self.free(pointer, input.len() as u32)?;
@@ -635,7 +689,8 @@ impl Vt {
         let layout = self.layout("GhosttySelection")?;
         let size = layout.size;
         let (start_field, end_field) = (field(layout, "start")?, field(layout, "end")?);
-        let (start_offset, end_offset, ref_size) = (start_field.offset, end_field.offset, start_field.size);
+        let (start_offset, end_offset, ref_size) =
+            (start_field.offset, end_field.offset, start_field.size);
         let selection = self.alloc(size)?;
         let start_ref = self.grid_ref(start.0, start.1)?;
         let end_ref = self.grid_ref(end.0, end.1)?;
@@ -694,8 +749,12 @@ impl Vt {
         {
             return Ok(String::new());
         }
-        let formatter = self.new_handle("ghostty_formatter_terminal_new", &[self.terminal.into()])?;
-        self.call("ghostty_formatter_set", &[formatter.into(), 4, selection.into()])?;
+        let formatter =
+            self.new_handle("ghostty_formatter_terminal_new", &[self.terminal.into()])?;
+        self.call(
+            "ghostty_formatter_set",
+            &[formatter.into(), 4, selection.into()],
+        )?;
         self.bytes_mut(self.scratch, 1)[0] = 1;
         self.call(
             "ghostty_formatter_set",
@@ -719,12 +778,18 @@ impl Vt {
         )?;
         let cols = self.render_u16(render::COLS)?;
         let rows = self.render_u16(render::ROWS)?;
-        let fg = self.render_color(render::FOREGROUND)?.unwrap_or(Rgb::new(229, 231, 235));
+        let fg = self
+            .render_color(render::FOREGROUND)?
+            .unwrap_or(Rgb::new(229, 231, 235));
         let bg = self.render_color(render::BACKGROUND)?.unwrap_or_default();
         // OSC 10/11 recolor every default cell without marking rows dirty.
         let colors_changed = self.colors.is_some_and(|colors| colors != (fg, bg));
         self.colors = Some((fg, bg));
-        let mut dirty = if colors_changed { 2 } else { self.render_u32(render::DIRTY)? };
+        let mut dirty = if colors_changed {
+            2
+        } else {
+            self.render_u32(render::DIRTY)?
+        };
         let cursor_color = if self.render_bool(render::CURSOR_HAS_VALUE)? {
             self.render_color(render::CURSOR)?.unwrap_or(fg)
         } else {
@@ -745,7 +810,10 @@ impl Vt {
             ..Cell::default()
         };
         if self.lines.len() != rows as usize
-            || self.lines.iter().any(|row| row.cells.len() != cols as usize)
+            || self
+                .lines
+                .iter()
+                .any(|row| row.cells.len() != cols as usize)
         {
             self.lines = vec![
                 Row {
@@ -861,7 +929,9 @@ impl Vt {
             };
             let mut cell_fg = match written {
                 5 => self.read_color(self.cell_query + query::FOREGROUND),
-                3 => self.cell_color(cells_iterator, render::CELL_FOREGROUND)?.unwrap_or(fg),
+                3 => self
+                    .cell_color(cells_iterator, render::CELL_FOREGROUND)?
+                    .unwrap_or(fg),
                 _ => fg,
             };
             let text = if grapheme_length > 0 {
@@ -942,7 +1012,11 @@ impl Vt {
         self.write_u32(self.codepoints + 8, 0);
         if self.call(
             "ghostty_render_state_row_cells_get",
-            &[cells_iterator, render::CELL_GRAPHEMES, self.codepoints.into()],
+            &[
+                cells_iterator,
+                render::CELL_GRAPHEMES,
+                self.codepoints.into(),
+            ],
         )? != SUCCESS
         {
             return Ok(String::new());
@@ -1058,7 +1132,11 @@ impl Vt {
             let length = self.read_u32(written).min(size);
             let bytes = self.bytes(output, length).to_vec();
             self.free(output, size)?;
-            Ok(if result? == SUCCESS { bytes } else { Vec::new() })
+            Ok(if result? == SUCCESS {
+                bytes
+            } else {
+                Vec::new()
+            })
         })();
         self.free(written, 4)?;
         result
@@ -1102,7 +1180,11 @@ impl Vt {
             bail!("{name} takes {} arguments", export.params.len());
         }
         let mut results = [Val::I32(0)];
-        let outputs = if export.returns { &mut results[..] } else { &mut results[..0] };
+        let outputs = if export.returns {
+            &mut results[..]
+        } else {
+            &mut results[..0]
+        };
         export
             .func
             .call(&mut self.store, &params, outputs)
@@ -1148,7 +1230,10 @@ impl Vt {
     fn c_str(&self, pointer: u32) -> &[u8] {
         let memory = self.memory.data(&self.store);
         let tail = memory.get(pointer as usize..).unwrap_or_default();
-        let end = tail.iter().position(|byte| *byte == 0).unwrap_or(tail.len());
+        let end = tail
+            .iter()
+            .position(|byte| *byte == 0)
+            .unwrap_or(tail.len());
         &tail[..end]
     }
 

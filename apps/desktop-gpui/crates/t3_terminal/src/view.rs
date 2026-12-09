@@ -34,8 +34,12 @@ pub struct Metrics {
 
 impl Metrics {
     fn cell_at(&self, position: Point<Pixels>, screen: &Screen) -> (u16, u32) {
-        let x = ((position.x - self.origin.x) / self.cell.width).floor().max(0.) as u16;
-        let y = ((position.y - self.origin.y) / self.cell.height).floor().max(0.) as u32;
+        let x = ((position.x - self.origin.x) / self.cell.width)
+            .floor()
+            .max(0.) as u16;
+        let y = ((position.y - self.origin.y) / self.cell.height)
+            .floor()
+            .max(0.) as u32;
         (
             x.min(screen.cols.saturating_sub(1)),
             y.min(u32::from(screen.rows.saturating_sub(1))),
@@ -79,7 +83,12 @@ impl TerminalView {
         }
     }
 
-    fn on_mouse_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn on_mouse_down(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         window.focus(&self.focus, cx);
         let Some(metrics) = self.metrics.get() else {
             return;
@@ -143,7 +152,9 @@ impl TerminalView {
     }
 
     fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
-        let text = self.session.update(cx, |session, _| session.selection_text());
+        let text = self
+            .session
+            .update(cx, |session, _| session.selection_text());
         if !text.is_empty() {
             cx.write_to_clipboard(ClipboardItem::new_string(text));
         }
@@ -193,7 +204,11 @@ fn text_runs(screen: &Screen, row: usize, cursor_col: Option<u16>) -> Vec<Run> {
             isolate_next = true;
             continue;
         }
-        let text = if cell.text.is_empty() { " " } else { &cell.text };
+        let text = if cell.text.is_empty() {
+            " "
+        } else {
+            &cell.text
+        };
         let wide_or_unicode = !text.is_ascii() || cell.wide == 1;
         // The cursor cell draws its own glyph in the inverted color.
         let isolated = wide_or_unicode || cursor_col == Some(col as u16);
@@ -262,7 +277,9 @@ fn paint_screen(
         }
     }
 
-    let cursor = screen.cursor.filter(|(x, y)| *x < screen.cols && *y < screen.rows);
+    let cursor = screen
+        .cursor
+        .filter(|(x, y)| *x < screen.cols && *y < screen.rows);
     if let Some((x, y)) = cursor {
         let origin = point(
             metrics.origin.x + cell.width * f32::from(x),
@@ -284,7 +301,11 @@ fn paint_screen(
                 ),
                 color,
             )),
-            _ => window.paint_quad(gpui_kit::outline(block, color, gpui_kit::BorderStyle::Solid)),
+            _ => window.paint_quad(gpui_kit::outline(
+                block,
+                color,
+                gpui_kit::BorderStyle::Solid,
+            )),
         }
     }
     let inverted_cursor = cursor.filter(|_| focused && screen.cursor_style == CursorStyle::Block);
@@ -375,20 +396,22 @@ impl Render for TerminalView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let focused = self.focus.is_focused(window);
         let palette = *cx.palette();
-        let (screen, scrollbar) = self.session.update(cx, |session, _| {
-            (session.screen(), session.scrollbar())
-        });
+        let (screen, scrollbar) = self
+            .session
+            .update(cx, |session, _| (session.screen(), session.scrollbar()));
         let session = self.session.clone();
         let metrics_slot = self.metrics.clone();
         let selection = palette.accent.opacity(0.35);
-        let thumb = scrollbar.filter(|bar| !bar.at_bottom() && bar.total > 0).map(|bar| {
-            let total = bar.total as f32;
-            (
-                bar.offset as f32 / total,
-                bar.len as f32 / total,
-                palette.text_muted.opacity(0.6),
-            )
-        });
+        let thumb = scrollbar
+            .filter(|bar| !bar.at_bottom() && bar.total > 0)
+            .map(|bar| {
+                let total = bar.total as f32;
+                (
+                    bar.offset as f32 / total,
+                    bar.len as f32 / total,
+                    palette.text_muted.opacity(0.6),
+                )
+            });
         let label = self.session.read(cx).label.clone();
         div()
             .id("terminal.view")

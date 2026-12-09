@@ -8,7 +8,12 @@ fn vt(cols: u16, rows: u16) -> Vt {
 }
 
 fn lines(vt: &mut Vt) -> Vec<String> {
-    vt.screen().unwrap().lines.iter().map(|row| row.text()).collect()
+    vt.screen()
+        .unwrap()
+        .lines
+        .iter()
+        .map(|row| row.text())
+        .collect()
 }
 
 #[test]
@@ -52,7 +57,8 @@ fn sgr_colors_and_attributes() {
 #[test]
 fn cursor_movement_and_erase() {
     let mut vt = vt(10, 3);
-    vt.write(b"abcdef\x1b[3D\x1b[KXY\x1b[2;4Hz\x1b[?25l").unwrap();
+    vt.write(b"abcdef\x1b[3D\x1b[KXY\x1b[2;4Hz\x1b[?25l")
+        .unwrap();
     let screen = vt.screen().unwrap();
     assert_eq!(screen.lines[0].text(), "abcXY");
     assert_eq!(screen.lines[1].text(), "   z");

@@ -13,8 +13,7 @@ pub mod vt;
 use gpui_kit::{App, KeyBinding};
 
 pub use drawer::{
-    CloseTerminal, NextTerminal, NewTerminal, PreviousTerminal, TOGGLE_KEYS, TerminalDrawer,
-    Toggle,
+    CloseTerminal, NewTerminal, NextTerminal, PreviousTerminal, TOGGLE_KEYS, TerminalDrawer, Toggle,
 };
 pub use view::TerminalView;
 
@@ -26,6 +25,9 @@ pub fn init(cx: &mut App) {
         KeyBinding::new(drawer::CLOSE_KEYS, CloseTerminal, context),
         KeyBinding::new(drawer::PREVIOUS_KEYS, PreviousTerminal, context),
         KeyBinding::new(drawer::NEXT_KEYS, NextTerminal, context),
+        // macOS reports cmd-shift-[ as cmd-{ (shift folded into the key).
+        KeyBinding::new("cmd-{", PreviousTerminal, context),
+        KeyBinding::new("cmd-}", NextTerminal, context),
         KeyBinding::new("cmd-c", view::Copy, context),
         KeyBinding::new("cmd-v", view::Paste, context),
         KeyBinding::new("cmd-a", view::SelectAll, context),
