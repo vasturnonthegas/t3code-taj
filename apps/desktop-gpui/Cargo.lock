@@ -7238,9 +7238,16 @@ dependencies = [
 name = "t3_chat_rows"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "futures",
  "gpui-kit",
+ "serde",
+ "serde_json",
  "t3_chat_model",
+ "t3_diff",
  "t3_protocol",
+ "t3_richtext",
+ "t3_state",
  "t3_ui",
 ]
 
@@ -7346,6 +7353,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "t3_richtext"
+version = "0.1.0"
+dependencies = [
+ "gpui-kit",
+ "t3_ui",
+]
+
+[[package]]
 name = "t3_server"
 version = "0.1.0"
 dependencies = [
@@ -7443,6 +7458,7 @@ dependencies = [
  "serde_json",
  "t3_chat_model",
  "t3_chat_rows",
+ "t3_protocol",
  "t3_state",
  "t3_ui",
 ]
