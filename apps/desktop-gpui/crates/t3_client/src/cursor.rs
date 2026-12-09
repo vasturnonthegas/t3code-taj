@@ -46,6 +46,9 @@ impl Cursor {
         let kind = item.get("kind").and_then(Value::as_str);
         let sequence = |value: &Value, key: &str| value.get(key).and_then(Value::as_u64);
         match kind {
+            // A shell snapshot naming `resolvedRepositoryIdentityRoots` is a metadata-only
+            // refresh; its sequence is not a resume point.
+            Some("snapshot") if item.get("resolvedRepositoryIdentityRoots").is_some() => true,
             Some("snapshot") => {
                 let snapshot = sequence(item, "snapshotSequence").or_else(|| {
                     item.get("snapshot")
@@ -117,6 +120,8 @@ mod tests {
         cursor.accept(&json!({"kind": "thread.updated", "sequence": 8, "location": "active"}));
         cursor.accept(&json!({"kind": "cursor", "sequence": 9}));
         cursor.accept(&json!({"kind": "synchronized", "throughSequence": 7}));
+        cursor.accept(&json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 2},
+            "resolvedRepositoryIdentityRoots": ["/w"]}));
         assert_eq!(cursor.payload(&json!({})), json!({"afterSequence": 9}));
     }
 

@@ -12,6 +12,24 @@ pub fn apply_shell_item(
 ) -> bool {
     let active = item.get("location").and_then(Value::as_str) != Some("archive");
     match item.get("kind").and_then(Value::as_str) {
+        // A metadata-only refresh: it carries repository identities for projects already held.
+        Some("snapshot") if item.get("resolvedRepositoryIdentityRoots").is_some() => {
+            let mut changed = false;
+            for fresh in rows(&item["snapshot"]["projects"]) {
+                let held = projects.iter_mut().find(|p| {
+                    fresh["id"] == p.id.0.as_str() && fresh["workspaceRoot"] == p.row["workspaceRoot"]
+                });
+                if let Some(held) = held
+                    && held.row.get("repositoryIdentity") != fresh.get("repositoryIdentity")
+                    && let Some(row) = held.row.as_object_mut()
+                {
+                    let identity = fresh.get("repositoryIdentity").cloned().unwrap_or(Value::Null);
+                    row.insert("repositoryIdentity".into(), identity);
+                    changed = true;
+                }
+            }
+            changed
+        }
         Some("snapshot") => {
             let snapshot = &item["snapshot"];
             *projects = rows(&snapshot["projects"]).filter_map(project).collect();
@@ -90,7 +108,7 @@ mod tests {
         let mut apply = |item: Value| apply_shell_item(&mut projects, &mut threads, &item);
         assert!(apply(json!({"kind": "snapshot", "snapshot": {
             "snapshotSequence": 1,
-            "projects": [{"id": "p1", "title": "One"}],
+            "projects": [{"id": "p1", "title": "One", "workspaceRoot": "/one"}],
             "threads": [{"id": "t1", "projectId": "p1", "title": "First"}],
             "archivedThreads": [{"id": "t0", "projectId": "p1", "title": "Old"}],
         }})));
@@ -101,7 +119,13 @@ mod tests {
             "thread": {"id": "t1", "projectId": "p1", "title": "Renamed"}})));
         assert!(!apply(json!({"kind": "synchronized"})));
         assert!(!apply(json!({"kind": "cursor", "sequence": 5})));
+        assert!(apply(json!({"kind": "snapshot", "resolvedRepositoryIdentityRoots": ["/one"],
+            "snapshot": {"snapshotSequence": 1, "threads": [], "projects": [
+                {"id": "p1", "title": "One", "workspaceRoot": "/one", "repositoryIdentity": {"name": "one"}},
+                {"id": "p9", "title": "Unknown", "workspaceRoot": "/nine"},
+            ]}})));
         drop(apply);
+        assert_eq!(projects[1].row["repositoryIdentity"], json!({"name": "one"}));
         assert_eq!(ids(&projects, |p| &p.id.0), ["p2", "p1"]);
         assert_eq!(ids(&threads, |t| &t.id.0), ["t2", "t1"]);
         assert_eq!(threads[1].title, "Renamed");
