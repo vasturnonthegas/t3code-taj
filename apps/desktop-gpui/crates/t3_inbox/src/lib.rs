@@ -1,32 +1,18 @@
 //! Pending approvals and questions for the open thread and across threads (lane U-approvals).
+//!
+//! [`store()`] keeps every thread that waits on its owner subscribed and derives its pending
+//! requests; [`InboxView`] answers them above the composer; [`NeedsYouView`] lists them all.
 
-// W0 placeholder: keeps planned dependencies compiled and locked. Delete each line once used.
-use t3_chat_model as _;
-use t3_ui as _;
+pub mod answers;
+pub mod commands;
+pub mod requests;
+pub mod store;
+mod view;
 
-use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Entity, IntoElement, Render, Window, div};
-use t3_state::AppState;
+use gpui_kit::App;
+
+pub use requests::{PendingRequests, pending_requests};
+pub use store::{InboxStore, NeedsYouEntry, ThreadPending, store};
+pub use view::{InboxView, NeedsYouView};
 
 pub fn init(_cx: &mut App) {}
-
-pub struct InboxView {
-    state: Entity<AppState>,
-}
-
-impl InboxView {
-    pub fn new(state: Entity<AppState>, _window: &mut Window, cx: &mut Context<Self>) -> Self {
-        cx.observe(&state, |_, _, cx| cx.notify()).detach();
-        Self { state }
-    }
-
-    pub fn state(&self) -> &Entity<AppState> {
-        &self.state
-    }
-}
-
-impl Render for InboxView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div().id("inbox.root").size_full().p_4().child("InboxView")
-    }
-}
