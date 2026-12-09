@@ -522,6 +522,15 @@ fn pickers_choose_the_instance_model_options_and_permissions(cx: &mut TestAppCon
     h.press(cx, "cmd-shift-m");
     h.press(cx, "escape");
     assert!(!h.exists(cx, "composer.menu"));
+
+    // With no default model configured, a new-thread draft starts on the last picked model.
+    h.state
+        .update(cx, |state, cx| state.navigate(Route::Empty, cx));
+    h.settle(cx, |cx, h| h.composer.read(cx).thread_id().is_none());
+    assert_eq!(
+        h.label(cx, "composer.model-picker").as_deref(),
+        Some("Claude · Haiku")
+    );
 }
 
 #[gpui_kit::test]

@@ -42,6 +42,13 @@ pub use jump_action::JumpToModel;
 
 pub(crate) const MODEL_MENU_KEY_CONTEXT: &str = "ComposerModelMenu";
 
+/// The model last picked in any composer; new-thread drafts start on it when no default is set
+/// (web's sticky model selection).
+#[derive(Default)]
+struct LastPickedModel(Option<ModelSelection>);
+
+impl gpui_kit::Global for LastPickedModel {}
+
 gpui_kit::actions!(
     composer,
     [
@@ -334,8 +341,28 @@ impl ComposerView {
                 }
             }));
         }
+        self.seed_new_thread_selection(cx);
         self.load_draft(window, cx);
         cx.notify();
+    }
+
+    fn seed_new_thread_selection(&mut self, cx: &App) {
+        if self.thread_id.is_some() || self.selection.is_some() {
+            return;
+        }
+        let offered = |selection: &ModelSelection| {
+            self.catalog
+                .provider(&selection.instance_id)
+                .is_some_and(|p| p.model(&selection.model).is_some())
+        };
+        if self.catalog.default_selection.as_ref().is_some_and(offered) {
+            return;
+        }
+        if let Some(LastPickedModel(Some(last))) = cx.try_global::<LastPickedModel>()
+            && offered(last)
+        {
+            self.selection = Some(last.clone());
+        }
     }
 
     fn draft_key(&self) -> DraftKey {
@@ -713,11 +740,13 @@ impl ComposerView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.selection = Some(ModelSelection {
+        let selection = ModelSelection {
             instance_id,
             model,
             options: Vec::new(),
-        });
+        };
+        cx.set_global(LastPickedModel(Some(selection.clone())));
+        self.selection = Some(selection);
         self.menu = None;
         self.focus(window, cx);
         cx.notify();
