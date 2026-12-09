@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# Agent harnesses drop a `.claude` scratch dir into the working directory.
+exclude = ["crates/.claude"]
 
 [workspace.package]
 version = "0.1.0"
