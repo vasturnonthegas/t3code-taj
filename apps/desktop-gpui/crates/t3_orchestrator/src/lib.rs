@@ -455,6 +455,7 @@ impl OrchestratorView {
                 this.host = Some((instance.clone(), slug.clone()));
                 cx.notify();
             }))
+            .test_support()
         });
         let mode_chips = RuntimeMode::ALL.into_iter().map(|mode| {
             chip(
@@ -467,6 +468,7 @@ impl OrchestratorView {
                 this.runtime_mode = mode;
                 cx.notify();
             }))
+            .test_support()
         });
         let mode_note = if self.runtime_mode == RuntimeMode::FullAccess {
             FULL_ACCESS_REASON
