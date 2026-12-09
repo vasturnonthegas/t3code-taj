@@ -1,36 +1,41 @@
-//! Composer: editor, send/queue/steer/interrupt, model picker (lane C-composer).
+//! Composer (lane C-composer): write a prompt, pick provider instance + model + options + modes,
+//! start a thread or continue one, queue or steer while a turn runs, and stop a run.
+//!
+//! - [`ComposerView`] is the GPUI view. `ComposerView::new` follows `AppState::route` (a thread
+//!   route continues that thread, anything else drafts a new thread); `with_target` pins it to a
+//!   thread or to a new-thread draft in a project. It emits [`ComposerEvent`].
+//! - The editor is gpui-kit's `Textarea` (IME, UTF-16 ranges, undo); its Markdown string is the
+//!   model. Enter sends, Shift+Enter breaks the line, `mod+enter` sends the alternate action while
+//!   a turn runs, and Enter during an IME composition never sends.
+//! - Pure parts, each with tests: [`dispatch`] (send rules and wire commands, ported from
+//!   `client-runtime`), [`catalog`] (pickers from the server config), [`runs`] (the thread's
+//!   runs and queue from `subscribeThread`) and [`draft`] (drafts, history, large pastes).
 
-// W0 placeholder: keeps planned dependencies compiled and locked. Delete each line once used.
-use t3_protocol as _;
-use t3_ui as _;
+pub mod catalog;
+pub mod dispatch;
+pub mod draft;
+pub mod runs;
+mod view;
 
-use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Entity, IntoElement, Render, Window, div};
-use t3_state::AppState;
+pub use view::{
+    CloseMenu, ComposerEvent, ComposerTarget, ComposerView, OpenModelPicker, OpenOptionsPicker,
+    OpenRuntimePicker, ToggleInteractionMode,
+};
 
-pub fn init(_cx: &mut App) {}
+use gpui_kit::{App, KeyBinding};
 
-pub struct ComposerView {
-    state: Entity<AppState>,
-}
+pub(crate) const KEY_CONTEXT: &str = "Composer";
 
-impl ComposerView {
-    pub fn new(state: Entity<AppState>, _window: &mut Window, cx: &mut Context<Self>) -> Self {
-        cx.observe(&state, |_, _, cx| cx.notify()).detach();
-        Self { state }
-    }
-
-    pub fn state(&self) -> &Entity<AppState> {
-        &self.state
-    }
-}
-
-impl Render for ComposerView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .id("composer.root")
-            .size_full()
-            .p_4()
-            .child("ComposerView")
-    }
+pub fn init(cx: &mut App) {
+    let [model, options, runtime] = if cx.platform_info().is_mac() {
+        ["cmd-shift-m", "cmd-shift-e", "cmd-shift-a"]
+    } else {
+        ["ctrl-shift-m", "ctrl-shift-e", "ctrl-shift-a"]
+    };
+    cx.bind_keys([
+        KeyBinding::new(model, OpenModelPicker, Some(KEY_CONTEXT)),
+        KeyBinding::new(options, OpenOptionsPicker, Some(KEY_CONTEXT)),
+        KeyBinding::new(runtime, OpenRuntimePicker, Some(KEY_CONTEXT)),
+        KeyBinding::new("escape", CloseMenu, Some(KEY_CONTEXT)),
+    ]);
 }
