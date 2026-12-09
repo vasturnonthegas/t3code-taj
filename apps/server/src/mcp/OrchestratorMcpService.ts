@@ -1110,7 +1110,7 @@ const LIVE_LISTED_THREAD_STATUSES: ReadonlySet<OrchestratorMcpThreadListItem["st
   "waiting",
 ]);
 
-export const isWatchedBy = (
+const isWatchedBy = (
   thread: Pick<OrchestrationV2AppThread, "watchers">,
   watcherThreadId: ThreadId,
 ) => (thread.watchers ?? []).some((watcher) => watcher.threadId === watcherThreadId);
