@@ -881,7 +881,10 @@ impl ThreadSidebar {
                     row.hover(|style| style.bg(p.sidebar_row_hover))
                 }
             })
-            .tooltip(tooltip(title.clone()))
+            // A title tooltip would cover the open menu.
+            .when(self.menu.is_none(), |row| {
+                row.tooltip(tooltip(title.clone()))
+            })
             .child(
                 div()
                     .w(px(14.))
@@ -990,6 +993,12 @@ impl ThreadSidebar {
                 .flex()
                 .items_center()
                 .rounded(px(5.))
+                .when(danger, |row| {
+                    row.mt_1()
+                        .border_t_1()
+                        .border_color(p.border)
+                        .rounded_t_none()
+                })
                 .text_size(TEXT_MD)
                 .text_color(if danger { p.error } else { p.text })
                 .cursor_pointer()
