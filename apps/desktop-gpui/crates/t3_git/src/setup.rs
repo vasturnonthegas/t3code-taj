@@ -1,5 +1,6 @@
 //! Worktree setup progress for a thread started in a new worktree (`WorktreeSetupCard.tsx`).
 
+use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::Sizable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -132,14 +133,14 @@ impl WorktreeSetupView {
 
 impl Render for WorktreeSetupView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let root = div().id("git.setup-slot");
         let Some(snapshot) = self
             .snapshot
             .as_ref()
             .filter(|s| s.visible() && !self.dismissed)
         else {
-            return root;
+            return div().id("git.setup-slot").into_any_element();
         };
+        let root = div().id("git.setup");
         let p = *cx.palette();
         let theme = cx.theme();
         let (danger, success) = (theme.danger, theme.success);
@@ -291,5 +292,7 @@ impl Render for WorktreeSetupView {
             .when_some(self.cancel_error.clone(), |this, error| {
                 this.child(div().text_color(danger).child(error))
             })
+            .test_support()
+            .into_any_element()
     }
 }

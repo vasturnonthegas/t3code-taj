@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use t3_chat::ChatView;
 use t3_composer::{ComposerEvent, ComposerView};
 use t3_diff::{DiffEvent, DiffPanel, DiffRequest, ToggleDiff};
+use t3_git::{GitToolbar, ToolbarTarget};
 use t3_orchestrator::{OrchestratorEvent, OrchestratorView};
 use t3_settings::{Page, SettingsView};
 use t3_shell::window_state::WindowTracker;
@@ -26,12 +27,14 @@ pub struct RootView {
     terminal: Entity<TerminalDrawer>,
     empty: AnyView,
     new_composer: Entity<ComposerView>,
+    new_git: Entity<GitToolbar>,
     _tracker: Option<Entity<WindowTracker>>,
 }
 
 /// No thread selected: a new-thread composer.
 struct EmptyView {
     composer: Entity<ComposerView>,
+    git: Entity<GitToolbar>,
 }
 
 impl Render for EmptyView {
@@ -51,7 +54,8 @@ impl Render for EmptyView {
                     .flex_col()
                     .gap_2()
                     .child(div().px_4().text_lg().child("Start a new thread"))
-                    .child(self.composer.clone()),
+                    .child(self.composer.clone())
+                    .child(self.git.clone()),
             )
     }
 }
@@ -115,9 +119,18 @@ impl RootView {
             }
         })
         .detach();
+        let new_git = cx.new(|cx| {
+            GitToolbar::new(
+                state.clone(),
+                ToolbarTarget::Draft(composer.clone()),
+                window,
+                cx,
+            )
+        });
         let empty: AnyView = cx
             .new(|_| EmptyView {
                 composer: composer.clone(),
+                git: new_git.clone(),
             })
             .into();
         let diff = cx.new(|cx| DiffPanel::new(state.clone(), window, cx));
@@ -172,6 +185,7 @@ impl RootView {
             terminal,
             empty,
             new_composer: composer,
+            new_git,
             _tracker: tracker,
         };
         this.sync_main(cx);
@@ -255,6 +269,9 @@ impl RootView {
             "themeMode": t3_ui::theme_mode(cx).label(),
             "dark": cx.palette().is_dark,
             "diff": self.diff.read(cx).to_json(),
+            "git": self.chat.read(cx).git.read(cx).to_json(cx),
+            "draftGit": self.new_git.read(cx).to_json(cx),
+            "worktreeSetup": self.chat.read(cx).setup.read(cx).to_json(cx),
         })
     }
 

@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
+use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
@@ -1105,6 +1106,7 @@ impl GitToolbar {
                         .overflow_y_scroll()
                         .children(rows),
                 )
+                .test_support()
                 .into_any_element(),
         )
     }
@@ -1141,6 +1143,7 @@ impl GitToolbar {
                         .into_iter()
                         .map(|note| div().px_2().text_xs().text_color(warning).child(note)),
                 )
+                .test_support()
                 .into_any_element(),
         )
     }
@@ -1409,6 +1412,7 @@ impl GitToolbar {
                                 ),
                         ),
                 )
+                .test_support()
                 .into_any_element(),
         )
     }
@@ -1486,6 +1490,7 @@ impl GitToolbar {
                             ),
                         ),
                 )
+                .test_support()
                 .into_any_element(),
         )
     }
@@ -1521,6 +1526,7 @@ impl GitToolbar {
                                 .child(output),
                         )
                     })
+                    .test_support()
                     .into_any_element(),
             );
         }
@@ -1575,6 +1581,7 @@ impl GitToolbar {
                             cx.notify();
                         })),
                 )
+                .test_support()
                 .into_any_element(),
         )
     }
@@ -1652,7 +1659,8 @@ impl GitToolbar {
                     .aria_label(format!("Worktree {path}"))
                     .tooltip(t3_ui::tooltip(path))
                     .px_1()
-                    .child(format!("Worktree · {folder}")),
+                    .child(format!("Worktree · {folder}"))
+                    .test_support(),
             );
         }
         let value = self.branch_value();
@@ -1710,7 +1718,8 @@ impl GitToolbar {
                     .when(s.behind > 0, |this| {
                         this.child(Icon::new(IconName::ArrowDown).size(px(11.)))
                             .child(s.behind.to_string())
-                    }),
+                    })
+                    .test_support(),
             );
             if let Some(pr) = &s.pr {
                 let url = pr.url.clone();
@@ -1730,7 +1739,8 @@ impl GitToolbar {
                     .aria_label(error.clone())
                     .text_color(cx.theme().danger)
                     .truncate()
-                    .child(error.clone()),
+                    .child(error.clone())
+                    .test_support(),
             );
         }
         strip = strip.child(div().flex_1());

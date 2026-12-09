@@ -1,9 +1,10 @@
 //! The session against an in-process fake server: Ack per chunk, Interrupt on drop, resume with
-//! `afterSequence` after a dropped socket, and replay of `message.dispatch` only.
+//! `afterSequence` after a dropped socket, replay of `message.dispatch` only, and one-shot streams
+//! that end instead of rerunning.
 
 use futures::{SinkExt as _, StreamExt as _};
 use serde_json::{Value, json};
-use t3_client::{Client, Credentials, Error};
+use t3_client::{Client, Credentials, Error, Resume};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream};
 use tokio_tungstenite::WebSocketStream;
@@ -131,11 +132,20 @@ async fn session_acks_interrupts_resumes_and_replays_only_dispatch() {
                 .await
         }
     });
-    let sent = requests(&mut ws, 2).await;
+    let action = client.subscribe_with(
+        "git.runStackedAction",
+        json!({"actionId": "a1", "cwd": "/r", "action": "push"}),
+        Resume::Once,
+    );
+    let sent = requests(&mut ws, 3).await;
+    assert_eq!(sent[0]["tag"], "git.runStackedAction");
+    let sent = &sent[1..];
     assert_eq!(sent[0]["tag"], "orchestration.dispatchCommand");
     assert_eq!(sent[1]["tag"], "server.probe");
     ws.close(None).await.unwrap();
     assert_eq!(probe.await.unwrap(), Err(Error::Disconnected));
+    assert_eq!(action.next_item().await, Some(Err(Error::Disconnected)));
+    assert!(action.next_item().await.is_none());
 
     let mut ws = accept_socket(&listener).await;
     let [replayed, resumed] = <[Value; 2]>::try_from(requests(&mut ws, 2).await).unwrap();
@@ -156,6 +166,11 @@ async fn session_acks_interrupts_resumes_and_replays_only_dispatch() {
         json!({"_tag": "Chunk", "requestId": resumed["id"], "values": [update]}),
     )
     .await;
+    // A one-shot action is never resent: the next message is this chunk's Ack.
+    assert_eq!(
+        recv(&mut ws).await,
+        json!({"_tag": "Ack", "requestId": resumed["id"]})
+    );
     assert_eq!(shell.next_item().await.unwrap().unwrap(), update);
 
     send(

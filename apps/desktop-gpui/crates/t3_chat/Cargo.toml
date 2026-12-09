@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 t3_composer.workspace = true
+t3_git = { path = "../t3_git" }
 t3_inbox.workspace = true
 t3_state.workspace = true
 t3_timeline.workspace = true

@@ -19,6 +19,7 @@ use gpui_kit::{
 };
 use serde_json::{Value, json};
 use t3_composer::{ComposerTarget, ComposerView};
+use t3_git::{GitToolbar, ToolbarTarget, WorktreeSetupView};
 use t3_inbox::InboxView;
 use t3_state::{AppState, Route, ThreadId};
 use t3_timeline::TimelineView;
@@ -38,6 +39,8 @@ pub struct ChatView {
     pub timeline: Entity<TimelineView>,
     pub inbox: Entity<InboxView>,
     pub composer: Entity<ComposerView>,
+    pub git: Entity<GitToolbar>,
+    pub setup: Entity<WorktreeSetupView>,
     rename: Option<(Entity<InputState>, Subscription)>,
     rename_error: Option<SharedString>,
     /// Banner keys dismissed this session; a changed error or provider status shows again.
@@ -98,6 +101,8 @@ impl ChatView {
                 }
             }),
             composer: cx.new(|cx| ComposerView::with_target(state.clone(), target, window, cx)),
+            git: cx.new(|cx| GitToolbar::new(state.clone(), ToolbarTarget::Thread, window, cx)),
+            setup: cx.new(|cx| WorktreeSetupView::new(state.clone(), cx)),
             state,
             rename: None,
             rename_error: None,
@@ -121,6 +126,10 @@ impl ChatView {
     /// Follows the route; a newly opened thread gets the keyboard in its composer, as on the web.
     fn sync_route(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let thread = self.route_thread(cx);
+        self.git
+            .update(cx, |git, cx| git.set_thread(thread.clone(), cx));
+        self.setup
+            .update(cx, |setup, cx| setup.set_thread(thread.clone(), cx));
         let open = self.timeline.read(cx).thread().cloned();
         if open != thread {
             self.rename = None;
@@ -428,6 +437,7 @@ impl Render for ChatView {
             })
             .child(div().flex_1().min_h_0().child(self.timeline.clone()))
             .children(self.render_now(&chrome, cx))
+            .child(div().flex_shrink_0().child(self.setup.clone()))
             .child(
                 div()
                     .id("chat.inbox-slot")
@@ -439,5 +449,6 @@ impl Render for ChatView {
                     .test_support(),
             )
             .child(div().flex_shrink_0().child(self.composer.clone()))
+            .child(div().flex_shrink_0().child(self.git.clone()))
     }
 }
