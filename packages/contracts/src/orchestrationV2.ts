@@ -578,6 +578,13 @@ export const ThreadGroup = Schema.Struct({
 });
 export type ThreadGroup = typeof ThreadGroup.Type;
 
+/** A thread that is woken when this one settles, fails or needs input. */
+export const OrchestrationV2ThreadWatcher = Schema.Struct({
+  threadId: ThreadId,
+  since: Schema.DateTimeUtc,
+});
+export type OrchestrationV2ThreadWatcher = typeof OrchestrationV2ThreadWatcher.Type;
+
 export const OrchestrationV2AppThread = Schema.Struct({
   ...OrchestrationV2CreationFields,
   id: ThreadId,
@@ -639,6 +646,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
+  /** Absent on threads written before watches existed; read as none. */
+  watchers: Schema.optional(Schema.Array(OrchestrationV2ThreadWatcher)),
   lastVisitedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -1577,6 +1586,16 @@ const MonitorPullRequestStamp = Schema.Struct({
   section: Schema.optional(PullRequestWakeSection),
 });
 
+/** Why a watched thread woke its watcher: its run ended, or it waits on a question or approval. */
+export const OrchestrationV2ThreadWatchStatus = Schema.Literals([
+  "completed",
+  "failed",
+  "interrupted",
+  "question",
+  "approval",
+]);
+export type OrchestrationV2ThreadWatchStatus = typeof OrchestrationV2ThreadWatchStatus.Type;
+
 /** Encode legacy background_command/background_task shapes first so older clients accept command/subagent sources. */
 export const OrchestrationV2NotificationSource = kindUnionWithFallback(
   [
@@ -1611,6 +1630,12 @@ export const OrchestrationV2NotificationSource = kindUnionWithFallback(
       pullRequest: Schema.optional(MonitorPullRequestStamp),
       /** The other pull requests one wake covers; outdated ones leave it before it starts. */
       otherPullRequests: Schema.optional(Schema.Array(MonitorPullRequestStamp)),
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("thread_watch"),
+      threadId: ThreadId,
+      runId: RunId,
+      status: OrchestrationV2ThreadWatchStatus,
     }),
     Schema.Struct({ kind: Schema.Literal("background_task") }),
     Schema.Struct({ kind: Schema.Literal("system") }),
@@ -2991,6 +3016,14 @@ export const OrchestrationV2AppThreadJson = OrchestrationV2AppThread.mapFields((
   pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtcFromString)),
   autoSettleDisabledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtcFromString)),
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtcFromString)),
+  watchers: Schema.optional(
+    Schema.Array(
+      OrchestrationV2ThreadWatcher.mapFields((fields) => ({
+        ...fields,
+        since: Schema.DateTimeUtcFromString,
+      })),
+    ),
+  ),
   lastVisitedAt: Schema.NullOr(Schema.DateTimeUtcFromString).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -3795,6 +3828,14 @@ export const OrchestrationV2Command = Schema.Union([
     type: Schema.Literal("thread.unpin"),
     commandId: CommandId,
     threadId: ThreadId,
+  }),
+  Schema.Struct({
+    /** Adds or removes `watcherThreadId` in `threadId`'s watchers. */
+    type: Schema.Literal("thread.watch.set"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    watcherThreadId: ThreadId,
+    watching: Schema.Boolean,
   }),
   Schema.Struct({
     type: Schema.Literal("thread.tag.set"),

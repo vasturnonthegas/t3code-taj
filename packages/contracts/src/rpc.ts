@@ -6,6 +6,8 @@ import {
   OrchestrationV2SearchThreadsResult,
 } from "./orchestrationV2.ts";
 import { OrchestrationDispatchCommandError } from "./orchestrationDispatch.ts";
+import { ModelSelection } from "./modelSelection.ts";
+import { RuntimeMode } from "./providerPolicy.ts";
 import {
   AgentMcpServers,
   AgentToolsList,
@@ -654,6 +656,7 @@ export const WS_METHODS = {
   peerLinksPairLink: "peerLinks.pairLink",
   serverGetSettings: "server.getSettings",
   serverUpdateSettings: "server.updateSettings",
+  orchestratorEnsure: "orchestrator.ensure",
   serverDiscoverSourceControl: "server.discoverSourceControl",
   serverCheckSecretSource: "server.checkSecretSource",
   serverSearchAcpRegistry: "server.searchAcpRegistry",
@@ -1160,6 +1163,29 @@ const WsServerUpdateSettingsRpc = Rpc.make(WS_METHODS.serverUpdateSettings, {
   }),
   success: ServerSettingsUpdateResult,
   error: Schema.Union([ServerSettingsError, EnvironmentAuthorizationError]),
+});
+
+/** Used only when the orchestrator thread is created; an existing one keeps its own modes. */
+export const OrchestratorEnsureInput = Schema.Struct({
+  runtimeMode: RuntimeMode,
+  modelSelection: Schema.optional(ModelSelection),
+});
+export type OrchestratorEnsureInput = typeof OrchestratorEnsureInput.Type;
+
+export const OrchestratorEnsureResult = Schema.Struct({
+  threadId: ThreadId,
+  created: Schema.Boolean,
+});
+export type OrchestratorEnsureResult = typeof OrchestratorEnsureResult.Type;
+
+const WsOrchestratorEnsureRpc = Rpc.make(WS_METHODS.orchestratorEnsure, {
+  payload: OrchestratorEnsureInput,
+  success: OrchestratorEnsureResult,
+  error: Schema.Union([
+    OrchestrationDispatchCommandError,
+    ServerSettingsError,
+    EnvironmentAuthorizationError,
+  ]),
 });
 
 const WsServerDiscoverSourceControlRpc = Rpc.make(WS_METHODS.serverDiscoverSourceControl, {
@@ -2736,6 +2762,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
   WsServerUpdateSettingsRpc,
+  WsOrchestratorEnsureRpc,
   WsPeerLinksListRpc,
   WsPeerLinksNamesRpc,
   WsThreadHandoffOptionsRpc,

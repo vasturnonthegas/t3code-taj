@@ -47,6 +47,7 @@ import {
 import { ProviderOptionSelection, ProviderOptionSelectionValue } from "./model.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
+import { ServerProviderState } from "./server.ts";
 
 const OrchestratorMcpPrompt = TrimmedNonEmptyString.check(Schema.isMaxLength(120_000));
 const OrchestratorMcpTitle = TrimmedNonEmptyString.check(Schema.isMaxLength(512));
@@ -371,6 +372,14 @@ export const OrchestratorMcpThreadListInput = Schema.Struct({
   settled: Schema.optional(Schema.Boolean),
   snoozed: Schema.optional(Schema.Boolean),
   includeSubagents: Schema.optional(Schema.Boolean),
+  watching: Schema.optional(
+    Schema.Boolean.annotate({ description: "Only threads you watch (true) or do not (false)." }),
+  ),
+  needsOwner: Schema.optional(
+    Schema.Boolean.annotate({
+      description: "Only threads you watch that wait on the user: a question or an approval.",
+    }),
+  ),
   cursor: Schema.optional(NonNegativeInt),
   limit: Schema.optional(clampedPositiveInt(100)),
 });
@@ -427,6 +436,8 @@ export const OrchestratorMcpThreadListItem = Schema.Struct({
   blockedOnThreadWait: Schema.optional(Schema.Boolean),
   /** Absent from linked environments that predate it. */
   pendingBackgroundTasks: Schema.optional(Schema.Array(OrchestratorMcpThreadBackgroundTask)),
+  /** The calling thread is woken when this one settles, fails or needs input. */
+  watchedByCaller: Schema.optional(Schema.Boolean),
   parentThreadId: Schema.NullOr(ThreadId),
   relationshipToParent: Schema.NullOr(Schema.Literals(["fork", "subagent"])),
   /** The linked environment's thread that delegated this one; absent otherwise. */
@@ -659,8 +670,36 @@ export const OrchestratorMcpThreadForceStopInput = Schema.Struct({
 });
 export type OrchestratorMcpThreadForceStopInput = typeof OrchestratorMcpThreadForceStopInput.Type;
 
+/** `watch` on `t3_thread_launch` and `schedule_task`. */
+export const OrchestratorMcpWatchFlag = Schema.Boolean.annotate({
+  description:
+    "Wake this thread when the new thread finishes, fails or needs input. End your turn after; do not poll.",
+});
+
+export const OrchestratorMcpThreadWatchInput = Schema.Struct({
+  environmentId: OrchestratorMcpEnvironmentTarget,
+  threadId: ThreadId,
+  watching: Schema.Boolean.annotate({
+    description: "true: wake this thread when that one finishes, fails or needs input. false: stop.",
+  }),
+});
+export type OrchestratorMcpThreadWatchInput = typeof OrchestratorMcpThreadWatchInput.Type;
+
+export const OrchestratorMcpThreadWatchResult = Schema.Struct({
+  threadId: ThreadId,
+  watcherThreadId: ThreadId,
+  watching: Schema.Boolean,
+});
+export type OrchestratorMcpThreadWatchResult = typeof OrchestratorMcpThreadWatchResult.Type;
+
 export const OrchestratorMcpCapabilitiesInput = Schema.Struct({
   environmentId: OrchestratorMcpEnvironmentTarget,
+  projectId: Schema.optional(
+    ProjectId.annotate({
+      description:
+        "Project to launch in: enablement and defaults are reported for it. Default: your thread's project.",
+    }),
+  ),
   search: Schema.optional(
     TrimmedNonEmptyString.check(Schema.isMaxLength(200)).annotate({
       description: "Match model ids and labels. Replaces the short list.",
@@ -675,6 +714,19 @@ export const OrchestratorMcpModelOption = Schema.Struct({
   default: Schema.optional(ProviderOptionSelectionValue),
 });
 export type OrchestratorMcpModelOption = typeof OrchestratorMcpModelOption.Type;
+
+export const OrchestratorMcpProviderAccount = Schema.Struct({
+  label: Schema.optional(Schema.String),
+  email: Schema.optional(Schema.String),
+  type: Schema.optional(Schema.String),
+});
+export type OrchestratorMcpProviderAccount = typeof OrchestratorMcpProviderAccount.Type;
+
+export const OrchestratorMcpProviderUsage = Schema.Struct({
+  limited: Schema.Boolean,
+  resetsAt: Schema.NullOr(IsoDateTime),
+});
+export type OrchestratorMcpProviderUsage = typeof OrchestratorMcpProviderUsage.Type;
 
 export const OrchestratorMcpProviderCapability = Schema.Struct({
   providerInstanceId: ProviderInstanceId,
@@ -696,6 +748,12 @@ export const OrchestratorMcpProviderCapability = Schema.Struct({
   canRunChildTask: Schema.Boolean,
   canRunCrossProviderChildTask: Schema.Boolean,
   constraints: Schema.Array(Schema.String),
+  /** The account this instance signs in with: what "my work Claude" resolves against. */
+  account: Schema.optional(OrchestratorMcpProviderAccount),
+  status: Schema.optional(ServerProviderState),
+  /** For the target project; false instances are listed so the agent can say why. */
+  enabledForProject: Schema.optional(Schema.Boolean),
+  usage: Schema.optional(OrchestratorMcpProviderUsage),
 });
 export type OrchestratorMcpProviderCapability = typeof OrchestratorMcpProviderCapability.Type;
 
@@ -843,6 +901,14 @@ export const OrchestratorMcpCapabilitiesResult = Schema.Struct({
     scheduledTasks: Schema.Boolean,
     maxBatchThreads: Schema.Number,
   }),
+  /** The project `enabledForProject` and `projectModelSelection` describe. */
+  projectId: Schema.optional(Schema.NullOr(ProjectId)),
+  /** What a thread launched in that project runs when no model is named. */
+  projectModelSelection: Schema.optional(Schema.NullOr(ModelSelection)),
+  /** This environment's global orchestrator thread; null when none is set up. */
+  orchestratorThreadId: Schema.optional(Schema.NullOr(ThreadId)),
+  /** Standing instructions, returned only to the orchestrator thread. */
+  playbook: Schema.optional(Schema.String),
 });
 export type OrchestratorMcpCapabilitiesResult = typeof OrchestratorMcpCapabilitiesResult.Type;
 
@@ -865,6 +931,7 @@ export const OrchestratorMcpScheduleTaskInput = Schema.Struct({
         "Runs share one thread but each starts a fresh session. Unbound: the first run makes the thread.",
     }),
   ),
+  watch: Schema.optional(OrchestratorMcpWatchFlag),
   clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
 });
 export type OrchestratorMcpScheduleTaskInput = typeof OrchestratorMcpScheduleTaskInput.Type;
