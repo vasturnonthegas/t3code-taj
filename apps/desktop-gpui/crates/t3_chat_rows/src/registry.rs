@@ -26,6 +26,15 @@ pub enum RowBody {
         text: SharedString,
         streaming: bool,
     },
+    /// A server notification delivered into the thread (a wake). `source` is its
+    /// `notification.source.kind`; `subject` and `subject_status` are the `thread_watch` source's
+    /// `threadId` and `status`.
+    Notification {
+        source: SharedString,
+        summary: SharedString,
+        subject: Option<SharedString>,
+        subject_status: Option<SharedString>,
+    },
     /// Any turn item without a dedicated renderer yet: tool calls, commands, edits, notices.
     Work {
         title: SharedString,
@@ -72,6 +81,7 @@ impl WorkStatus {
 pub const USER_MESSAGE: &str = "user-message";
 pub const ASSISTANT_MESSAGE: &str = "assistant-message";
 pub const WORK: &str = "work";
+pub const NOTIFICATION: &str = "notification";
 
 impl Row {
     pub fn kind(&self) -> &'static str {
@@ -79,6 +89,7 @@ impl Row {
             RowBody::UserMessage { .. } => USER_MESSAGE,
             RowBody::AssistantMessage { .. } => ASSISTANT_MESSAGE,
             RowBody::Work { .. } => WORK,
+            RowBody::Notification { .. } => NOTIFICATION,
         }
     }
 

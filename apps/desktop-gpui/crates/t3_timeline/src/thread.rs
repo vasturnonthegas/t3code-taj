@@ -195,6 +195,15 @@ pub fn row_for_item(item: &Value, revision: u64) -> Option<Row> {
                 streaming,
             }
         }
+        "notification" => {
+            let source = &item["source"];
+            RowBody::Notification {
+                source: text(source, "kind").unwrap_or_else(|| "system".into()),
+                summary: first_line(item, "summary").unwrap_or_else(|| "Notification".into()),
+                subject: text(source, "threadId"),
+                subject_status: text(source, "status"),
+            }
+        }
         _ => RowBody::Work {
             title: text(item, "title")
                 .map(|title| short_paths(&title))

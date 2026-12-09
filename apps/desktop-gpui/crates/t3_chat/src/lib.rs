@@ -2,7 +2,8 @@
 //! and composer, stacked. The container is owned by lane C-timeline; each part by its own crate.
 //!
 //! `ChatView` follows `AppState::route`: a thread route opens that thread's stream in the
-//! timeline, any other route closes it.
+//! timeline, any other route closes it. [`ChatView::pinned`] instead shows one thread while the
+//! route is a given route (the orchestrator view embeds its thread this way).
 
 mod chrome;
 
@@ -16,7 +17,7 @@ use gpui_kit::{
     Window, div, px,
 };
 use serde_json::{Value, json};
-use t3_composer::ComposerView;
+use t3_composer::{ComposerTarget, ComposerView};
 use t3_inbox::InboxView;
 use t3_state::{AppState, Route, ThreadId};
 use t3_timeline::TimelineView;
@@ -40,31 +41,59 @@ pub struct ChatView {
     rename_error: Option<SharedString>,
     /// Banner keys dismissed this session; a changed error or provider status shows again.
     dismissed: HashSet<String>,
+    pin: Option<(ThreadId, Route)>,
 }
 
 impl ChatView {
     pub fn new(state: Entity<AppState>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self::build(state, None, window, cx)
+    }
+
+    /// Shows `thread` while `AppState::route` is `route`, and nothing otherwise.
+    pub fn pinned(
+        state: Entity<AppState>,
+        thread: ThreadId,
+        route: Route,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self::build(state, Some((thread, route)), window, cx)
+    }
+
+    fn build(
+        state: Entity<AppState>,
+        pin: Option<(ThreadId, Route)>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let timeline = cx.new(|cx| TimelineView::new(state.clone(), window, cx));
         cx.observe(&state, |this, _, cx| this.sync_route(cx))
             .detach();
         cx.observe(&timeline, |_, _, cx| cx.notify()).detach();
+        let target = match &pin {
+            Some((thread, _)) => ComposerTarget::Thread(thread.clone()),
+            None => ComposerTarget::FollowRoute,
+        };
         let mut this = Self {
             timeline,
             inbox: cx.new(|cx| InboxView::new(state.clone(), window, cx)),
-            composer: cx.new(|cx| ComposerView::new(state.clone(), window, cx)),
+            composer: cx.new(|cx| ComposerView::with_target(state.clone(), target, window, cx)),
             state,
             rename: None,
             rename_error: None,
             dismissed: HashSet::new(),
+            pin,
         };
         this.sync_route(cx);
         this
     }
 
     fn route_thread(&self, cx: &App) -> Option<ThreadId> {
-        match &self.state.read(cx).route {
-            Route::Thread(id) => Some(id.clone()),
-            _ => None,
+        let route = &self.state.read(cx).route;
+        match (&self.pin, route) {
+            (Some((thread, pinned)), route) => (route == pinned).then(|| thread.clone()),
+            (None, Route::Thread(id)) => Some(id.clone()),
+            (None, _) => None,
         }
     }
 
