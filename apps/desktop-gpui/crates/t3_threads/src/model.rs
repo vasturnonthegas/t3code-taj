@@ -325,7 +325,7 @@ impl ThreadEntry {
             snoozed,
             archived: row.get("archivedAt").is_some_and(|at| !at.is_null()),
             activity_ms: activity,
-            settled_ms: time(row, "settledAt").or(Some(activity).filter(|_| settled)),
+            settled_ms: time(row, "settledAt").or(settled.then_some(activity)),
             snoozed_until_ms,
             pin_key: text(row, "pinOrderKey").map(str::to_owned),
         })
@@ -821,7 +821,7 @@ mod tests {
 
     #[test]
     fn sort_pins_first_then_activity_then_snoozed_then_settled() {
-        let mut threads = vec![
+        let mut threads = [
             entry("old", json!({"latestUserMessageAt": T0})),
             entry(
                 "settled-new",

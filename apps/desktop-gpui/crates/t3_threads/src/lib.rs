@@ -42,6 +42,9 @@ actions!(
 pub const PREVIOUS_KEYS: &str = "cmd-shift-[";
 pub const NEXT_KEYS: &str = "cmd-shift-]";
 
+/// One unary RPC in flight; errors are already user-facing text.
+type RpcCall = Pin<Box<dyn Future<Output = Result<Value, String>>>>;
+
 const SEARCH_DEBOUNCE: Duration = Duration::from_millis(250);
 const SEARCH_LIMIT: u32 = 20;
 /// Relative times and snooze wakes move on this clock; nothing animates between ticks.
@@ -287,12 +290,7 @@ impl ThreadSidebar {
             == Some(true)
     }
 
-    fn call(
-        &self,
-        method: &'static str,
-        payload: Value,
-        cx: &App,
-    ) -> Option<Pin<Box<dyn Future<Output = Result<Value, String>>>>> {
+    fn call(&self, method: &'static str, payload: Value, cx: &App) -> Option<RpcCall> {
         let call = self.state.read(cx).client()?.call(method, payload);
         Some(Box::pin(async move {
             call.await.map_err(|error| error.to_string())
@@ -977,6 +975,7 @@ impl ThreadSidebar {
         items.push(("delete", "Delete\u{2026}", MenuAction::Delete));
 
         let container = ids::id("sidebar", &format!("thread.{}.menu", entry.id));
+        let owner = entry.id.clone();
         let rows = items.into_iter().map(|(key, label, action)| {
             let id = menu_id(&entry.id, key);
             let entry = entry.clone();
@@ -1020,7 +1019,16 @@ impl ThreadSidebar {
                     .bg(p.surface_raised)
                     .shadow_lg()
                     .children(rows)
-                    .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close_menu(cx)))
+                    .on_mouse_down_out(cx.listener(move |this, _, _, cx| {
+                        // A right-click on another row opens its menu in the same event.
+                        if this
+                            .menu
+                            .as_ref()
+                            .is_some_and(|menu| menu.entry.id == owner)
+                        {
+                            this.close_menu(cx);
+                        }
+                    }))
                     .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
                         if event.keystroke.key == "escape" {
                             this.close_menu(cx);
@@ -1224,6 +1232,7 @@ fn divider(key: &str, label: &'static str, cx: &App) -> AnyElement {
         .font_weight(FontWeight::MEDIUM)
         .text_color(cx.palette().sidebar_muted_foreground)
         .child(label)
+        .test_support()
         .into_any_element()
 }
 
@@ -1241,6 +1250,7 @@ fn note(key: &str, text: &str, cx: &App) -> AnyElement {
         .text_size(TEXT_SM)
         .text_color(cx.palette().sidebar_muted_foreground)
         .child(text.to_owned())
+        .test_support()
         .into_any_element()
 }
 
@@ -1325,7 +1335,8 @@ impl Render for ThreadSidebar {
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.error = None;
                             cx.notify();
-                        })),
+                        }))
+                        .test_support(),
                 )
             })
             .child(
@@ -1351,5 +1362,6 @@ impl Render for ThreadSidebar {
                     )),
             )
             .children(menu)
+            .test_support()
     }
 }
