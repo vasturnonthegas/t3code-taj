@@ -406,7 +406,6 @@ mod tests {
     fn boot(cx: &mut TestAppContext) -> Entity<AppState> {
         cx.update(|cx| {
             crate::init_crates(cx);
-            crate::keymap::bind(cx);
             register_actions(cx);
             t3_shell::set_router(route, cx);
         });

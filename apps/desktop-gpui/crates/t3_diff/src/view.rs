@@ -1378,14 +1378,20 @@ impl DiffPanel {
                     };
                     GUTTER * 2. + SIGN + px(widest as f32 * CHAR_WIDTH + 24.)
                 });
+                // `list` lays out its items without its own text style, so each row carries it.
                 let list = list(
                     self.list.clone(),
-                    cx.processor(|this, ix, window, cx| this.render_row(ix, window, cx)),
+                    cx.processor(|this, ix, window, cx| {
+                        div()
+                            .w_full()
+                            .font_family(CODE_FONT)
+                            .text_size(CODE_SIZE)
+                            .line_height(CODE_LINE)
+                            .child(this.render_row(ix, window, cx))
+                            .into_any_element()
+                    }),
                 )
-                .h_full()
-                .font_family(CODE_FONT)
-                .text_size(CODE_SIZE)
-                .line_height(CODE_LINE);
+                .h_full();
                 let scroller = match width {
                     Some(width) => div()
                         .id("diff.hscroll")

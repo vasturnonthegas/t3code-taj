@@ -155,7 +155,7 @@ pub fn to_json() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui_kit::{Keystroke, TestAppContext};
+    use gpui_kit::{KeyContext, Keystroke, TestAppContext};
     use std::collections::{HashMap, HashSet};
 
     fn keys_of(binding: &KeyBinding, cx: &App) -> String {
@@ -183,7 +183,6 @@ mod tests {
     fn live_keymap(cx: &mut TestAppContext) -> Vec<(String, String, Option<String>)> {
         cx.update(|cx| {
             crate::init_crates(cx);
-            bind(cx);
             let keymap = cx.key_bindings();
             let keymap = keymap.borrow();
             keymap
@@ -197,6 +196,42 @@ mod tests {
                 })
                 .collect()
         })
+    }
+
+    #[gpui_kit::test]
+    fn focused_terminal_owns_its_keys(cx: &mut TestAppContext) {
+        cx.update(crate::init_crates);
+        let resolve = |keys: &str, contexts: &[&str], cx: &mut TestAppContext| {
+            cx.update(|cx| {
+                let os = cx.platform_info().os;
+                let stack: Vec<KeyContext> = contexts
+                    .iter()
+                    .map(|c| KeyContext::parse(c).unwrap())
+                    .collect();
+                let keymap = cx.key_bindings();
+                let keymap = keymap.borrow();
+                let (bindings, _) = keymap
+                    .bindings_for_input(&[Keystroke::parse_with_os(keys, os).unwrap()], &stack);
+                bindings
+                    .first()
+                    .map(|binding| binding.action().name().to_owned())
+            })
+        };
+        let terminal = ["AppLayout", "TerminalDrawer", "Terminal"];
+        let composer = ["AppLayout", "Composer"];
+        let cases = [
+            ("cmd-n", &terminal[..], "terminal::NewTerminal"),
+            ("cmd-w", &terminal[..], "terminal::CloseTerminal"),
+            ("cmd-n", &composer[..], "tern::NewThread"),
+            ("cmd-w", &composer[..], "tern::CloseWindow"),
+        ];
+        for (keys, contexts, action) in cases {
+            assert_eq!(
+                resolve(keys, contexts, cx).as_deref(),
+                Some(action),
+                "{keys} in {contexts:?}"
+            );
+        }
     }
 
     #[gpui_kit::test]

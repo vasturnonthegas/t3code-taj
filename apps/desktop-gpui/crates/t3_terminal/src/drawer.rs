@@ -8,8 +8,9 @@ use std::collections::HashMap;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyView, App, Context, DragMoveEvent, Entity, Focusable as _, FontWeight, Global, IntoElement,
-    MouseButton, Pixels, Render, Role, SharedString, Task, WeakEntity, Window, actions, div, px,
+    AnyView, App, Context, DragMoveEvent, Entity, EventEmitter, Focusable as _, FontWeight, Global,
+    IntoElement, MouseButton, Pixels, Render, Role, SharedString, Task, WeakEntity, Window,
+    actions, div, px,
 };
 use serde_json::{Value, json};
 use t3_client::Client;
@@ -41,8 +42,9 @@ pub const NEXT_KEYS: &str = "cmd-shift-]";
 
 const DEFAULT_HEIGHT: Pixels = px(280.);
 const MIN_HEIGHT: Pixels = px(120.);
-/// The chat above the drawer keeps at least this much room.
-const MAIN_MIN_HEIGHT: Pixels = px(160.);
+/// The chat above the drawer keeps room for its header and composer; a shorter window shrinks
+/// the drawer first.
+const MAIN_MIN_HEIGHT: Pixels = px(220.);
 const HEADER_HEIGHT: Pixels = px(32.);
 const INITIAL_GRID: (u16, u16) = (80, 24);
 
@@ -69,11 +71,25 @@ pub(crate) fn init_actions(cx: &mut App) {
     });
 }
 
-#[derive(Default)]
 struct ThreadTerminals {
     open: bool,
     tabs: Vec<Entity<TerminalView>>,
     active: usize,
+    height: Pixels,
+    /// The terminal had the keyboard when this thread was left.
+    focused: bool,
+}
+
+impl Default for ThreadTerminals {
+    fn default() -> Self {
+        Self {
+            open: false,
+            tabs: Vec::new(),
+            active: 0,
+            height: DEFAULT_HEIGHT,
+            focused: false,
+        }
+    }
 }
 
 struct DrawerResize;
@@ -85,12 +101,20 @@ impl Render for ResizeGhost {
     }
 }
 
+pub enum DrawerEvent {
+    /// The drawer hid while its terminal had the keyboard; the host should focus the chat.
+    ReturnFocus,
+}
+
+impl EventEmitter<DrawerEvent> for TerminalDrawer {}
+
 /// Hosts the main view with the current thread's terminal drawer below it.
 pub struct TerminalDrawer {
     state: Entity<AppState>,
     main: AnyView,
     threads: HashMap<String, ThreadTerminals>,
-    height: Pixels,
+    /// The thread the drawer last showed.
+    shown: Option<String>,
     focus_pending: bool,
     /// Running terminal ids per thread, from `subscribeTerminalMetadata`.
     server_terminals: HashMap<String, Vec<String>>,
@@ -102,6 +126,7 @@ impl TerminalDrawer {
     pub fn new(state: Entity<AppState>, main: AnyView, cx: &mut Context<Self>) -> Self {
         cx.observe(&state, |this, _, cx| {
             this.watch_metadata(cx);
+            this.follow_route(cx);
             cx.notify();
         })
         .detach();
@@ -111,7 +136,7 @@ impl TerminalDrawer {
             state,
             main,
             threads: HashMap::new(),
-            height: DEFAULT_HEIGHT,
+            shown: None,
             focus_pending: false,
             server_terminals: HashMap::new(),
             metadata: None,
@@ -130,6 +155,22 @@ impl TerminalDrawer {
         match &self.state.read(cx).route {
             Route::Thread(id) => Some(id.0.clone()),
             _ => None,
+        }
+    }
+
+    /// Coming back to a thread whose terminal had the keyboard gives it back (the chat focuses
+    /// its composer on open; the drawer focuses after that, at render).
+    fn follow_route(&mut self, cx: &App) {
+        let thread = self.current_thread(cx);
+        if thread == self.shown {
+            return;
+        }
+        self.shown = thread.clone();
+        if thread
+            .and_then(|thread| self.threads.get(&thread))
+            .is_some_and(|t| t.open && t.focused && !t.tabs.is_empty())
+        {
+            self.focus_pending = true;
         }
     }
 
@@ -346,19 +387,32 @@ impl TerminalDrawer {
     }
 
     fn set_open(&mut self, thread: &str, open: bool, cx: &mut Context<Self>) {
-        self.threads.entry(thread.to_string()).or_default().open = open;
-        if open {
-            if self.threads[thread].tabs.is_empty() {
-                let id = self.next_terminal_id(thread, cx);
-                let first = self
-                    .server_terminals
-                    .get(thread)
-                    .and_then(|ids| ids.first().cloned())
-                    .unwrap_or(id);
-                self.add_tab(thread, first, true, cx);
-                self.adopt_server_terminals(thread, cx);
-            }
-            self.focus_pending = true;
+        if !open {
+            self.hide(thread, cx);
+            return;
+        }
+        self.threads.entry(thread.to_string()).or_default().open = true;
+        if self.threads[thread].tabs.is_empty() {
+            let id = self.next_terminal_id(thread, cx);
+            let first = self
+                .server_terminals
+                .get(thread)
+                .and_then(|ids| ids.first().cloned())
+                .unwrap_or(id);
+            self.add_tab(thread, first, true, cx);
+            self.adopt_server_terminals(thread, cx);
+        }
+        self.focus_pending = true;
+        cx.notify();
+    }
+
+    /// Hiding the drawer that has the keyboard hands it back to the host
+    /// ([`DrawerEvent::ReturnFocus`]); otherwise keystrokes would go nowhere.
+    fn hide(&mut self, thread: &str, cx: &mut Context<Self>) {
+        let terminals = self.threads.entry(thread.to_string()).or_default();
+        terminals.open = false;
+        if std::mem::take(&mut terminals.focused) {
+            cx.emit(DrawerEvent::ReturnFocus);
         }
         cx.notify();
     }
@@ -389,10 +443,10 @@ impl TerminalDrawer {
         if let Some(ids) = self.server_terminals.get_mut(&thread) {
             ids.retain(|id| *id != closed_id);
         }
-        let terminals = self.threads.entry(thread).or_default();
+        let terminals = self.threads.entry(thread.clone()).or_default();
         if terminals.tabs.is_empty() {
-            terminals.open = false;
             terminals.active = 0;
+            self.hide(&thread, cx);
         } else {
             if terminals.active > index || terminals.active >= terminals.tabs.len() {
                 terminals.active = terminals.active.saturating_sub(1);
@@ -431,7 +485,7 @@ impl TerminalDrawer {
     pub fn to_json(&mut self, cx: &mut Context<Self>) -> Value {
         let thread = self.current_thread(cx);
         let Some(terminals) = thread.as_ref().and_then(|t| self.threads.get(t)) else {
-            return json!({"open": false, "tabs": [], "height": f32::from(self.height)});
+            return json!({"open": false, "tabs": [], "height": f32::from(DEFAULT_HEIGHT)});
         };
         let active = terminals.active;
         let open = terminals.open;
@@ -456,7 +510,8 @@ impl TerminalDrawer {
             "open": open,
             "active": active,
             "tabs": tabs,
-            "height": f32::from(self.height),
+            "height": f32::from(terminals.height),
+            "focused": terminals.focused,
             "sessions": sessions,
         })
     }
@@ -531,6 +586,7 @@ impl TerminalDrawer {
     ) -> impl IntoElement + use<> {
         let palette = *cx.palette();
         let terminals = &self.threads[thread];
+        let height = terminals.height;
         let active = terminals.active.min(terminals.tabs.len().saturating_sub(1));
         let view = terminals.tabs.get(active).cloned();
         if self.focus_pending
@@ -540,6 +596,14 @@ impl TerminalDrawer {
             let focus = view.read(cx).focus_handle(cx);
             window.focus(&focus, cx);
         }
+        // Recorded every frame: focus events only reach active windows.
+        if let Some(view) = &view {
+            let focused = view.read(cx).focus_handle(cx).is_focused(window);
+            if let Some(terminals) = self.threads.get_mut(thread) {
+                terminals.focused = focused;
+            }
+        }
+        let terminals = &self.threads[thread];
         let tabs: Vec<_> = terminals
             .tabs
             .clone()
@@ -572,8 +636,9 @@ impl TerminalDrawer {
             .on_action(cx.listener(|this, _: &PreviousTerminal, _, cx| this.step(-1, cx)))
             .on_action(cx.listener(|this, _: &NextTerminal, _, cx| this.step(1, cx)))
             .relative()
-            .flex_none()
-            .h(self.height)
+            .flex_shrink(1.)
+            .min_h(MIN_HEIGHT)
+            .h(height)
             .w_full()
             .flex()
             .flex_col()
@@ -671,11 +736,20 @@ impl Render for TerminalDrawer {
                 cx.listener(|this, event: &DragMoveEvent<DrawerResize>, _, cx| {
                     let height = event.bounds.bottom() - event.event.position.y;
                     let max = (event.bounds.size.height - MAIN_MIN_HEIGHT).max(MIN_HEIGHT);
-                    this.height = height.clamp(MIN_HEIGHT, max).round();
+                    if let Some(thread) = this.current_thread(cx)
+                        && let Some(terminals) = this.threads.get_mut(&thread)
+                    {
+                        terminals.height = height.clamp(MIN_HEIGHT, max).round();
+                    }
                     cx.notify();
                 }),
             )
-            .child(div().flex_1().min_h_0().child(self.main.clone()))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h(MAIN_MIN_HEIGHT)
+                    .child(self.main.clone()),
+            )
             .children(drawer)
     }
 }
