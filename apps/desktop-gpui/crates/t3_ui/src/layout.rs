@@ -79,6 +79,7 @@ pub struct AppLayout {
     right_panel_width: Pixels,
     focus_handle: FocusHandle,
     _appearance: Subscription,
+    _focus_lost: Subscription,
 }
 
 impl AppLayout {
@@ -90,6 +91,11 @@ impl AppLayout {
     ) -> Self {
         let focus_handle = cx.focus_handle();
         window.focus(&focus_handle, cx);
+        // When focus drops to nothing (a closed menu, a hidden terminal), the layout takes it so
+        // its keys and the window's actions keep working.
+        let focus_lost = cx.on_focus_lost(window, |this: &mut Self, window, cx| {
+            window.focus(&this.focus_handle, cx)
+        });
         Self {
             sidebar,
             main,
@@ -102,6 +108,7 @@ impl AppLayout {
             right_panel_width: RIGHT_PANEL_DEFAULT_WIDTH,
             focus_handle,
             _appearance: follow_system_appearance(window, cx),
+            _focus_lost: focus_lost,
         }
     }
 

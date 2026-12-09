@@ -172,6 +172,9 @@ fn route_now(link: Link, cx: &mut App) {
                 root.update(cx, |root, cx| root.show_settings(page, window, cx));
             }
             Link::NewThread => root.update(cx, |root, cx| root.new_thread(window, cx)),
+            Link::Project(project) => {
+                root.update(cx, |root, cx| root.new_thread_in(project, window, cx))
+            }
         })
         .ok();
     activate(window, cx);

@@ -1,6 +1,6 @@
 //! `tern://` deep links and the rule for every other link the app is asked to open.
 
-use t3_state::ThreadId;
+use t3_state::{ProjectId, ThreadId};
 
 pub const SCHEME: &str = "tern";
 
@@ -11,6 +11,8 @@ pub enum Link {
     Thread(ThreadId),
     /// `tern://new`: the new-thread composer.
     NewThread,
+    /// `tern://project/<id>`: the new-thread composer in that project.
+    Project(ProjectId),
     /// `tern://orchestrator`
     Orchestrator,
     /// `tern://settings` or `tern://settings/<page slug>`.
@@ -45,6 +47,7 @@ pub fn parse(url: &str) -> Option<Link> {
     match segments.as_slice() {
         [kind, id] if kind == "thread" => Some(Link::Thread(ThreadId(id.clone()))),
         [kind] if kind == "new" => Some(Link::NewThread),
+        [kind, id] if kind == "project" => Some(Link::Project(ProjectId(id.clone()))),
         [kind] if kind == "orchestrator" => Some(Link::Orchestrator),
         [kind] if kind == "settings" => Some(Link::Settings(None)),
         [kind, page] if kind == "settings" => Some(Link::Settings(Some(page.clone()))),
@@ -98,6 +101,10 @@ mod tests {
         assert_eq!(parse("tern://orchestrator"), Some(Link::Orchestrator));
         assert_eq!(parse("tern://orchestrator/"), Some(Link::Orchestrator));
         assert_eq!(parse("tern://new"), Some(Link::NewThread));
+        assert_eq!(
+            parse("tern://project/p1"),
+            Some(Link::Project(ProjectId("p1".into())))
+        );
         assert_eq!(parse("tern://settings"), Some(Link::Settings(None)));
         assert_eq!(
             parse("tern://settings/appearance"),
