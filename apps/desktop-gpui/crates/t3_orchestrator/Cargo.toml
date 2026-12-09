@@ -11,10 +11,13 @@ workspace = true
 
 [dependencies]
 t3_chat.workspace = true
-t3_protocol.workspace = true
+t3_chat_rows.workspace = true
+t3_client.workspace = true
+t3_composer.workspace = true
 t3_state.workspace = true
 t3_ui.workspace = true
 gpui-kit.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }

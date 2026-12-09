@@ -7,7 +7,9 @@ use gpui_kit::{AnyElement, App, FontWeight, Role, Window, div, px};
 use t3_ui::metrics::{TEXT_MD, TEXT_SM};
 use t3_ui::{ActivePalette as _, Icon, IconName};
 
-use crate::registry::{self, ASSISTANT_MESSAGE, Row, RowBody, USER_MESSAGE, WORK, WorkStatus};
+use crate::registry::{
+    self, ASSISTANT_MESSAGE, NOTIFICATION, Row, RowBody, USER_MESSAGE, WORK, WorkStatus,
+};
 
 const MESSAGE_TEXT: gpui_kit::Pixels = px(14.);
 
@@ -15,6 +17,23 @@ pub(crate) fn register_basic_rows(cx: &mut App) {
     registry::register(USER_MESSAGE, user_message, cx);
     registry::register(ASSISTANT_MESSAGE, assistant_message, cx);
     registry::register(WORK, work, cx);
+    registry::register(NOTIFICATION, notification, cx);
+}
+
+/// Draws a notification as a finished work row titled "Notification".
+pub fn notification(row: &Row, window: &mut Window, cx: &mut App) -> AnyElement {
+    let RowBody::Notification { summary, .. } = &row.body else {
+        return fallback(row, cx);
+    };
+    let row = Row {
+        body: RowBody::Work {
+            title: "Notification".into(),
+            status: WorkStatus::Completed,
+            detail: Some(summary.clone()),
+        },
+        ..row.clone()
+    };
+    work(&row, window, cx)
 }
 
 fn frame(row: &Row, label: String) -> gpui_kit::Stateful<gpui_kit::Div> {

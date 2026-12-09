@@ -10,7 +10,7 @@ use t3_chat_model as _;
 mod basic;
 pub mod registry;
 
-pub use registry::{Row, RowBody, WorkStatus, register, render};
+pub use registry::{NOTIFICATION, Row, RowBody, WorkStatus, register, render};
 
 use gpui_kit::App;
 
