@@ -727,7 +727,12 @@ impl ComposerView {
         cx.notify();
     }
 
-    fn pick_project(&mut self, project_id: ProjectId, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn pick_project(
+        &mut self,
+        project_id: ProjectId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.project_id = Some(project_id.clone());
         if let ComposerTarget::NewThread { .. } = self.target {
             self.target = ComposerTarget::NewThread {

@@ -9,7 +9,7 @@ use t3_diff::{DiffEvent, DiffPanel, DiffRequest, ToggleDiff};
 use t3_orchestrator::{OrchestratorEvent, OrchestratorView};
 use t3_settings::{Page, SettingsView};
 use t3_shell::window_state::WindowTracker;
-use t3_state::{AppState, ConnectionStatus, Route};
+use t3_state::{AppState, ConnectionStatus, ProjectId, Route};
 use t3_terminal::TerminalDrawer;
 use t3_threads::ThreadSidebar;
 use t3_ui::layout::AppLayout;
@@ -209,6 +209,21 @@ impl RootView {
             .update(cx, |state, cx| state.navigate(Route::Empty, cx));
         self.new_composer
             .update(cx, |composer, cx| composer.focus(window, cx));
+    }
+
+    /// The new-thread composer with `project` chosen, if the app knows it.
+    pub fn new_thread_in(
+        &mut self,
+        project: ProjectId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.new_thread(window, cx);
+        if self.state.read(cx).projects.iter().any(|p| p.id == project) {
+            self.new_composer.update(cx, |composer, cx| {
+                composer.pick_project(project, window, cx)
+            });
+        }
     }
 
     #[cfg(test)]
