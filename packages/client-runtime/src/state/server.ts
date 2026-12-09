@@ -9,6 +9,7 @@ import {
 import {
   type DesktopUpdateChannel,
   type EnvironmentId,
+  type ProviderDriverKind,
   type ProviderInstanceId,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   type ServerConfig,
@@ -24,6 +25,8 @@ import {
   applyWorkflowRunsUpdate,
   type ServerSelfUpdateProgressEvent,
   type ServerSelfUpdateResult,
+  type ServerSettings,
+  type ThreadId,
   resolveProviderInstanceEnabled,
   shouldRecommendDatabaseCompaction,
   USAGE_CONTRACT_VERSION,
@@ -1108,6 +1111,20 @@ function mapLifecycleResult<A, E>(
   });
 }
 
+/** The thread a server names as its global orchestrator, or null when it has none. */
+export function orchestratorThreadId(
+  settings: Pick<ServerSettings, "orchestrator"> | null | undefined,
+): ThreadId | null {
+  return settings?.orchestrator?.threadId ?? null;
+}
+
+// Mirrors the server's host check: only these have native goals and compaction.
+const ORCHESTRATOR_HOST_DRIVER_KINDS: ReadonlySet<string> = new Set(["claudeAgent", "codex"]);
+
+export function canHostOrchestrator(driverKind: ProviderDriverKind): boolean {
+  return ORCHESTRATOR_HOST_DRIVER_KINDS.has(driverKind);
+}
+
 /** Whether an environment's server turned on a feature flag; unset flags and unloaded configs are off. */
 export function hasFeatureFlag(
   config: Pick<ServerConfig, "featureFlags"> | null | undefined,
@@ -1671,6 +1688,11 @@ export function createServerEnvironmentAtoms<R, E>(
       Atom.withLabel(`environment-data:server:settings:${environmentId}`),
     ),
   );
+  const orchestratorThreadIdAtom = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make((get) => orchestratorThreadId(get(settingsValueAtom(environmentId)))).pipe(
+      Atom.withLabel(`environment-data:server:orchestrator-thread-id:${environmentId}`),
+    ),
+  );
   const hiddenThreadTagsAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => {
       const settings = get(settingsValueAtom(environmentId));
@@ -1983,6 +2005,12 @@ export function createServerEnvironmentAtoms<R, E>(
     updateStateAtom,
     settingsValueAtom,
     hiddenThreadTagsAtom,
+    orchestratorThreadIdAtom,
+    /** Opens the server's orchestrator thread, creating it in Scratch when there is none. */
+    ensureOrchestrator: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:ensure-orchestrator",
+      tag: WS_METHODS.orchestratorEnsure,
+    }),
     threadGroupsEnabledAtom,
     usageModelFilterAtom,
     providersValueAtom,

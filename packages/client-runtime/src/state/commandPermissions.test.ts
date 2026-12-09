@@ -20,6 +20,7 @@ import {
   EnvironmentId,
   ScheduledTaskId,
   WS_METHODS,
+  type ServerConfig,
   type AuthSessionState,
   type PeerLinkSummary,
 } from "@t3tools/contracts";
@@ -33,6 +34,8 @@ import { EnvironmentRegistry } from "../connection/registry.ts";
 import { createCommandPermissions } from "./commandPermissions.ts";
 import { AVAILABLE_CONNECTION_STATE, BearerConnectionTarget } from "../connection/model.ts";
 import { createPeerLinkEnvironmentAtoms } from "./peerLinks.ts";
+import { createServerEnvironmentAtoms } from "./server.ts";
+import * as Persistence from "../platform/persistence.ts";
 
 vi.mock("./session.ts", () => ({
   createEnvironmentSessionAtoms: () => ({ sessionStateAtom: sessions }),
@@ -493,5 +496,76 @@ it.effect("rejects protected unary and streamed RPCs outside a guarded command",
     }).pipe(Stream.runDrain, Effect.provideService(EnvironmentSupervisor, supervisor), Effect.flip);
     expect(streamed._tag).toBe("EnvironmentAuthorizationError");
     expect(writes).toBe(0);
+  }),
+);
+
+it.effect("reads the orchestrator pointer and ensures it only with orchestration:operate", () =>
+  Effect.gen(function* () {
+    const registry = yield* setup;
+    const orchestrator = ThreadId.make("orchestrator:1");
+    const ensure = vi.fn(() => Effect.succeed({ threadId: orchestrator, created: true }));
+    const supervisor = {
+      target: new BearerConnectionTarget({
+        environmentId: env,
+        label: "Test",
+        connectionId: "test",
+      }),
+      session: yield* SubscriptionRef.make(
+        Option.some({
+          client: { [WS_METHODS.orchestratorEnsure]: ensure },
+        } as unknown as RpcSession),
+      ),
+      state: yield* SubscriptionRef.make({
+        ...AVAILABLE_CONNECTION_STATE,
+        phase: "connected" as const,
+      }),
+    } as EnvironmentSupervisor["Service"];
+    const serverRuntime = Atom.runtime(
+      Layer.mergeAll(
+        Layer.succeed(EnvironmentRegistry, {
+          run: (_id, effect) => Effect.provideService(effect, EnvironmentSupervisor, supervisor),
+          runStream: (_id, stream) =>
+            Stream.provideService(stream, EnvironmentSupervisor, supervisor),
+          followStream: (_id, stream) =>
+            Stream.provideService(stream, EnvironmentSupervisor, supervisor),
+        } as EnvironmentRegistry["Service"]),
+        Layer.succeed(Persistence.EnvironmentCacheStore, {
+          loadServerConfig: () => Effect.succeedNone,
+        } as unknown as Persistence.EnvironmentCacheStore["Service"]),
+      ),
+    );
+    const config = Atom.make({
+      settings: { orchestrator: { threadId: orchestrator, workerModelSelection: null } },
+    } as unknown as ServerConfig);
+    const server = createServerEnvironmentAtoms(serverRuntime, {
+      initialConfigValueAtom: () => config,
+    });
+    expect(registry.get(server.orchestratorThreadIdAtom(env))).toBe(orchestrator);
+    registry.set(config, { settings: {} } as unknown as ServerConfig);
+    expect(registry.get(server.orchestratorThreadIdAtom(env))).toBeNull();
+
+    const input = { runtimeMode: "full-access" as const };
+    registry.set(
+      sessions(env),
+      AsyncResult.success({
+        ...grant(false),
+        scopes: [AuthOrchestrationReadScope],
+        permissions: [AuthOrchestrationReadScope],
+      }),
+    );
+    expect(registry.get(server.ensureOrchestrator.permissionAtom(env))).toBe(false);
+    const denied = yield* Effect.exit(
+      server.ensureOrchestrator.run(registry, { environmentId: env, input }),
+    );
+    expect(denied._tag).toBe("Failure");
+    expect(ensure).not.toHaveBeenCalled();
+
+    registry.set(sessions(env), AsyncResult.success(grant(true)));
+    expect(registry.get(server.ensureOrchestrator.permissionAtom(env))).toBe(true);
+    expect(yield* server.ensureOrchestrator.run(registry, { environmentId: env, input })).toEqual({
+      threadId: orchestrator,
+      created: true,
+    });
+    expect(ensure).toHaveBeenCalledExactlyOnceWith(input);
   }),
 );

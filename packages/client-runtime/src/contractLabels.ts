@@ -8,6 +8,7 @@ import {
   managedCapabilityDenial as contractsManagedCapabilityDenial,
   managedUpdatesDenial as contractsManagedUpdatesDenial,
   type ManagedPolicySummary,
+  type OrchestrationV2ThreadWatchStatus,
   type ProjectCloneSnapshot,
   type ProjectCloneStage,
   type ProviderRuntimeModeLimit,
@@ -18,7 +19,7 @@ import {
   worktreeSetupStageLabel as contractsWorktreeSetupStageLabel,
 } from "@t3tools/contracts";
 import type { IdleCompactionMode } from "@t3tools/contracts/settings";
-import { mFallback, msg, type Msg } from "gt-i18n";
+import { mFallback, msg, part, select, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 // Contracts decides each stage's English label; this table only makes that text translatable.
@@ -260,4 +261,25 @@ const INSTALL_HINTS = [
 export function sourceControlInstallHintText(hint: string, resolve: M = mFallback): string {
   const known = INSTALL_HINTS.find((entry) => mFallback(entry) === hint);
   return known === undefined ? hint : resolve(known);
+}
+
+/** @public What a `thread_watch` wake row says happened to the watched thread. */
+export function threadWatchNotificationLabel(
+  status: OrchestrationV2ThreadWatchStatus,
+  title: string,
+  resolve: M = mFallback,
+): string {
+  return resolve(
+    msg`${select(
+      { status },
+      {
+        completed: part`“${{ title }}” finished`,
+        failed: part`“${{ title }}” failed`,
+        interrupted: part`“${{ title }}” was interrupted`,
+        question: part`“${{ title }}” is waiting for an answer`,
+        approval: part`“${{ title }}” is waiting for an approval`,
+        other: part`“${{ title }}” changed`,
+      },
+    )}`,
+  );
 }
