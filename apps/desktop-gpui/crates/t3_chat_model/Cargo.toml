@@ -13,3 +13,4 @@ workspace = true
 t3_protocol.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+regex = "1"

@@ -1,0 +1,983 @@
+{
+  "checkpoints": [
+    {
+      "after": 21,
+      "context": {
+        "activeTurnStartedAt": null,
+        "checkpoints": [],
+        "expandedAttemptIds": [],
+        "expandedRunIds": [],
+        "expandedWorkGroupIds": [],
+        "historyGapOrdinals": [],
+        "isWorking": false,
+        "latestRun": {
+          "completedAt": "2026-12-09T09:00:19.013Z",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "startedAt": null,
+          "status": "interrupted",
+          "turnEnded": false
+        },
+        "pendingApprovalRequestIds": [],
+        "revealedMessageId": null,
+        "runlessWorkActive": false,
+        "runningRunId": null,
+        "supportsConversationRollback": true,
+        "threadStartCheckpointAvailable": true,
+        "toolCallVisibility": "showAll"
+      },
+      "entries": [
+        {
+          "attemptId": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "attemptStatus": "interrupted",
+          "createdAt": "2026-12-09T09:00:18.566Z",
+          "historyOrdinal": null,
+          "id": "rec-interrupt-msg",
+          "itemId": "turn-item:message:rec-interrupt-msg",
+          "kind": "message",
+          "message": {
+            "attachmentIds": [],
+            "createdAt": "2026-12-09T09:00:18.566Z",
+            "hasContext": false,
+            "id": "rec-interrupt-msg",
+            "inputIntent": "turn_start",
+            "role": "user",
+            "runId": "run:thread:rec-interrupt:ordinal:1",
+            "streaming": false,
+            "text": "go",
+            "updatedAt": "2026-12-09T09:00:18.566Z"
+          }
+        },
+        {
+          "attemptId": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "attemptStatus": "interrupted",
+          "createdAt": "2026-12-09T09:00:19.013Z",
+          "historyOrdinal": null,
+          "id": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-request",
+          "itemId": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-request",
+          "itemType": "run_interrupt_request",
+          "kind": "event"
+        },
+        {
+          "attemptId": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "attemptStatus": "interrupted",
+          "createdAt": "2026-12-09T09:00:19.013Z",
+          "historyOrdinal": null,
+          "id": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-result",
+          "itemId": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-result",
+          "itemType": "run_interrupt_result",
+          "kind": "event"
+        }
+      ],
+      "label": "stopped",
+      "outcomes": [
+        "applied",
+        "ignored",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied"
+      ],
+      "pendingRequests": {
+        "approvals": [],
+        "userInputs": []
+      },
+      "rows": [
+        {
+          "assistantCopyStreaming": false,
+          "continuesSteer": null,
+          "continuesWorkLog": false,
+          "createdAt": "2026-12-09T09:00:18.566Z",
+          "groupedWithNext": null,
+          "groupedWithPrevious": null,
+          "historyEndOrdinal": 1000001,
+          "id": "rec-interrupt-msg",
+          "itemId": "turn-item:message:rec-interrupt-msg",
+          "kind": "message",
+          "message": {
+            "attachmentIds": [],
+            "createdAt": "2026-12-09T09:00:18.566Z",
+            "hasContext": false,
+            "id": "rec-interrupt-msg",
+            "inputIntent": "turn_start",
+            "role": "user",
+            "runId": "run:thread:rec-interrupt:ordinal:1",
+            "streaming": false,
+            "text": "go",
+            "updatedAt": "2026-12-09T09:00:18.566Z"
+          },
+          "revertTurnCount": 0,
+          "showAssistantCopyButton": false,
+          "showAssistantMeta": false,
+          "suppressEmptyResponse": false
+        },
+        {
+          "continuesWorkLog": false,
+          "createdAt": "2026-12-09T09:00:19.013Z",
+          "historyEndOrdinal": 1000003,
+          "id": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-result",
+          "itemId": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-result",
+          "itemType": "run_interrupt_result",
+          "kind": "event",
+          "resourceSummary": false,
+          "subagentItemIds": []
+        }
+      ],
+      "sequence": 99
+    }
+  ],
+  "description": "Recorded turn stopped by the user.",
+  "stream": [
+    {
+      "kind": "snapshot",
+      "projection": {
+        "attempts": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "messages": [],
+        "nodes": [],
+        "plans": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runs": [],
+        "runtimeRequests": [],
+        "subagents": [],
+        "thread": {
+          "activeProviderThreadId": null,
+          "archivedAt": null,
+          "branch": null,
+          "createdAt": "2026-12-09T09:00:18.400Z",
+          "createdBy": "user",
+          "creationSource": "web",
+          "deletedAt": null,
+          "forkedFrom": null,
+          "id": "rec-interrupt",
+          "interactionMode": "default",
+          "lastVisitedAt": null,
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": null,
+            "rootThreadId": "rec-interrupt"
+          },
+          "modelSelection": {
+            "instanceId": "devReplay",
+            "model": "bench-stream"
+          },
+          "projectId": "rec-project",
+          "providerInstanceId": "devReplay",
+          "pullRequests": [],
+          "runtimeMode": "approval-required",
+          "settledAt": null,
+          "settledOverride": null,
+          "snoozedAt": null,
+          "snoozedUntil": null,
+          "title": "Recorded interrupt",
+          "updatedAt": "2026-12-09T09:00:18.400Z",
+          "worktreePath": null
+        },
+        "turnItems": [],
+        "updatedAt": "2026-12-09T09:00:18.400Z",
+        "visibleTurnItems": []
+      },
+      "snapshotSequence": 76
+    },
+    {
+      "kind": "synchronized"
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-send:77f6df04-59c2-4ebe-9021-c249b5b22e91",
+        "occurredAt": "2026-12-09T09:00:18.556Z",
+        "payload": {
+          "activeProviderThreadId": null,
+          "archivedAt": null,
+          "branch": null,
+          "createdAt": "2026-12-09T09:00:18.400Z",
+          "createdBy": "user",
+          "creationSource": "web",
+          "deletedAt": null,
+          "forkedFrom": null,
+          "id": "rec-interrupt",
+          "interactionMode": "default",
+          "lastVisitedAt": "2026-12-09T09:00:18.555Z",
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": null,
+            "rootThreadId": "rec-interrupt"
+          },
+          "modelSelection": {
+            "instanceId": "devReplay",
+            "model": "bench-stream"
+          },
+          "projectId": "rec-project",
+          "providerInstanceId": "devReplay",
+          "pullRequests": [],
+          "runtimeMode": "approval-required",
+          "settledAt": null,
+          "settledOverride": null,
+          "snoozedAt": null,
+          "snoozedUntil": null,
+          "title": "Recorded interrupt",
+          "updatedAt": "2026-12-09T09:00:18.400Z",
+          "worktreePath": null
+        },
+        "providerInstanceId": "devReplay",
+        "threadId": "rec-interrupt",
+        "type": "thread.metadata-updated"
+      },
+      "kind": "event",
+      "sequence": 77
+    },
+    {
+      "event": {
+        "driver": "acpRegistry",
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-send:64c90dd3-9a2d-433e-a263-0862e3a84b97",
+        "occurredAt": "2026-12-09T09:00:18.566Z",
+        "payload": {
+          "appThreadId": "rec-interrupt",
+          "contextUsage": null,
+          "createdAt": "2026-12-09T09:00:18.566Z",
+          "driver": "acpRegistry",
+          "firstRunOrdinal": 1,
+          "forkedFrom": null,
+          "goal": null,
+          "handoffIds": [],
+          "id": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "lastRunOrdinal": 1,
+          "nativeConversationHeadRef": null,
+          "nativeMetadata": null,
+          "nativeThreadRef": null,
+          "ownerNodeId": null,
+          "pendingBackgroundTasks": [],
+          "providerInstanceId": "devReplay",
+          "providerSessionId": "provider-session:provider-instance:devReplay:thread:rec-interrupt:08f2d19c-e7d4-485a-8a66-29abf0f4f38a",
+          "status": "not_loaded",
+          "updatedAt": "2026-12-09T09:00:18.566Z"
+        },
+        "providerInstanceId": "devReplay",
+        "threadId": "rec-interrupt",
+        "type": "provider-thread.updated"
+      },
+      "kind": "event",
+      "sequence": 78
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-send:fc561879-c73a-4fb8-9d79-1d05781fce80",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.566Z",
+        "payload": {
+          "activeAttemptId": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "checkpointId": null,
+          "completedAt": null,
+          "contextHandoffId": null,
+          "id": "run:thread:rec-interrupt:ordinal:1",
+          "modelSelection": {
+            "instanceId": "devReplay",
+            "model": "bench-stream"
+          },
+          "ordinal": 1,
+          "providerInstanceId": "devReplay",
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "queuePosition": null,
+          "requestedAt": "2026-12-09T09:00:18.566Z",
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "startedAt": null,
+          "status": "starting",
+          "threadId": "rec-interrupt",
+          "userMessageId": "rec-interrupt-msg"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "run.created"
+      },
+      "kind": "event",
+      "sequence": 79
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-send:531c0d65-2a88-4d9f-8be2-378367f7a818",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.566Z",
+        "payload": {
+          "attemptOrdinal": 1,
+          "completedAt": null,
+          "id": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "providerInstanceId": "devReplay",
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "reason": "initial",
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "startedAt": null,
+          "status": "pending"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "run-attempt.created"
+      },
+      "kind": "event",
+      "sequence": 80
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-send:b0a77e19-97eb-4bd9-83e2-60823517cec1",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.566Z",
+        "payload": {
+          "checkpointScopeId": "checkpoint-scope:thread:rec-interrupt:name:root",
+          "completedAt": null,
+          "countsForRun": true,
+          "id": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "kind": "root_turn",
+          "nativeItemRef": null,
+          "parentNodeId": null,
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "runtimeRequestId": null,
+          "startedAt": null,
+          "status": "pending",
+          "threadId": "rec-interrupt"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "node.updated"
+      },
+      "kind": "event",
+      "sequence": 81
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-send:0b62ac96-dff4-4f8a-a60a-1f3189c62250",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.566Z",
+        "payload": {
+          "advancesAppRunCount": true,
+          "createdAt": "2026-12-09T09:00:18.566Z",
+          "cwd": "/workspace/t3code/.t3/home-p1/project",
+          "id": "checkpoint-scope:thread:rec-interrupt:name:root",
+          "kind": "root_run",
+          "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "ordinalWithinParent": 0,
+          "parentScopeId": null,
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "threadId": "rec-interrupt"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "checkpoint-scope.created"
+      },
+      "kind": "event",
+      "sequence": 82
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-send:a07edd10-1843-417a-931f-4299b20935c4",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.566Z",
+        "payload": {
+          "attachments": [],
+          "createdAt": "2026-12-09T09:00:18.566Z",
+          "createdBy": "user",
+          "creationSource": "web",
+          "id": "rec-interrupt-msg",
+          "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "role": "user",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "streaming": false,
+          "text": "go",
+          "threadId": "rec-interrupt",
+          "updatedAt": "2026-12-09T09:00:18.566Z"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "message.updated"
+      },
+      "kind": "event",
+      "sequence": 83
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-send:aab181ac-4bce-41bc-b15b-3f0f919fc58e",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.566Z",
+        "payload": {
+          "attachments": [],
+          "completedAt": "2026-12-09T09:00:18.566Z",
+          "createdBy": "user",
+          "creationSource": "web",
+          "id": "turn-item:message:rec-interrupt-msg",
+          "inputIntent": "turn_start",
+          "messageId": "rec-interrupt-msg",
+          "nativeItemRef": null,
+          "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "ordinal": 1000001,
+          "parentItemId": null,
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "startedAt": "2026-12-09T09:00:18.566Z",
+          "status": "completed",
+          "text": "go",
+          "threadId": "rec-interrupt",
+          "title": null,
+          "type": "user_message",
+          "updatedAt": "2026-12-09T09:00:18.566Z"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "turn-item.updated"
+      },
+      "kind": "event",
+      "sequence": 84
+    },
+    {
+      "event": {
+        "driver": "acpRegistry",
+        "id": "event:thread:rec-interrupt:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-interrupt%3A08f2d19c-e7d4-485a-8a66-29abf0f4f38a:885763ac-5896-4ade-afce-62a81c64f4e4",
+        "occurredAt": "2026-12-09T09:00:18.941Z",
+        "payload": {
+          "capabilities": {
+            "approvals": {
+              "approvalCallbacksAreLiveOnly": true,
+              "approvalsCanOriginateFromSubagents": false,
+              "approvalsHaveNativeRequestIds": false,
+              "supportsApplyPatchApproval": false,
+              "supportsCommandApproval": true,
+              "supportsFileChangeApproval": true,
+              "supportsFileReadApproval": true
+            },
+            "checkpointing": {
+              "appCanCheckpointFilesystem": true,
+              "providerCanReadConversationSnapshot": true,
+              "providerCanRollbackConversation": false,
+              "providerRollbackReturnsSnapshot": true,
+              "supportsNestedCheckpointScopes": true
+            },
+            "context": {
+              "acceptsDeveloperContext": false,
+              "acceptsSyntheticUserContext": true,
+              "acceptsSystemContext": false,
+              "canConsumeHandoffSummaries": true,
+              "canGenerateSummaries": true,
+              "maxRecommendedHandoffChars": null,
+              "supportsDeltaHandoff": true,
+              "supportsFullThreadHandoff": true
+            },
+            "identity": {
+              "nativeItemIds": "weak",
+              "nativeRequestIds": "weak",
+              "nativeThreadIds": "strong",
+              "nativeTurnIds": "weak"
+            },
+            "planning": {
+              "emitsPlanUpdated": true,
+              "emitsProposedPlan": false,
+              "emitsTodoList": true,
+              "planDeltasHaveItemIds": false,
+              "supportsStructuredQuestions": true
+            },
+            "runtimePolicy": {
+              "enforcement": "client-boundary"
+            },
+            "sessions": {
+              "pendingRequestsSurviveRestart": false,
+              "supportsModelSwitchInSession": true,
+              "supportsMultipleProviderThreadsPerSession": false,
+              "supportsProviderSwitchingViaHandoff": true,
+              "supportsRuntimeModeSwitchInSession": false
+            },
+            "streaming": {
+              "emitsMessageCompleted": true,
+              "streamsAssistantText": true,
+              "streamsPlanText": false,
+              "streamsReasoning": true,
+              "streamsToolOutput": true
+            },
+            "subagents": {
+              "canCloseSubagents": false,
+              "canForkSubagentThread": false,
+              "canWaitForSubagents": false,
+              "emitsSubagentLifecycle": false,
+              "exposesSubagentThreadIds": false,
+              "supportsSubagents": false
+            },
+            "threads": {
+              "canCreateEmptyThread": true,
+              "canForkFromSubagentThread": false,
+              "canForkFromTurn": false,
+              "canForkThread": false,
+              "canReadThreadSnapshot": true,
+              "canRollbackThread": true,
+              "exposesNativeThreadId": true
+            },
+            "tools": {
+              "emitsToolCompleted": true,
+              "emitsToolOutput": true,
+              "emitsToolStarted": true,
+              "exposesToolItemIds": true,
+              "supportsDynamicToolCallbacks": false,
+              "supportsMcpTools": true
+            },
+            "turns": {
+              "emitsTurnCompleted": true,
+              "emitsTurnStarted": true,
+              "exposesNativeTurnId": false,
+              "supportsActiveSteering": false,
+              "supportsInterrupt": true,
+              "supportsNativeResume": false,
+              "supportsQueuedMessages": true,
+              "supportsSteeringByInterruptRestart": true,
+              "terminalStatusQuality": "strong"
+            }
+          },
+          "createdAt": "2026-12-09T09:00:18.940Z",
+          "cwd": "/workspace/t3code/.t3/home-p1/project",
+          "driver": "acpRegistry",
+          "extensionStatuses": [],
+          "id": "provider-session:provider-instance:devReplay:thread:rec-interrupt:08f2d19c-e7d4-485a-8a66-29abf0f4f38a",
+          "lastError": null,
+          "model": "bench-stream",
+          "providerInstanceId": "devReplay",
+          "status": "ready",
+          "updatedAt": "2026-12-09T09:00:18.940Z"
+        },
+        "providerInstanceId": "devReplay",
+        "threadId": "rec-interrupt",
+        "type": "provider-session.attached"
+      },
+      "kind": "event",
+      "sequence": 89
+    },
+    {
+      "event": {
+        "driver": "acpRegistry",
+        "id": "event:thread:rec-interrupt:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-interrupt%3A08f2d19c-e7d4-485a-8a66-29abf0f4f38a:b5a22b85-59e4-4626-8dbd-ba37560a1e48",
+        "occurredAt": "2026-12-09T09:00:18.981Z",
+        "payload": {
+          "capabilities": {
+            "approvals": {
+              "approvalCallbacksAreLiveOnly": true,
+              "approvalsCanOriginateFromSubagents": false,
+              "approvalsHaveNativeRequestIds": false,
+              "supportsApplyPatchApproval": false,
+              "supportsCommandApproval": true,
+              "supportsFileChangeApproval": true,
+              "supportsFileReadApproval": true
+            },
+            "checkpointing": {
+              "appCanCheckpointFilesystem": true,
+              "providerCanReadConversationSnapshot": true,
+              "providerCanRollbackConversation": false,
+              "providerRollbackReturnsSnapshot": true,
+              "supportsNestedCheckpointScopes": true
+            },
+            "context": {
+              "acceptsDeveloperContext": false,
+              "acceptsSyntheticUserContext": true,
+              "acceptsSystemContext": false,
+              "canConsumeHandoffSummaries": true,
+              "canGenerateSummaries": true,
+              "maxRecommendedHandoffChars": null,
+              "supportsDeltaHandoff": true,
+              "supportsFullThreadHandoff": true
+            },
+            "identity": {
+              "nativeItemIds": "weak",
+              "nativeRequestIds": "weak",
+              "nativeThreadIds": "strong",
+              "nativeTurnIds": "weak"
+            },
+            "planning": {
+              "emitsPlanUpdated": true,
+              "emitsProposedPlan": false,
+              "emitsTodoList": true,
+              "planDeltasHaveItemIds": false,
+              "supportsStructuredQuestions": true
+            },
+            "runtimePolicy": {
+              "enforcement": "client-boundary"
+            },
+            "sessions": {
+              "pendingRequestsSurviveRestart": false,
+              "supportsModelSwitchInSession": true,
+              "supportsMultipleProviderThreadsPerSession": false,
+              "supportsProviderSwitchingViaHandoff": true,
+              "supportsRuntimeModeSwitchInSession": false
+            },
+            "streaming": {
+              "emitsMessageCompleted": true,
+              "streamsAssistantText": true,
+              "streamsPlanText": false,
+              "streamsReasoning": true,
+              "streamsToolOutput": true
+            },
+            "subagents": {
+              "canCloseSubagents": false,
+              "canForkSubagentThread": false,
+              "canWaitForSubagents": false,
+              "emitsSubagentLifecycle": false,
+              "exposesSubagentThreadIds": false,
+              "supportsSubagents": false
+            },
+            "threads": {
+              "canCreateEmptyThread": true,
+              "canForkFromSubagentThread": false,
+              "canForkFromTurn": false,
+              "canForkThread": false,
+              "canReadThreadSnapshot": true,
+              "canRollbackThread": true,
+              "exposesNativeThreadId": true
+            },
+            "tools": {
+              "emitsToolCompleted": true,
+              "emitsToolOutput": true,
+              "emitsToolStarted": true,
+              "exposesToolItemIds": true,
+              "supportsDynamicToolCallbacks": false,
+              "supportsMcpTools": true
+            },
+            "turns": {
+              "emitsTurnCompleted": true,
+              "emitsTurnStarted": true,
+              "exposesNativeTurnId": false,
+              "supportsActiveSteering": false,
+              "supportsInterrupt": true,
+              "supportsNativeResume": false,
+              "supportsQueuedMessages": true,
+              "supportsSteeringByInterruptRestart": true,
+              "terminalStatusQuality": "strong"
+            }
+          },
+          "createdAt": "2026-12-09T09:00:18.940Z",
+          "cwd": "/workspace/t3code/.t3/home-p1/project",
+          "driver": "acpRegistry",
+          "extensionStatuses": [],
+          "id": "provider-session:provider-instance:devReplay:thread:rec-interrupt:08f2d19c-e7d4-485a-8a66-29abf0f4f38a",
+          "lastError": null,
+          "model": "bench-stream",
+          "providerInstanceId": "devReplay",
+          "status": "ready",
+          "updatedAt": "2026-12-09T09:00:18.940Z"
+        },
+        "providerInstanceId": "devReplay",
+        "threadId": "rec-interrupt",
+        "type": "provider-session.updated"
+      },
+      "kind": "event",
+      "sequence": 90
+    },
+    {
+      "event": {
+        "driver": "acpRegistry",
+        "id": "event:thread:rec-interrupt:e4eab087-5b8f-4094-88c7-b497437fc331",
+        "occurredAt": "2026-12-09T09:00:18.981Z",
+        "payload": {
+          "appThreadId": "rec-interrupt",
+          "contextUsage": null,
+          "createdAt": "2026-12-09T09:00:18.566Z",
+          "driver": "acpRegistry",
+          "firstRunOrdinal": 1,
+          "forkedFrom": null,
+          "goal": null,
+          "handoffIds": [],
+          "id": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "lastRunOrdinal": 1,
+          "nativeConversationHeadRef": null,
+          "nativeMetadata": {
+            "itemIdentityVersion": 2
+          },
+          "nativeThreadRef": {
+            "driver": "acpRegistry",
+            "nativeId": "cbc8377a-64e6-4328-bb6d-9346941cf75e",
+            "strength": "strong"
+          },
+          "ownerNodeId": null,
+          "pendingBackgroundTasks": [],
+          "providerInstanceId": "devReplay",
+          "providerSessionId": "provider-session:provider-instance:devReplay:thread:rec-interrupt:08f2d19c-e7d4-485a-8a66-29abf0f4f38a",
+          "status": "active",
+          "updatedAt": "2026-12-09T09:00:18.981Z"
+        },
+        "providerInstanceId": "devReplay",
+        "threadId": "rec-interrupt",
+        "type": "provider-thread.updated"
+      },
+      "kind": "event",
+      "sequence": 91
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:e97bc71c-d429-4210-9ebf-daff7e413a09",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.981Z",
+        "payload": {
+          "activeAttemptId": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "checkpointId": null,
+          "completedAt": null,
+          "contextHandoffId": null,
+          "id": "run:thread:rec-interrupt:ordinal:1",
+          "modelSelection": {
+            "instanceId": "devReplay",
+            "model": "bench-stream"
+          },
+          "ordinal": 1,
+          "providerInstanceId": "devReplay",
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "queuePosition": null,
+          "requestedAt": "2026-12-09T09:00:18.566Z",
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "startedAt": "2026-12-09T09:00:18.981Z",
+          "status": "running",
+          "threadId": "rec-interrupt",
+          "userMessageId": "rec-interrupt-msg"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "run.updated"
+      },
+      "kind": "event",
+      "sequence": 92
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:c3419ee5-7f79-426f-9c4e-c70cc98fc48d",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.981Z",
+        "payload": {
+          "attemptOrdinal": 1,
+          "completedAt": null,
+          "id": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "nativeThreadId": "cbc8377a-64e6-4328-bb6d-9346941cf75e",
+          "providerInstanceId": "devReplay",
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "reason": "initial",
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "startedAt": "2026-12-09T09:00:18.981Z",
+          "startedModes": {
+            "interactionMode": "default",
+            "runtimeMode": "approval-required"
+          },
+          "status": "running"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "run-attempt.updated"
+      },
+      "kind": "event",
+      "sequence": 93
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:093416d3-416e-40bc-bc6c-e49976307740",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:18.981Z",
+        "payload": {
+          "checkpointScopeId": "checkpoint-scope:thread:rec-interrupt:name:root",
+          "completedAt": null,
+          "countsForRun": true,
+          "id": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "kind": "root_turn",
+          "nativeItemRef": null,
+          "parentNodeId": null,
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "runtimeRequestId": null,
+          "startedAt": "2026-12-09T09:00:18.981Z",
+          "status": "running",
+          "threadId": "rec-interrupt"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "node.updated"
+      },
+      "kind": "event",
+      "sequence": 94
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-interrupt:87abfcec-b67a-4a08-8e31-95953f4e59ca",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:19.013Z",
+        "payload": {
+          "completedAt": "2026-12-09T09:00:19.013Z",
+          "id": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-request",
+          "message": "Stopped by user",
+          "nativeItemRef": null,
+          "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "ordinal": 1000002,
+          "parentItemId": null,
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "startedAt": "2026-12-09T09:00:19.013Z",
+          "status": "completed",
+          "threadId": "rec-interrupt",
+          "title": "Interrupt requested",
+          "type": "run_interrupt_request",
+          "updatedAt": "2026-12-09T09:00:19.013Z"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "turn-item.updated"
+      },
+      "kind": "event",
+      "sequence": 95
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-interrupt:515f08ae-c8f7-48ba-ae5f-d124a55d6107",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:19.013Z",
+        "payload": {
+          "completedAt": "2026-12-09T09:00:19.013Z",
+          "id": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-result",
+          "message": "Run interrupted before provider start",
+          "nativeItemRef": null,
+          "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "ordinal": 1000003,
+          "parentItemId": "turn-item:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:signal:interrupt-request",
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "startedAt": "2026-12-09T09:00:19.013Z",
+          "status": "interrupted",
+          "threadId": "rec-interrupt",
+          "title": "Interrupted",
+          "type": "run_interrupt_result",
+          "updatedAt": "2026-12-09T09:00:19.013Z"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "turn-item.updated"
+      },
+      "kind": "event",
+      "sequence": 96
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-interrupt:d9e32bcf-166f-4079-8f2d-c12fb3ad611f",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:19.013Z",
+        "payload": {
+          "attemptOrdinal": 1,
+          "completedAt": "2026-12-09T09:00:19.013Z",
+          "id": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "providerInstanceId": "devReplay",
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "reason": "initial",
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "startedAt": null,
+          "status": "interrupted"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "run-attempt.updated"
+      },
+      "kind": "event",
+      "sequence": 97
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-interrupt:503a7f57-59ba-403a-abdc-fd9558cf989e",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:19.013Z",
+        "payload": {
+          "checkpointScopeId": "checkpoint-scope:thread:rec-interrupt:name:root",
+          "completedAt": "2026-12-09T09:00:19.013Z",
+          "countsForRun": true,
+          "id": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "kind": "root_turn",
+          "nativeItemRef": null,
+          "parentNodeId": null,
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "providerTurnId": null,
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "runId": "run:thread:rec-interrupt:ordinal:1",
+          "runtimeRequestId": null,
+          "startedAt": null,
+          "status": "interrupted",
+          "threadId": "rec-interrupt"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "node.updated"
+      },
+      "kind": "event",
+      "sequence": 98
+    },
+    {
+      "event": {
+        "id": "event:thread:rec-interrupt:command:rec-interrupt-interrupt:064e5d6a-4f7f-4032-b4c4-46271db24e57",
+        "nodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+        "occurredAt": "2026-12-09T09:00:19.013Z",
+        "payload": {
+          "activeAttemptId": "run-attempt:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:attempt:1",
+          "checkpointId": null,
+          "completedAt": "2026-12-09T09:00:19.013Z",
+          "contextHandoffId": null,
+          "id": "run:thread:rec-interrupt:ordinal:1",
+          "modelSelection": {
+            "instanceId": "devReplay",
+            "model": "bench-stream"
+          },
+          "ordinal": 1,
+          "providerInstanceId": "devReplay",
+          "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-interrupt%3Aordinal%3A1",
+          "queuePosition": null,
+          "requestedAt": "2026-12-09T09:00:18.566Z",
+          "rootNodeId": "node:run:run%3Athread%3Arec-interrupt%3Aordinal%3A1:root",
+          "startedAt": null,
+          "status": "interrupted",
+          "threadId": "rec-interrupt",
+          "userMessageId": "rec-interrupt-msg"
+        },
+        "providerInstanceId": "devReplay",
+        "runId": "run:thread:rec-interrupt:ordinal:1",
+        "threadId": "rec-interrupt",
+        "type": "run.updated"
+      },
+      "kind": "event",
+      "sequence": 99
+    }
+  ]
+}
