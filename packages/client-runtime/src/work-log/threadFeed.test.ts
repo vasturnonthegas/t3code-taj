@@ -17,6 +17,7 @@ import {
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
 import { summarizeToolGroup } from "./presentation.ts";
+import { threadWatchNotificationLabel } from "../contractLabels.ts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -56,6 +57,36 @@ it.each(["info", "warning", "error", undefined] as const)(
     expect(activity?.summary).toBe(item.message);
   },
 );
+
+it("renders a thread watch wake as a notification row and labels every status", () => {
+  const item: OrchestrationV2TurnItem = {
+    ...base("wake", "2026-08-29T00:00:00.000Z", 1),
+    type: "notification",
+    source: {
+      kind: "thread_watch",
+      threadId: ThreadId.make("watched"),
+      runId: RunId.make("watched-run"),
+      status: "failed",
+    },
+    outcome: "failed",
+    summary: '"Fix login" failed',
+  };
+  const activity = buildThreadFeed([projected(item, 0)]).flatMap((entry) =>
+    entry.type === "activity-group" ? entry.activities : [],
+  )[0];
+  expect(activity?.icon).toBe("eye");
+  expect(activity?.summary).toBe(item.summary);
+  const labels = (["completed", "failed", "interrupted", "question", "approval"] as const).map(
+    (status) => threadWatchNotificationLabel(status, "Fix login"),
+  );
+  expect(labels).toEqual([
+    "“Fix login” finished",
+    "“Fix login” failed",
+    "“Fix login” was interrupted",
+    "“Fix login” is waiting for an answer",
+    "“Fix login” is waiting for an approval",
+  ]);
+});
 
 it("shows a captured MCP app for a failed deferred write", () => {
   const mcpApp = {

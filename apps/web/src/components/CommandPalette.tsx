@@ -64,6 +64,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
+  BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
@@ -139,6 +140,11 @@ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
 import { useStartTriage } from "../hooks/useStartTriage";
+import {
+  useOpenOrchestrator,
+  useOrchestratorEnvironmentId,
+  useOrchestratorThread,
+} from "./orchestrator/useOrchestrator";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useNewProject } from "../hooks/useNewProject";
 import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
@@ -899,6 +905,12 @@ function OpenCommandPaletteDialog(props: {
   const canTriage =
     useAtomValue(serverEnvironment.prepareTriage.permissionAtom(triageEnvironmentId)) &&
     supportsTriage(triageEnvironmentId);
+  const orchestratorEnvironmentId = useOrchestratorEnvironmentId(currentProjectEnvironmentId);
+  const orchestratorThread = useOrchestratorThread(orchestratorEnvironmentId);
+  const canCreateOrchestrator = useAtomValue(
+    serverEnvironment.ensureOrchestrator.permissionAtom(orchestratorEnvironmentId),
+  );
+  const openOrchestrator = useOpenOrchestrator();
   const currentProject = resolveCommandPaletteProject(
     projectByKey,
     currentProjectEnvironmentId,
@@ -1568,6 +1580,22 @@ function OpenCommandPaletteDialog(props: {
       icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "chat.newWithoutProject",
       run: () => startScratchThread(scratchTargetEnvironmentId),
+    });
+  }
+
+  if (
+    orchestratorEnvironmentId !== null &&
+    (orchestratorThread !== null || canCreateOrchestrator)
+  ) {
+    actionItems.push({
+      kind: "action",
+      value: "action:open-orchestrator",
+      searchTerms: ["open orchestrator", "create", "bot", "agent", "sessions", "manage threads"],
+      title: orchestratorThread === null ? gt`Create orchestrator` : gt`Open orchestrator`,
+      icon: <BotIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openOrchestrator(orchestratorEnvironmentId, orchestratorThread);
+      },
     });
   }
 

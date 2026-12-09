@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from "react";
 
 import { finishCustomSnooze, useCustomSnoozeRequest } from "./customSnoozeDialogStore";
 import { mcpAppDialogRequestAtom } from "./mcp/useInAnotherAppDialogStore";
+import { orchestratorDialogAtom } from "./orchestrator/useOrchestrator";
 
 const LazyCustomSnoozeDialog = lazy(() =>
   import("./CustomSnoozeDialog").then((module) => ({ default: module.CustomSnoozeDialog })),
@@ -10,6 +11,12 @@ const LazyCustomSnoozeDialog = lazy(() =>
 const LazyUseInAnotherAppDialog = lazy(() =>
   import("./mcp/UseInAnotherAppDialog").then((module) => ({
     default: module.UseInAnotherAppDialog,
+  })),
+);
+
+const LazyOrchestratorCreateDialog = lazy(() =>
+  import("./orchestrator/OrchestratorCreateDialog").then((module) => ({
+    default: module.OrchestratorCreateDialog,
   })),
 );
 
@@ -32,6 +39,17 @@ export function UseInAnotherAppDialogHost() {
   return (
     <Suspense fallback={null}>
       <LazyUseInAnotherAppDialog requested={request.environmentId} />
+    </Suspense>
+  );
+}
+
+/** Hosted once at the root, so the sidebar, Cmd-K and Settings can open it from anywhere. */
+export function OrchestratorCreateDialogHost() {
+  const request = useAtomValue(orchestratorDialogAtom);
+  if (request === null) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazyOrchestratorCreateDialog environmentId={request.environmentId} />
     </Suspense>
   );
 }

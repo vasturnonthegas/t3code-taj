@@ -535,6 +535,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("usage quota rate limit reset wake recover continue")],
   },
   {
+    id: "orchestrator",
+    title: msg("Orchestrator"),
+    to: "/settings/threads",
+    searchTerms: [msg("orchestrator bot agent manage threads sessions worker model subscription")],
+    environmentOnly: true,
+    scope: "environment-defaults",
+  },
+  {
     id: "auto-resume-limited-threads",
     title: msg("Resume after usage limits"),
     to: "/settings/threads",
