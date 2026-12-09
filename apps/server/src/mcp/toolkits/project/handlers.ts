@@ -317,6 +317,23 @@ const launchesThread = McpToolAccess.startsThreads(
       const launchedModel =
         launched === null || launched.deletedAt !== null ? undefined : launched.modelSelection;
       const replaying = launchedModel !== undefined;
+      // The orchestrator lives in Scratch, so its own projectId (echoed by
+      // orchestrator_capabilities) is easily mistaken for the project the user named.
+      if (
+        !replaying &&
+        input.scratch !== true &&
+        caller !== undefined &&
+        projectId === caller.projectId &&
+        (yield* ServerSettings.ServerSettingsService.pipe(
+          Effect.flatMap((settings) => settings.getSettings),
+          Effect.mapError(unavailable),
+        )).orchestrator.threadId === caller.id
+      )
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            'That projectId is your own folder, "No project". Pass the projectId of the project the user named (t3_project_list finds it), or scratch: true for a new empty folder. No thread was created.',
+        });
       if (launched !== null && replaying && launched.projectId !== projectId)
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
@@ -580,7 +597,7 @@ const launchesThread = McpToolAccess.startsThreads(
           if (error._tag === "ThreadManagementProviderInstanceDisabledError") {
             return new OrchestratorMcpFailure({
               code: "invalid_request",
-              message: error.message,
+              message: `${error.message} No thread was created. Tell the user and offer an enabled one; launch on another only after they agree.`,
             });
           }
           // The administrator's ceiling refuses the mode; say so rather than "unavailable".
