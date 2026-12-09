@@ -86,8 +86,9 @@ pub fn default_home() -> Result<PathBuf, ServerError> {
         .ok_or(ServerError::NoDataDir)
 }
 
-/// Refuses `~/.t3` (and an inherited `T3CODE_HOME`): that is an installed app's live database,
-/// and a second server there would either exit 78 or, worse, migrate it.
+/// Refuses `~/.t3` and an inherited `T3CODE_HOME`, and anything under them outside a nested
+/// source checkout: that is an installed app's live state, and a second server there would either
+/// exit 78 or, worse, migrate it.
 pub fn ensure_safe_home(home: &Path) -> Result<(), ServerError> {
     let protected: Vec<PathBuf> = dirs::home_dir()
         .map(|user| user.join(".t3"))
@@ -103,7 +104,8 @@ pub(crate) fn check_home(home: &Path, protected: &[PathBuf]) -> Result<(), Serve
     }
     let resolved = resolve(home);
     for root in protected {
-        if is_within(&resolved, &resolve(root)) {
+        let root_resolved = resolve(root);
+        if is_within(&resolved, &root_resolved) && !in_nested_checkout(&resolved, &root_resolved) {
             return Err(ServerError::ProtectedHome {
                 home: home.to_owned(),
                 protected: root.clone(),
@@ -130,7 +132,10 @@ fn resolve(path: &Path) -> PathBuf {
     let mut existing = normal.as_path();
     loop {
         if let Ok(canonical) = existing.canonicalize() {
-            return rest.iter().rev().fold(canonical, |acc, part| acc.join(part));
+            return rest
+                .iter()
+                .rev()
+                .fold(canonical, |acc, part| acc.join(part));
         }
         match (existing.parent(), existing.file_name()) {
             (Some(parent), Some(name)) => {
@@ -140,6 +145,14 @@ fn resolve(path: &Path) -> PathBuf {
             _ => return normal,
         }
     }
+}
+
+/// A source checkout below the protected root (the app keeps worktrees in `~/.t3/worktrees`) is
+/// user code, not app state, so its own scratch dirs such as `<checkout>/.t3/home-dev` are fine.
+fn in_nested_checkout(home: &Path, root: &Path) -> bool {
+    home.ancestors()
+        .take_while(|dir| *dir != root && is_within(dir, root))
+        .any(|dir| dir.join(".git").exists())
 }
 
 fn is_within(path: &Path, root: &Path) -> bool {
@@ -182,8 +195,26 @@ mod tests {
             assert!(err.to_string().contains("TERN_T3_HOME"));
         }
 
+        // A plain directory under ~/.t3 is still the app's, so it stays refused.
+        std::fs::create_dir_all(dot_t3.join("caches/x")).unwrap();
+        assert!(check_home(&dot_t3.join("caches/x/home"), &protected).is_err());
+
         assert!(check_home(&user.path().join(".t3-tern"), &protected).is_ok());
         assert!(check_home(&user.path().join("Tern/t3-home"), &protected).is_ok());
+    }
+
+    #[test]
+    fn allows_scratch_home_inside_a_checkout_under_dot_t3() {
+        let user = tempfile::tempdir().unwrap();
+        let dot_t3 = user.path().join(".t3");
+        let checkout = dot_t3.join("worktrees/repo/wt-1");
+        std::fs::create_dir_all(&checkout).unwrap();
+        std::fs::write(checkout.join(".git"), "gitdir: elsewhere").unwrap();
+        let protected = [dot_t3.clone()];
+        assert!(check_home(&checkout.join(".t3/home-s1"), &protected).is_ok());
+        // ~/.t3 itself and its other children are not rescued by a checkout below them.
+        assert!(check_home(&dot_t3, &protected).is_err());
+        assert!(check_home(&dot_t3.join("worktrees/repo"), &protected).is_err());
     }
 
     #[cfg(unix)]

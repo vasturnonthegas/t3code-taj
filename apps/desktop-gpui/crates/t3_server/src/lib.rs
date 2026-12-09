@@ -17,8 +17,9 @@
 //!   then the bundled `Resources/t3-runtime/t3`, then `node apps/server/src/bin.ts` from a source
 //!   checkout) and the home ([`default_home`]: `TERN_T3_HOME`, then
 //!   `<data dir>/Tern/t3-home`). The port is probed upward from [`DEFAULT_PORT`] on 127.0.0.1.
-//! - [`ServerHandle::start`] refuses `~/.t3` and anything under it ([`ensure_safe_home`]), then
-//!   runs the supervisor on its own thread with its own tokio runtime, so callers need no
+//! - [`ServerHandle::start`] refuses `~/.t3` and anything under it, except inside a source
+//!   checkout nested there such as `~/.t3/worktrees/<repo>/<wt>/.t3/home-dev`
+//!   ([`ensure_safe_home`]), then runs the supervisor on its own thread with its own tokio runtime, so callers need no
 //!   runtime and may await the handle from any executor.
 //! - The child gets `--bootstrap-fd 0` and one JSON line on stdin. It counts as ready only after
 //!   `/.well-known/t3/environment` answers and `/.well-known/t3/desktop-readiness` returns the
@@ -97,9 +98,16 @@ pub enum FailureReason {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerStatus {
     Starting,
-    Ready { http_base: Url },
-    Restarting { attempt: u32 },
-    Failed { reason: FailureReason, log_tail: String },
+    Ready {
+        http_base: Url,
+    },
+    Restarting {
+        attempt: u32,
+    },
+    Failed {
+        reason: FailureReason,
+        log_tail: String,
+    },
     Stopped,
 }
 
@@ -300,7 +308,10 @@ mod tests {
         );
         assert!(matches!(
             &seen[3],
-            ServerStatus::Failed { reason: FailureReason::CrashLoop { attempts: 3, .. }, .. }
+            ServerStatus::Failed {
+                reason: FailureReason::CrashLoop { attempts: 3, .. },
+                ..
+            }
         ));
     }
 
