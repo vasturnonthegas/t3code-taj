@@ -94,7 +94,8 @@ pub struct AppState {
     pub projects: Vec<ProjectSummary>,
     /// Active (not archived) threads, newest change first.
     pub threads: Vec<ThreadSummary>,
-    /// The `config` of the latest `subscribeServerConfig` snapshot.
+    /// The `subscribeServerConfig` snapshot's `config`, with later settings, provider and
+    /// keybinding events applied.
     pub server_config: Option<Value>,
     backend: Option<Backend>,
 }
@@ -102,6 +103,7 @@ pub struct AppState {
 /// The client, the runtime thread it runs on, and the GPUI tasks that mirror its streams.
 struct Backend {
     client: Client,
+    http_base: url::Url,
     runtime: Option<tokio::runtime::Runtime>,
     _tasks: Vec<Task<()>>,
 }
@@ -158,6 +160,7 @@ impl AppState {
                 return;
             }
         };
+        let http_base = credentials.http_base.clone();
         let client = Client::connect_on(runtime.handle(), credentials);
         self.set_connection(ConnectionStatus::Connecting, cx);
         let tasks = vec![
@@ -172,8 +175,7 @@ impl AppState {
                 cx,
                 Client::subscribe_server_config,
                 |state, item, cx| {
-                    if item.get("type").and_then(Value::as_str) == Some("snapshot") {
-                        state.server_config = item.get("config").cloned();
+                    if apply_server_config_item(&mut state.server_config, &item) {
                         cx.notify();
                     }
                 },
@@ -181,6 +183,7 @@ impl AppState {
         ];
         self.backend = Some(Backend {
             client,
+            http_base,
             runtime: Some(runtime),
             _tasks: tasks,
         });
@@ -201,6 +204,11 @@ impl AppState {
         if let Some(client) = self.client() {
             client.reconnect();
         }
+    }
+
+    /// The connected server's HTTP origin (e.g. for attachment upload).
+    pub fn http_base(&self) -> Option<&url::Url> {
+        self.backend.as_ref().map(|backend| &backend.http_base)
     }
 
     /// The raw client, for RPCs without a helper here (`call`, `subscribe`).
@@ -318,6 +326,67 @@ fn mirror_stream(
     })
 }
 
+/// Applies one `subscribeServerConfig` item. The client never opts into compact, sparse or
+/// delta forms, so updates carry whole values. Returns whether the config changed.
+fn apply_server_config_item(config: &mut Option<Value>, item: &Value) -> bool {
+    let payload = item.get("payload");
+    let field = |key: &str| payload.and_then(|payload| payload.get(key)).cloned();
+    let updates: Vec<(&str, Option<Value>)> = match item.get("type").and_then(Value::as_str) {
+        Some("snapshot") => {
+            *config = item.get("config").cloned();
+            return true;
+        }
+        Some("settingsUpdated") => vec![("settings", field("settings"))],
+        Some("providerStatuses") => vec![("providers", field("providers"))],
+        Some("keybindingsUpdated") => vec![
+            ("keybindings", field("keybindings")),
+            ("issues", field("issues")),
+        ],
+        _ => return false,
+    };
+    let Some(Value::Object(config)) = config.as_mut() else {
+        return false;
+    };
+    let mut changed = false;
+    for (key, value) in updates {
+        if let Some(value) = value
+            && config.get(key) != Some(&value)
+        {
+            config.insert(key.into(), value);
+            changed = true;
+        }
+    }
+    changed
+}
+
 pub fn new_app_state(cx: &mut App) -> Entity<AppState> {
     cx.new(AppState::new)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apply_server_config_item;
+    use serde_json::json;
+
+    #[test]
+    fn server_config_updates_replace_whole_fields() {
+        let mut config = None;
+        let snapshot =
+            json!({"type": "snapshot", "config": {"settings": {"a": 1}, "providers": []}});
+        assert!(apply_server_config_item(&mut config, &snapshot));
+        let settings = json!({"type": "settingsUpdated", "payload": {"settings": {"a": 2}}});
+        assert!(apply_server_config_item(&mut config, &settings));
+        assert!(!apply_server_config_item(&mut config, &settings));
+        let providers =
+            json!({"type": "providerStatuses", "payload": {"providers": [{"instanceId": "x"}]}});
+        assert!(apply_server_config_item(&mut config, &providers));
+        assert!(!apply_server_config_item(
+            &mut config,
+            &json!({"type": "hostPressureUpdated"})
+        ));
+        assert_eq!(
+            config,
+            Some(json!({"settings": {"a": 2}, "providers": [{"instanceId": "x"}]}))
+        );
+    }
 }
