@@ -61,7 +61,25 @@ fn inspectable(entry: &WorkEntry) -> bool {
         | TurnItem::UserInputRequest(_)
         | TurnItem::Subagent(_) => true,
         TurnItem::Notification(n) => n.detail.is_some() || n.detail_truncated == Some(true),
-        _ => false,
+        // Drawn as their own line, card or message row, or not shown in work groups.
+        TurnItem::UserMessage(_)
+        | TurnItem::AssistantMessage(_)
+        | TurnItem::ProposedPlan(_)
+        | TurnItem::ApprovalRequest(_)
+        | TurnItem::Checkpoint(_)
+        | TurnItem::RunInterruptRequest(_)
+        | TurnItem::RunInterruptResult(_)
+        | TurnItem::SystemNotice(_)
+        | TurnItem::Error(_)
+        | TurnItem::Compaction(_)
+        | TurnItem::Handoff(_)
+        | TurnItem::Fork(_)
+        | TurnItem::ThreadCreated(_)
+        | TurnItem::SecretRequest(_)
+        | TurnItem::LinkRequest(_)
+        | TurnItem::FeedbackRequest(_)
+        | TurnItem::HandoffRequest(_)
+        | TurnItem::Unrecognized(_) => false,
     }
 }
 
@@ -1197,7 +1215,10 @@ pub fn fold(row: &Row, cx: &mut App) -> AnyElement {
         .text_size(TEXT_SM)
         .text_color(p.text_muted)
         .cursor_pointer()
-        .hover(|style| style.text_color(p.text))
+        .hover(move |style| {
+            let style = style.text_color(p.text);
+            if attempt { style.bg(p.muted) } else { style }
+        })
         .when(attempt, |this| {
             this.w_full()
                 .px_2p5()
@@ -1205,7 +1226,6 @@ pub fn fold(row: &Row, cx: &mut App) -> AnyElement {
                 .border_1()
                 .border_color(p.border)
                 .bg(p.surface)
-                .hover(|style| style.bg(p.muted))
         })
         .child(chevron(expanded, &p))
         .child(label);

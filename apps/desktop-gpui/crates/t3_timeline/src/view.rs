@@ -6,6 +6,7 @@
 //! "anchor at the end", a released list holds its row, and prepending history is a plain
 //! `splice(0..0, n)`. The history control is an overlay, never row 0, for the same reason.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::base::TestSupportExt as _;
@@ -141,7 +142,7 @@ impl TimelineView {
         self.host = thread.as_ref().map(|id| {
             let state = self.state.clone();
             let id = id.0.clone();
-            cx.new(|_| RowHost::new(Some(state), id))
+            cx.new(|_| RowHost::new(Some(Rc::new(state)), id))
         });
         self._host_events = self.host.as_ref().map(|host| {
             cx.subscribe(host, |this, _, event, cx| match event {

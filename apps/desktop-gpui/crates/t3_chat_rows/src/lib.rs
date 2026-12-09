@@ -16,7 +16,7 @@ mod messages;
 pub mod registry;
 mod work;
 
-pub use host::{CommandOutput, Detail, RowHost, RowHostEvent};
+pub use host::{CommandOutput, Detail, OutputFrames, RowBackend, RowHost, RowHostEvent};
 pub use registry::{
     ASSISTANT_MESSAGE, NOTIFICATION, Notification, Row, SYSTEM_MESSAGE, USER_MESSAGE, WORK,
     register, render, render_as,

@@ -17,6 +17,7 @@ t3_state.workspace = true
 t3_ui.workspace = true
 gpui-kit.workspace = true
 chrono = "0.4"
+futures.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
