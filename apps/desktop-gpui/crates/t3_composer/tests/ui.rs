@@ -426,6 +426,17 @@ fn a_running_turn_steers_queues_stops_once_and_manages_the_queue(cx: &mut TestAp
     h.type_text(cx, "after");
     h.click(cx, "composer.send");
     h.no_request(cx);
+
+    // A queued run starting right after the stop lands must survive the double click's tail.
+    h.push
+        .send(
+            json!({"kind": "event", "event": {"type": "run.updated", "payload":
+            {"id": "r3", "ordinal": 2, "status": "running", "userMessageId": "m3"}}}),
+        )
+        .unwrap();
+    h.wait_running(cx, true);
+    h.click(cx, "composer.stop");
+    h.no_request(cx);
 }
 
 #[gpui_kit::test]

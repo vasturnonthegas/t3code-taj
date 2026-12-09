@@ -22,4 +22,3 @@ t3_ui.workspace = true
 futures.workspace = true
 tokio.workspace = true
 tokio-tungstenite.workspace = true
-reqwest.workspace = true

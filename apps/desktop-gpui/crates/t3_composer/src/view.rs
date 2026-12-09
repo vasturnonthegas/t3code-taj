@@ -38,8 +38,8 @@ gpui_kit::actions!(
 
 /// How long Stop shows "Stopping…" while the run has not ended.
 const STOP_PENDING_MAX: Duration = Duration::from_secs(10);
-/// The send button that takes Stop's place ignores clicks this long, so a double click on Stop
-/// cannot send.
+/// After a stop lands, Send and Stop ignore clicks this long, so a double click on Stop can
+/// neither send nor interrupt the queued run that starts next.
 const STOP_LANDED_CLICK_GUARD: Duration = Duration::from_millis(500);
 const QUEUE_VISIBLE_ROWS: f32 = 3.;
 const QUEUE_ROW_HEIGHT: f32 = 32.;
@@ -557,7 +557,7 @@ impl ComposerView {
         let (Some(thread_id), Some(run)) = (&self.thread_id, self.runs.active_run()) else {
             return;
         };
-        if self.stop_pending() {
+        if self.stop_pending() || self.within_stop_landed_guard() {
             return;
         }
         let command = dispatch::build_interrupt(&thread_id.0, &run.id);
@@ -584,11 +584,13 @@ impl ComposerView {
         })
     }
 
-    fn send_clicked(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self
-            .stop_landed_at
+    fn within_stop_landed_guard(&self) -> bool {
+        self.stop_landed_at
             .is_some_and(|at| at.elapsed() < STOP_LANDED_CLICK_GUARD)
-        {
+    }
+
+    fn send_clicked(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.within_stop_landed_guard() {
             return;
         }
         self.submit(SubmitIntent::Foreground, window, cx);
@@ -823,6 +825,17 @@ fn button(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Button
         .small()
 }
 
+/// Menu rows: `Button` centers its label, so the text goes in a filling child instead.
+fn menu_row(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Button {
+    let (id, label): (SharedString, SharedString) = (id.into(), label.into());
+    Button::new(id.clone())
+        .accessibility_id(id)
+        .accessibility_label(label.clone())
+        .small()
+        .w_full()
+        .child(div().flex_1().min_w_0().text_ellipsis().child(label))
+}
+
 impl ComposerView {
     fn render_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let menu = self.menu?;
@@ -886,14 +899,12 @@ impl ComposerView {
                         });
                         let (instance, slug) = (provider.instance_id.clone(), model.slug.clone());
                         rows.push(
-                            button(
+                            menu_row(
                                 format!("composer.model.{}.{}", provider.instance_id, model.slug),
                                 model.name.clone(),
                             )
                             .ghost()
                             .selected(selected)
-                            .w_full()
-                            .justify_start()
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.pick_model(instance.clone(), slug.clone(), window, cx)
                             }))
@@ -974,11 +985,9 @@ impl ComposerView {
                             .flex()
                             .flex_col()
                             .child(
-                                button(format!("composer.runtime.{}", mode.wire()), mode.label())
+                                menu_row(format!("composer.runtime.{}", mode.wire()), mode.label())
                                     .ghost()
                                     .selected(mode == current)
-                                    .w_full()
-                                    .justify_start()
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.pick_runtime_mode(mode, window, cx)
                                     })),
@@ -1014,11 +1023,9 @@ impl ComposerView {
                             } else {
                                 project.title.clone()
                             };
-                            button(format!("composer.project.{}", project.id.0), title)
+                            menu_row(format!("composer.project.{}", project.id.0), title)
                                 .ghost()
                                 .selected(self.project_id.as_ref() == Some(&project.id))
-                                .w_full()
-                                .justify_start()
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     this.pick_project(id.clone(), window, cx)
                                 }))
@@ -1197,7 +1204,14 @@ impl ComposerView {
         let muted = theme.muted_foreground;
         let selection = self.selection();
         let running = self.running();
-        let mut left = div().flex().flex_row().items_center().gap_1().min_w_0();
+        let mut left = div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .gap_1()
+            .flex_1()
+            .min_w_0();
 
         if self.thread_id.is_none() {
             let projects = &self.state.read(cx).projects;
@@ -1221,7 +1235,13 @@ impl ComposerView {
                     .catalog
                     .provider(&selection.instance_id)
                     .map_or(selection.instance_id.as_str(), |p| p.display_name.as_str());
-                format!("{provider} · {}", self.catalog.model_label(selection))
+                let model = self.catalog.model_label(selection);
+                let short = model
+                    .strip_prefix(provider)
+                    .map(str::trim_start)
+                    .filter(|rest| !rest.is_empty())
+                    .unwrap_or(&model);
+                format!("{provider} · {short}")
             }
             None => "No model".to_owned(),
         };

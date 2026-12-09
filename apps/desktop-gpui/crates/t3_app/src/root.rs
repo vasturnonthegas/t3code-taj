@@ -3,6 +3,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyView, Context, Entity, IntoElement, Render, Window, div};
 use t3_chat::ChatView;
+use t3_composer::{ComposerEvent, ComposerView};
 use t3_orchestrator::OrchestratorView;
 use t3_settings::SettingsView;
 use t3_state::{AppState, Route};
@@ -18,7 +19,10 @@ pub struct RootView {
     empty: AnyView,
 }
 
-struct EmptyView;
+/// No thread selected: a new-thread composer.
+struct EmptyView {
+    composer: Entity<ComposerView>,
+}
 
 impl Render for EmptyView {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
@@ -26,9 +30,19 @@ impl Render for EmptyView {
             .id("main.empty")
             .size_full()
             .flex()
-            .items_center()
+            .flex_col()
             .justify_center()
-            .child("Pick a thread or open the Orchestrator")
+            .items_center()
+            .child(
+                div()
+                    .w_full()
+                    .max_w(gpui_kit::px(760.))
+                    .flex()
+                    .flex_col()
+                    .gap_2()
+                    .child(div().px_4().text_lg().child("Start a new thread"))
+                    .child(self.composer.clone()),
+            )
     }
 }
 
@@ -38,7 +52,15 @@ impl RootView {
         let chat = cx.new(|cx| ChatView::new(state.clone(), window, cx));
         let orchestrator = cx.new(|cx| OrchestratorView::new(state.clone(), window, cx));
         let settings = cx.new(|cx| SettingsView::new(state.clone(), window, cx));
-        let empty: AnyView = cx.new(|_| EmptyView).into();
+        let composer = cx.new(|cx| ComposerView::new(state.clone(), window, cx));
+        cx.subscribe_in(&composer, window, |this, _, event, window, cx| {
+            if let ComposerEvent::Launched(_) = event {
+                let composer = this.chat.read(cx).composer.clone();
+                composer.update(cx, |composer, cx| composer.focus(window, cx));
+            }
+        })
+        .detach();
+        let empty: AnyView = cx.new(|_| EmptyView { composer }).into();
         let layout = cx.new(|_| AppLayout::new(sidebar.into(), empty.clone()));
         cx.observe(&state, |this, _, cx| this.sync_main(cx))
             .detach();

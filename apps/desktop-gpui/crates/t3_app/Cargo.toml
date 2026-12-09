@@ -20,6 +20,7 @@ workspace = true
 [dependencies]
 t3_chat.workspace = true
 t3_client.workspace = true
+t3_composer.workspace = true
 t3_diff.workspace = true
 t3_drive.workspace = true
 
