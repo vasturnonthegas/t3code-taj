@@ -232,10 +232,11 @@ impl Supervisor {
             )
         })?;
 
+        let pid = child.id().unwrap_or(0);
+        tracing::info!(pid, port = self.port, "server child started");
         if let Ok(mut log) = log.lock() {
             log.line(&format!(
-                "--- tern: started server pid {} on port {} ---",
-                child.id().unwrap_or(0),
+                "--- tern: started server pid {pid} on port {} ---",
                 self.port
             ));
         }
