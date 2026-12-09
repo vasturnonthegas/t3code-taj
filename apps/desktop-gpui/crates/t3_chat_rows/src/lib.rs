@@ -22,39 +22,11 @@ pub use registry::{
     register, render, render_as,
 };
 
-use std::rc::Rc;
-
-use gpui_kit::{AnyElement, App, Global, Window};
+use gpui_kit::{AnyElement, App, Window};
 use t3_chat_model::RowKind;
 
 pub fn init(cx: &mut App) {
     registry::init(cx);
-}
-
-/// A file-change item whose diff the diff panel should show.
-#[derive(Clone, Debug, PartialEq)]
-pub struct DiffTarget {
-    pub thread_id: String,
-    pub item_id: String,
-    pub file_name: String,
-}
-
-type OpenDiff = Rc<dyn Fn(&DiffTarget, &mut Window, &mut App)>;
-
-struct OpenDiffHandler(OpenDiff);
-
-impl Global for OpenDiffHandler {}
-
-/// Shows "Open diff" on file-change entries; the diff panel lane installs this.
-pub fn set_open_diff_handler(
-    handler: impl Fn(&DiffTarget, &mut Window, &mut App) + 'static,
-    cx: &mut App,
-) {
-    cx.set_global(OpenDiffHandler(Rc::new(handler)));
-}
-
-fn open_diff_handler(cx: &App) -> Option<OpenDiff> {
-    cx.try_global::<OpenDiffHandler>().map(|h| h.0.clone())
 }
 
 const KINDS: &[&str] = &[

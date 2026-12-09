@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 t3_chat_model.workspace = true
+t3_diff.workspace = true
 t3_protocol.workspace = true
 t3_richtext = { path = "../t3_richtext" }
 t3_state.workspace = true

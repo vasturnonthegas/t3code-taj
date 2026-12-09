@@ -307,7 +307,7 @@ fn inspector(row: &Row, entry: &WorkEntry, cx: &mut App) -> AnyElement {
                 )
                 .into_any_element()
         }
-        TurnItem::FileChange(f) => file_change(entry, f, cx),
+        TurnItem::FileChange(f) => file_change(row, entry, f, cx),
         TurnItem::Reasoning(r) => div()
             .text_size(TEXT_SM)
             .line_height(px(20.))
@@ -502,9 +502,9 @@ fn list_block(header: Option<String>, items: Vec<String>, empty: &str, cx: &App)
         .into_any_element()
 }
 
-/// Paths with `+/-` counts. The full diff belongs to the diff panel: "Open diff" calls the
-/// handler installed with [`crate::set_open_diff_handler`] and is hidden without one.
+/// Paths with `+/-` counts; "Open diff" shows the whole change in the diff panel.
 fn file_change(
+    row: &Row,
     entry: &WorkEntry,
     change: &t3_protocol::OrchestrationV2TurnItemFileChange,
     cx: &mut App,
@@ -527,18 +527,19 @@ fn file_change(
             this.child(div().text_color(p.error).child(format!("−{n}")))
         })
     };
-    let open_diff = crate::open_diff_handler(cx).map(|handler| {
-        let target = crate::DiffTarget {
-            thread_id: change.thread_id.as_str().to_owned(),
-            item_id: change.id.as_str().to_owned(),
-            file_name: change.file_name.clone(),
+    let open_diff = row.host.is_some().then(|| {
+        let request = t3_diff::DiffRequest::ToolCall {
+            thread: t3_state::ThreadId(change.thread_id.as_str().to_owned()),
+            item: change.id.as_str().to_owned(),
         };
         text_button(
             format!("timeline.entry-{}.open-diff", entry.id).into(),
             "Open diff",
             Some(IconName::ExternalLink),
             &p,
-            move |_, window, cx| handler(&target, window, cx),
+            move |_, window, cx| {
+                t3_diff::open(request.clone(), window, cx);
+            },
         )
         .test_support()
     });
