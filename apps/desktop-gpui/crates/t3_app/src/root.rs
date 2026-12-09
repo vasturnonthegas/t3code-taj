@@ -1,13 +1,16 @@
-//! Root view: picks the main-area view from `AppState::route`.
+//! Root view: picks the main-area view from `AppState::route` and frames it in `AppLayout`.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyView, Context, Entity, IntoElement, Render, Window, div};
+use gpui_kit::{AnyView, App, Context, Entity, IntoElement, Render, Window, div};
+use serde_json::{Value, json};
 use t3_chat::ChatView;
 use t3_orchestrator::OrchestratorView;
 use t3_settings::SettingsView;
-use t3_state::{AppState, Route};
+use t3_state::{AppState, ConnectionStatus, Route};
 use t3_threads::ThreadSidebar;
 use t3_ui::layout::AppLayout;
+use t3_ui::metrics::TEXT_SM;
+use t3_ui::{ActivePalette as _, EmptyState, IconName, Panel, StatusDot, Tone};
 
 pub struct RootView {
     state: Entity<AppState>,
@@ -22,13 +25,49 @@ struct EmptyView;
 
 impl Render for EmptyView {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        EmptyState::new("main.empty", IconName::Inbox, "No thread selected")
+            .description("Pick a thread in the sidebar, or open the Orchestrator to start one.")
+    }
+}
+
+struct DetailsPanel;
+
+impl Render for DetailsPanel {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        Panel::new("details.root", "Details").child(
+            EmptyState::new("details.empty", IconName::Info, "Nothing to show")
+                .description("Thread details, diffs and files open here."),
+        )
+    }
+}
+
+struct StatusLine {
+    state: Entity<AppState>,
+}
+
+impl Render for StatusLine {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (tone, label) = match &self.state.read(cx).connection {
+            ConnectionStatus::Idle => (Tone::Neutral, "Not connected".to_string()),
+            ConnectionStatus::StartingServer => (Tone::Info, "Starting server".to_string()),
+            ConnectionStatus::Connecting => (Tone::Info, "Connecting".to_string()),
+            ConnectionStatus::Connected => (Tone::Success, "Connected".to_string()),
+            ConnectionStatus::Reconnecting { attempt } => {
+                (Tone::Warning, format!("Reconnecting (attempt {attempt})"))
+            }
+            ConnectionStatus::Failed(error) => (Tone::Error, format!("Connection failed: {error}")),
+        };
         div()
-            .id("main.empty")
             .size_full()
             .flex()
+            .flex_row()
             .items_center()
-            .justify_center()
-            .child("Pick a thread or open the Orchestrator")
+            .gap_2()
+            .px_3()
+            .text_size(TEXT_SM)
+            .text_color(cx.palette().text_muted)
+            .child(StatusDot::new("status.connection", tone, label.clone()))
+            .child(div().truncate().child(label))
     }
 }
 
@@ -39,7 +78,21 @@ impl RootView {
         let orchestrator = cx.new(|cx| OrchestratorView::new(state.clone(), window, cx));
         let settings = cx.new(|cx| SettingsView::new(state.clone(), window, cx));
         let empty: AnyView = cx.new(|_| EmptyView).into();
-        let layout = cx.new(|_| AppLayout::new(sidebar.into(), empty.clone()));
+        let details: AnyView = cx.new(|_| DetailsPanel).into();
+        let status: AnyView = cx
+            .new(|cx: &mut Context<StatusLine>| {
+                cx.observe(&state, |_, _, cx| cx.notify()).detach();
+                StatusLine {
+                    state: state.clone(),
+                }
+            })
+            .into();
+        let layout = cx.new(|cx| {
+            let mut layout = AppLayout::new(sidebar.into(), empty.clone(), window, cx);
+            layout.set_right_panel(Some(details), cx);
+            layout.set_status(Some(status), cx);
+            layout
+        });
         cx.observe(&state, |this, _, cx| this.sync_main(cx))
             .detach();
         let mut this = Self {
@@ -55,16 +108,36 @@ impl RootView {
     }
 
     fn sync_main(&mut self, cx: &mut Context<Self>) {
-        let main: AnyView = match &self.state.read(cx).route {
-            Route::Empty => self.empty.clone(),
-            Route::Thread(_) => self.chat.clone().into(),
-            Route::Orchestrator => self.orchestrator.clone().into(),
-            Route::Settings => self.settings.clone().into(),
+        let app = self.state.read(cx);
+        let (main, title): (AnyView, String) = match &app.route {
+            Route::Empty => (self.empty.clone(), t3_ui::PRODUCT_NAME.into()),
+            Route::Thread(id) => (
+                self.chat.clone().into(),
+                app.threads
+                    .iter()
+                    .find(|thread| &thread.id == id)
+                    .map_or_else(|| "Thread".into(), |thread| thread.title.clone()),
+            ),
+            Route::Orchestrator => (self.orchestrator.clone().into(), "Orchestrator".into()),
+            Route::Settings => (self.settings.clone().into(), "Settings".into()),
         };
         self.layout.update(cx, |layout, cx| {
-            layout.main = main;
-            cx.notify();
+            layout.set_main(main, cx);
+            layout.set_title(title, cx);
         });
+    }
+
+    /// Layout and theme facts for `t3-drive state` (`/app/layout/...`).
+    pub fn layout_json(&self, cx: &App) -> Value {
+        let layout = self.layout.read(cx);
+        json!({
+            "sidebarOpen": layout.sidebar_open(),
+            "sidebarWidth": f32::from(layout.sidebar_width()) as u32,
+            "rightPanelOpen": layout.right_panel_open(),
+            "rightPanelWidth": f32::from(layout.right_panel_width()) as u32,
+            "themeMode": t3_ui::theme_mode(cx).label(),
+            "dark": cx.palette().is_dark,
+        })
     }
 }
 

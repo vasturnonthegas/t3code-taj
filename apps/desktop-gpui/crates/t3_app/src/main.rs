@@ -1,6 +1,7 @@
 //! Tern: native desktop client for a T3 server.
 //!
 //! Flags: `--hidden` opens the window without showing it or taking focus (QA instances).
+//! `--theme light|dark|system` overrides the appearance (default: follow the system).
 //! Env: `T3_DRIVE_DIR`, `T3_DRIVE_PORT` start the automation driver (builds with `--features drive`).
 
 // W0 placeholder: keeps planned dependencies compiled and locked. Delete each line once used.
@@ -19,12 +20,25 @@ fn main() {
         )
         .with_writer(std::io::stderr)
         .init();
-    let hidden = std::env::args().any(|arg| arg == "--hidden");
+    let args: Vec<String> = std::env::args().collect();
+    let hidden = args.iter().any(|arg| arg == "--hidden");
+    let theme = args
+        .iter()
+        .position(|arg| arg == "--theme")
+        .and_then(|index| args.get(index + 1))
+        .map(|mode| match mode.as_str() {
+            "light" => t3_ui::ThemeMode::Light,
+            "dark" => t3_ui::ThemeMode::Dark,
+            _ => t3_ui::ThemeMode::System,
+        });
 
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx: &mut App| {
             t3_ui::init(cx);
+            if let Some(theme) = theme {
+                t3_ui::set_theme_mode(theme, cx);
+            }
             t3_shell::init(cx);
             t3_threads::init(cx);
             t3_chat::init(cx);
@@ -39,7 +53,7 @@ fn main() {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 show: !hidden,
                 focus: !hidden,
-                ..Default::default()
+                ..t3_ui::layout::window_options()
             };
             let opening = gpui_kit::open_window(options, cx, {
                 let state = state.clone();
@@ -49,8 +63,8 @@ fn main() {
                 cx.activate(true);
             }
             cx.spawn(async move |cx| {
-                let window = match opening.await {
-                    Ok((window, _root)) => window,
+                let (window, root) = match opening.await {
+                    Ok(opened) => opened,
                     Err(error) => {
                         tracing::error!("open_window failed: {error:#}");
                         cx.update(|cx| cx.quit());
@@ -61,7 +75,11 @@ fn main() {
                     let driver_state = state.clone();
                     t3_drive::start_from_env(
                         window,
-                        Box::new(move |cx: &mut App| driver_state.read(cx).to_json()),
+                        Box::new(move |cx: &mut App| {
+                            let mut json = driver_state.read(cx).to_json();
+                            json["layout"] = root.read(cx).layout_json(cx);
+                            json
+                        }),
                         cx,
                     );
                 });
