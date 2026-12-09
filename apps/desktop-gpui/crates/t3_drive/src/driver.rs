@@ -592,25 +592,48 @@ fn resolve_target(
     }
     let nodes = ax::tree(window, cx)?;
     let node = if let Some(id) = request["id"].as_str() {
-        nodes
-            .into_iter()
-            .find(|node| node.id.as_deref() == Some(id))
+        nodes.iter().find(|node| node.id.as_deref() == Some(id))
     } else if let Some(reference) = request["ref"].as_str() {
-        nodes.into_iter().find(|node| node.reference == reference)
+        nodes.iter().find(|node| node.reference == reference)
     } else if let Some(label) = request["label"].as_str() {
-        nodes.into_iter().find(|node| node.matches_text(label))
+        nodes.iter().find(|node| node.matches_text(label))
     } else {
         bail!("target needs x+y, id, ref or label")
     };
-    let node = node.ok_or_else(|| anyhow!("no element matches {}", request))?;
+    let node = node
+        .cloned()
+        .ok_or_else(|| anyhow!("no element matches {}", request))?;
     let [x, y, width, height] = node.bounds;
     if width <= 0.0 || height <= 0.0 {
         bail!("element {} has empty bounds", node.reference);
     }
-    Ok((
-        point(px((x + width / 2.0) as f32), px((y + height / 2.0) as f32)),
-        Some(node),
-    ))
+    let center = (x + width / 2.0, y + height / 2.0);
+    // AX bounds ignore scroll clipping, so a scrolled-out row's center is whatever is drawn there.
+    if request["cmd"] != "press"
+        && let Some(clip) = clipping_ancestor(&nodes, &node.reference, center)
+    {
+        bail!(
+            "element {} is scrolled out of view (outside {}); scroll it into view first",
+            node.reference,
+            clip.id.as_deref().unwrap_or(&clip.reference),
+        );
+    }
+    Ok((point(px(center.0 as f32), px(center.1 as f32)), Some(node)))
+}
+
+fn clipping_ancestor<'a>(
+    nodes: &'a [ax::Node],
+    reference: &str,
+    (cx, cy): (f64, f64),
+) -> Option<&'a ax::Node> {
+    nodes.iter().find(|ancestor| {
+        let [x, y, width, height] = ancestor.bounds;
+        let is_ancestor = reference
+            .strip_prefix(ancestor.reference.as_str())
+            .is_some_and(|rest| rest.starts_with('.'));
+        let inside = (x..=x + width).contains(&cx) && (y..=y + height).contains(&cy);
+        is_ancestor && width > 0.0 && height > 0.0 && !inside
+    })
 }
 
 /// In-process NSAccessibility access to the window's own AccessKit tree.
