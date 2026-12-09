@@ -26,6 +26,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
 
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import type * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
@@ -388,3 +389,63 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(GlobalOrchestratorService, make);
+
+/**
+ * A removed or replaced orchestrator stays an ordinary thread: unpinned and watching nothing,
+ * so it neither looks like the orchestrator nor keeps waking for its old sessions.
+ */
+export const retireOrchestrator = Effect.fn("GlobalOrchestratorService.retire")(function* (
+  threadId: ThreadId,
+) {
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  const commandId = (step: string) =>
+    Effect.map(DateTime.now, (now) =>
+      CommandId.make(`orchestrator-retire:${threadId}:${step}:${DateTime.toEpochMillis(now)}`),
+    );
+  const listed = yield* threads.listProjectThreads({ includeSubagents: false });
+  yield* Effect.forEach(
+    listed,
+    (entry) =>
+      threads.getThreadRecords(entry.id, []).pipe(
+        Effect.flatMap(({ thread }) =>
+          (thread.watchers ?? []).some((watcher) => watcher.threadId === threadId)
+            ? Effect.flatMap(commandId(entry.id), (id) =>
+                threads.dispatch({
+                  type: "thread.watch.set",
+                  commandId: id,
+                  threadId: entry.id,
+                  watcherThreadId: threadId,
+                  watching: false,
+                }),
+              )
+            : Effect.void,
+        ),
+      ),
+    { concurrency: 8, discard: true },
+  );
+  const shell = yield* threads.getThreadShell(threadId);
+  if (shell !== null && shell.deletedAt === null && shell.pinnedAt != null)
+    yield* threads.dispatch({
+      type: "thread.unpin",
+      commandId: yield* commandId("unpin"),
+      threadId,
+    });
+});
+
+/** Retires the orchestrator each time the pointer moves off it (removed, or replaced after an archive). */
+export const retireReplacedOrchestrators = Effect.gen(function* () {
+  const settings = yield* ServerSettingsService.ServerSettingsService;
+  const changes = yield* settings.subscribeChanges;
+  let current = (yield* settings.getSettings).orchestrator.threadId;
+  yield* Stream.runForEach(changes, (next) => {
+    const previous = current;
+    current = next.orchestrator.threadId;
+    return previous === null || previous === current
+      ? Effect.void
+      : retireOrchestrator(previous).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("retiring the previous orchestrator failed", { cause }),
+          ),
+        );
+  });
+});

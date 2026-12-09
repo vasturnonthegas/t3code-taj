@@ -10,7 +10,7 @@ import {
   ProviderInstanceId,
   type ServerProvider,
   ServerSettings,
-  type ThreadId,
+  ThreadId,
 } from "@t3tools/contracts";
 import { assert, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
@@ -385,5 +385,49 @@ it("refuses an orchestrator launch on a subscription the owner did not pick", ()
   asks(
     refusal("on Codex please", limited, { providers: [work, personal, limited] }),
     "usage limit until 2026-12-10T00:00:00.000Z",
+  );
+});
+
+it.effect("retires a removed orchestrator: unpinned and no longer watching", () => {
+  const retired = ThreadId.make("thread:old-orchestrator");
+  const dispatched: Array<OrchestrationV2ServerCommand> = [];
+  const watchers: Record<string, ReadonlyArray<{ readonly threadId: ThreadId }>> = {
+    "thread:worker": [{ threadId: retired }],
+    "thread:other": [{ threadId: ThreadId.make("thread:someone-else") }],
+  };
+  return GlobalOrchestrator.retireOrchestrator(retired).pipe(
+    Effect.provide(
+      Layer.mock(ThreadManagement.ThreadManagementService)({
+        listProjectThreads: () =>
+          Effect.succeed(Object.keys(watchers).map((id) => ({ id: ThreadId.make(id) })) as never),
+        getThreadRecords: (threadId) =>
+          Effect.succeed({ thread: { id: threadId, watchers: watchers[threadId] } } as never),
+        getThreadShell: (threadId) =>
+          Effect.succeed({
+            id: threadId,
+            pinnedAt: "2026-12-09T00:00:00.000Z",
+            deletedAt: null,
+          } as unknown as OrchestrationV2ThreadShell),
+        dispatch: (command) =>
+          Effect.sync(() => {
+            dispatched.push(command);
+            return {} as never;
+          }),
+      }),
+    ),
+    Effect.tap(() =>
+      Effect.sync(() =>
+        assert.deepEqual(
+          dispatched.map((command) =>
+            command.type === "thread.watch.set"
+              ? `watch ${command.threadId} ${command.watching}`
+              : command.type === "thread.unpin"
+                ? `unpin ${command.threadId}`
+                : command.type,
+          ),
+          ["watch thread:worker false", `unpin ${retired}`],
+        ),
+      ),
+    ),
   );
 });
