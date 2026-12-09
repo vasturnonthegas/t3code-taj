@@ -144,6 +144,8 @@ pub struct ThreadSidebar {
     older_rows: HashMap<String, Vec<Value>>,
     show_archived: bool,
     archived: Option<Vec<Value>>,
+    needs_you: Entity<t3_inbox::NeedsYouView>,
+    show_needs_you: bool,
     menu: Option<Menu>,
     panel: Option<Panel>,
     error: Option<String>,
@@ -162,8 +164,10 @@ impl ThreadSidebar {
                 .placeholder("Search threads")
                 .clean_on_escape()
         });
+        let needs_you = cx.new(|cx| t3_inbox::NeedsYouView::new(state.clone(), window, cx));
         let subscriptions = vec![
             cx.observe(&state, |this, _, cx| this.on_state_changed(cx)),
+            cx.observe(&needs_you, |_, _, cx| cx.notify()),
             cx.subscribe_in(&search, window, |this, input, event, _, cx| {
                 if matches!(event, InputEvent::Change) {
                     let query = input.read(cx).value().to_string();
@@ -194,6 +198,8 @@ impl ThreadSidebar {
             older_rows: HashMap::new(),
             show_archived: false,
             archived: None,
+            needs_you,
+            show_needs_you: false,
             menu: None,
             panel: None,
             error: None,
@@ -641,7 +647,15 @@ impl ThreadSidebar {
         self.command("thread.delete", &thread_id, json!({}), cx);
     }
 
+    fn toggle_needs_you(&mut self, cx: &mut Context<Self>) {
+        self.show_needs_you = !self.show_needs_you;
+        self.show_archived = false;
+        self.menu = None;
+        self.rebuild(cx);
+    }
+
     fn toggle_archived(&mut self, cx: &mut Context<Self>) {
+        self.show_needs_you = false;
         self.show_archived = !self.show_archived;
         self.menu = None;
         if self.show_archived {
@@ -1153,6 +1167,13 @@ impl ThreadSidebar {
     }
 
     fn render_body(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        if self.show_needs_you {
+            return div()
+                .flex_1()
+                .min_h_0()
+                .child(self.needs_you.clone())
+                .into_any_element();
+        }
         let app = self.state.read(cx);
         let tree_mode = !self.show_archived && self.query.trim().is_empty();
         if tree_mode && app.projects.is_empty() && app.threads.is_empty() {
@@ -1306,6 +1327,19 @@ impl Render for ThreadSidebar {
                         Route::Empty,
                         false,
                     ))
+                    .child({
+                        let count = self.needs_you.read(cx).count(cx);
+                        ListRow::new("sidebar.needs-you", "Needs you")
+                            .icon(IconName::Bell)
+                            .active(self.show_needs_you)
+                            .when(count > 0, |row| {
+                                row.trailing(
+                                    t3_ui::Badge::new("sidebar.needs-you.count", count.to_string())
+                                        .tone(Tone::Warning),
+                                )
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_needs_you(cx)))
+                    })
                     .child(
                         div().pt_1().child(
                             Input::new(&self.search)

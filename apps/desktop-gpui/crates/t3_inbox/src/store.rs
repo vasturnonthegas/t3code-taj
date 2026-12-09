@@ -14,7 +14,9 @@ use serde_json::Value;
 use t3_state::{AppState, ConnectionStatus, Route, ThreadId};
 
 use crate::commands::{self, Outgoing};
-use crate::requests::{Approval, CardKind, PendingRequests, RequestCard, ThreadRequests, UserInput};
+use crate::requests::{
+    Approval, CardKind, PendingRequests, RequestCard, ThreadRequests, UserInput,
+};
 
 /// Wait before reopening a thread stream the server ended.
 const RESUBSCRIBE_DELAY: Duration = Duration::from_secs(2);
@@ -237,7 +239,9 @@ impl InboxStore {
                 })
             })
             .collect();
-        out.sort_by(|a, b| oldest(&a.requests).cmp(oldest(&b.requests)));
+        out.sort_by(|a, b| {
+            (oldest(&a.requests), &a.thread_id.0).cmp(&(oldest(&b.requests), &b.thread_id.0))
+        });
         out
     }
 
@@ -278,21 +282,22 @@ impl InboxStore {
         let mut entries = Vec::new();
         for thread in &threads {
             let parent_title = thread.parent.as_ref().and_then(title_of);
-            let entry = |id: &str, summary: String, kind: &'static str, created: &str, open: bool| {
-                NeedsYouEntry {
-                    thread_id: thread.thread_id.clone(),
-                    open: match (&thread.parent, open) {
-                        (Some(parent), true) => parent.clone(),
-                        _ => thread.thread_id.clone(),
-                    },
-                    thread_title: thread.title.clone(),
-                    parent_title: parent_title.clone(),
-                    key: request_key(&thread.thread_id, id),
-                    summary,
-                    kind,
-                    created_at: created.to_owned(),
-                }
-            };
+            let entry =
+                |id: &str, summary: String, kind: &'static str, created: &str, open: bool| {
+                    NeedsYouEntry {
+                        thread_id: thread.thread_id.clone(),
+                        open: match (&thread.parent, open) {
+                            (Some(parent), true) => parent.clone(),
+                            _ => thread.thread_id.clone(),
+                        },
+                        thread_title: thread.title.clone(),
+                        parent_title: parent_title.clone(),
+                        key: request_key(&thread.thread_id, id),
+                        summary,
+                        kind,
+                        created_at: created.to_owned(),
+                    }
+                };
             for approval in &thread.requests.approvals {
                 entries.push(entry(
                     &approval.request_id,
@@ -321,7 +326,7 @@ impl InboxStore {
                 ));
             }
         }
-        entries.sort_by(|a, b| a.created_at.cmp(&b.created_at));
+        entries.sort_by(|a, b| (&a.created_at, &a.key).cmp(&(&b.created_at, &b.key)));
         entries
     }
 
@@ -357,8 +362,7 @@ impl InboxStore {
     pub fn jump(&mut self, entry: &NeedsYouEntry, cx: &mut Context<Self>) {
         self.focused = Some(entry.key.clone());
         let route = Route::Thread(entry.open.clone());
-        self.state
-            .update(cx, |state, cx| state.navigate(route, cx));
+        self.state.update(cx, |state, cx| state.navigate(route, cx));
         cx.notify();
     }
 
@@ -399,7 +403,12 @@ impl InboxStore {
         self.send(key, out, cx);
     }
 
-    pub fn decline_card(&mut self, thread_id: &ThreadId, card: &RequestCard, cx: &mut Context<Self>) {
+    pub fn decline_card(
+        &mut self,
+        thread_id: &ThreadId,
+        card: &RequestCard,
+        cx: &mut Context<Self>,
+    ) {
         let Some(out) = commands::decline_card(card.kind, &thread_id.0, &card.item_id) else {
             return;
         };
@@ -409,7 +418,9 @@ impl InboxStore {
 
     /// Sends once per request: a second click while one is in flight does nothing.
     fn send(&mut self, key: String, out: Outgoing, cx: &mut Context<Self>) -> bool {
-        if self.in_flight.contains(&key) || self.blocked_reason(cx).is_some() && self.capture.is_none() {
+        if self.in_flight.contains(&key)
+            || self.blocked_reason(cx).is_some() && self.capture.is_none()
+        {
             return false;
         }
         self.in_flight.insert(key.clone());
@@ -420,9 +431,9 @@ impl InboxStore {
             return true;
         }
         let sent = match out {
-            Outgoing::Dispatch(command) => {
-                self.state.update(cx, |state, cx| state.dispatch(command, cx))
-            }
+            Outgoing::Dispatch(command) => self
+                .state
+                .update(cx, |state, cx| state.dispatch(command, cx)),
             Outgoing::Rpc { tag, payload } => match self.state.read(cx).client() {
                 Some(client) => cx.background_spawn(client.call(tag, payload)),
                 None => Task::ready(Err(t3_client::Error::Closed)),

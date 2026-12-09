@@ -156,7 +156,10 @@ pub fn is_selected(question: &Question, draft: Option<&Draft>, value: &str) -> b
 
 /// The `answers` payload keyed by question id, or `None` while a question still needs one. An
 /// optional question left unanswered gets no entry (`buildPendingUserInputAnswers`).
-pub fn build(questions: &[Question], drafts: &HashMap<String, Draft>) -> Option<Map<String, Value>> {
+pub fn build(
+    questions: &[Question],
+    drafts: &HashMap<String, Draft>,
+) -> Option<Map<String, Value>> {
     let mut answers = Map::new();
     for question in questions {
         match resolve(question, drafts.get(&question.id)) {
@@ -239,8 +242,18 @@ mod tests {
                 Some(draft(&["Alpha"], "  mine ")),
                 Some(Answer::Text("mine".into())),
             ),
-            ("blank text is unanswered", &single, Some(draft(&[], "   ")), None),
-            ("custom text not allowed", &no_custom, Some(draft(&[], "x")), None),
+            (
+                "blank text is unanswered",
+                &single,
+                Some(draft(&[], "   ")),
+                None,
+            ),
+            (
+                "custom text not allowed",
+                &no_custom,
+                Some(draft(&[], "x")),
+                None,
+            ),
             (
                 "multi: nothing checked means none of these",
                 &multi,
@@ -277,7 +290,11 @@ mod tests {
         let multi = question(true);
         let picked = toggle(&single, &draft(&[], "typed"), "Alpha");
         assert_eq!(picked, draft(&["Alpha"], ""), "choosing clears typed text");
-        assert_eq!(toggle(&single, &picked, "Beta"), picked, "label of a valued option");
+        assert_eq!(
+            toggle(&single, &picked, "Beta"),
+            picked,
+            "label of a valued option"
+        );
         let both = toggle(&multi, &toggle(&multi, &Draft::default(), "Alpha"), " b ");
         assert_eq!(both.selected, vec!["Alpha", " b "]);
         assert_eq!(toggle(&multi, &both, "Alpha").selected, vec![" b "]);

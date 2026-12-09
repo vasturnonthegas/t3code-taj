@@ -36,13 +36,23 @@ pub struct InboxView {
     state: Entity<AppState>,
     store: Entity<InboxStore>,
     focus: FocusHandle,
+    /// The card a "Needs you" jump asked for; it draws first and takes keyboard focus.
+    focused: Option<String>,
     questions: HashMap<String, QuestionState>,
     inputs: HashMap<(String, String), (Entity<InputState>, Subscription)>,
 }
 
 impl InboxView {
-    pub fn new(state: Entity<AppState>, _window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(state: Entity<AppState>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let store = store::store(&state, cx);
+        cx.observe_in(&store, window, |this, store, window, cx| {
+            let focused = store.read(cx).focused().map(str::to_owned);
+            if focused.is_some() && focused != this.focused {
+                this.focus.focus(window, cx);
+            }
+            this.focused = focused;
+        })
+        .detach();
         cx.observe(&store, |this, store, cx| {
             let live: Vec<String> = store
                 .read(cx)
@@ -67,6 +77,7 @@ impl InboxView {
             state,
             store,
             focus: cx.focus_handle(),
+            focused: None,
             questions: HashMap::new(),
             inputs: HashMap::new(),
         }
@@ -156,15 +167,19 @@ impl InboxView {
 
     fn step(&mut self, key: &str, delta: isize, len: usize, cx: &mut Context<Self>) {
         let state = self.question_state(key);
-        state.index = state.index.saturating_add_signed(delta).min(len.saturating_sub(1));
+        state.index = state
+            .index
+            .saturating_add_signed(delta)
+            .min(len.saturating_sub(1));
         cx.notify();
     }
 
     fn submit(&mut self, thread: &ThreadId, input: &UserInput, cx: &mut Context<Self>) {
         let key = request_key(thread, &input.request_id);
         let drafts = self.question_state(&key).drafts.clone();
-        self.store
-            .update(cx, |store, cx| store.submit_answers(thread, input, &drafts, cx));
+        self.store.update(cx, |store, cx| {
+            store.submit_answers(thread, input, &drafts, cx)
+        });
     }
 
     /// Digits 1–9 pick an option of the first open question while the panel has focus.
@@ -191,7 +206,10 @@ impl InboxView {
             return;
         };
         let key = request_key(&thread, &input.request_id);
-        let index = self.question_state(&key).index.min(input.questions.len().saturating_sub(1));
+        let index = self
+            .question_state(&key)
+            .index
+            .min(input.questions.len().saturating_sub(1));
         let Some(question) = input.questions.get(index) else {
             return;
         };
@@ -258,16 +276,29 @@ impl Render for InboxView {
             }
             for (index, card) in own.requests.cards.iter().enumerate() {
                 let key = request_key(&own.thread_id, &card.item_id);
-                let element =
-                    self.render_card(&format!("inbox.thread.card.{index}"), &own.thread_id, card, cx);
+                let element = self.render_card(
+                    &format!("inbox.thread.card.{index}"),
+                    &own.thread_id,
+                    card,
+                    cx,
+                );
                 cards.push((Some(key), element));
             }
         }
         if let Some(focused) = &focused
-            && let Some(at) = cards.iter().position(|(key, _)| key.as_ref() == Some(focused))
+            && let Some(at) = cards
+                .iter()
+                .position(|(key, _)| key.as_ref() == Some(focused))
         {
-            let card = cards.remove(at);
-            cards.insert(0, card);
+            let (key, card) = cards.remove(at);
+            let ring = cx.palette().focus;
+            let card = div()
+                .rounded(px(12.))
+                .border_2()
+                .border_color(ring)
+                .child(card)
+                .into_any_element();
+            cards.insert(0, (key, card));
         }
         let count = cards.len();
         root.accessibility_id("inbox.thread")
@@ -404,7 +435,10 @@ impl InboxView {
         let error = store.error(&key).map(str::to_owned);
         let blocked = self.disabled_reason(cx);
         let title = match (child, approval.push_hooks.is_some()) {
-            (Some(child), _) => format!("Subagent \u{201c}{child}\u{201d}: {}", kind_label(&approval.kind)),
+            (Some(child), _) => format!(
+                "Subagent \u{201c}{child}\u{201d}: {}",
+                kind_label(&approval.kind)
+            ),
             (None, true) => "Push hooks approval".to_owned(),
             (None, false) => kind_label(&approval.kind).to_owned(),
         };
@@ -412,7 +446,9 @@ impl InboxView {
         options.sort_by_key(|option| decision_rank(&option.decision));
         let disabled = busy || blocked.is_some() || !approval.live;
         let buttons = options.iter().map(|option| {
-            let ApprovalOption { decision, label, .. } = option.clone();
+            let ApprovalOption {
+                decision, label, ..
+            } = option.clone();
             let style = match decision.as_str() {
                 "accept" => ToolbarButtonStyle::Primary,
                 "cancel" => ToolbarButtonStyle::Ghost,
@@ -435,7 +471,10 @@ impl InboxView {
             .filter_map(|o| o.warning.as_ref().map(|w| format!("{}: {w}", o.label)))
             .collect();
         let detail = if let Some(hooks) = &approval.push_hooks {
-            let mut lines = vec![format!("Branch: {}", hooks["branch"].as_str().unwrap_or(""))];
+            let mut lines = vec![format!(
+                "Branch: {}",
+                hooks["branch"].as_str().unwrap_or("")
+            )];
             for file in hooks["files"].as_array().into_iter().flatten() {
                 lines.push(format!("Hook file: {}", file.as_str().unwrap_or("")));
             }
@@ -480,6 +519,7 @@ impl InboxView {
             .children(warnings.into_iter().map(|w| muted(w, cx)))
             .when_some(blocked, |this, reason| this.child(muted(reason, cx)))
             .when_some(error, |this, error| this.child(error_line(&error, cx)))
+            .test_support()
             .into_any_element()
     }
 
@@ -563,7 +603,11 @@ impl InboxView {
                         .min_w_0()
                         .flex()
                         .flex_col()
-                        .child(div().font_weight(FontWeight::MEDIUM).child(option.label.clone()))
+                        .child(
+                            div()
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(option.label.clone()),
+                        )
                         .when(!option.description.is_empty(), |this| {
                             this.child(muted(option.description.clone(), cx))
                         }),
@@ -598,13 +642,18 @@ impl InboxView {
         actions = actions.child(div().flex_1());
         actions = if last {
             actions.child(
-                ToolbarButton::new(format!("{id}.submit"), if total > 1 { "Submit answers" } else { "Submit" })
-                    .style(ToolbarButtonStyle::Primary)
-                    .loading(busy)
-                    .disabled(disabled || !complete)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.submit(&thread_id, &request, cx)
-                    })),
+                ToolbarButton::new(
+                    format!("{id}.submit"),
+                    if total > 1 {
+                        "Submit answers"
+                    } else {
+                        "Submit"
+                    },
+                )
+                .style(ToolbarButtonStyle::Primary)
+                .loading(busy)
+                .disabled(disabled || !complete)
+                .on_click(cx.listener(move |this, _, _, cx| this.submit(&thread_id, &request, cx))),
             )
         } else {
             let owner = key.clone();
@@ -642,6 +691,7 @@ impl InboxView {
             })
             .when_some(blocked, |this, reason| this.child(muted(reason, cx)))
             .when_some(error, |this, error| this.child(error_line(&error, cx)))
+            .test_support()
             .into_any_element()
     }
 
@@ -668,7 +718,9 @@ impl InboxView {
         let request = card.clone();
         card_frame(id, card.title.clone().into(), cx)
             .child(heading(card.title.clone(), cx))
-            .when_some(card.detail.clone(), |this, detail| this.child(muted(detail, cx)))
+            .when_some(card.detail.clone(), |this, detail| {
+                this.child(muted(detail, cx))
+            })
             .map(|this| {
                 if card_actionable(card.kind) {
                     this.child(
@@ -693,6 +745,7 @@ impl InboxView {
             })
             .when_some(blocked, |this, reason| this.child(muted(reason, cx)))
             .when_some(error, |this, error| this.child(error_line(&error, cx)))
+            .test_support()
             .into_any_element()
     }
 }
@@ -732,8 +785,12 @@ impl Render for NeedsYouView {
         if entries.is_empty() {
             return root
                 .child(
-                    EmptyState::new("inbox.all.empty", IconName::CircleCheck, "Nothing needs you")
-                        .description("Approvals and questions from your agents show up here."),
+                    EmptyState::new(
+                        "inbox.all.empty",
+                        IconName::CircleCheck,
+                        "Nothing needs you",
+                    )
+                    .description("Approvals and questions from your agents show up here."),
                 )
                 .test_support()
                 .into_any_element();

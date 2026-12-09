@@ -235,7 +235,8 @@ pub fn pending_requests(runtime_requests: &[Value], items: &[Value]) -> PendingR
     let mut pending = PendingRequests::default();
     let item_for = |kind: &str, request_id: &str| {
         items.iter().rev().find(|item| {
-            item["type"] == kind && item.get("requestId").and_then(Value::as_str) == Some(request_id)
+            item["type"] == kind
+                && item.get("requestId").and_then(Value::as_str) == Some(request_id)
         })
     };
     for request in runtime_requests {
@@ -452,7 +453,10 @@ mod tests {
                     request("r2", "command", "expired", live()),
                     request("r3", "user_input", "cancelled", live()),
                 ],
-                items: vec![approval_item("r1", json!({})), question_item("r3", json!({}))],
+                items: vec![
+                    approval_item("r1", json!({})),
+                    question_item("r3", json!({})),
+                ],
                 approvals: vec![],
                 inputs: vec![],
                 cards: vec![],
@@ -609,9 +613,7 @@ mod tests {
         assert_eq!(thread.items.len(), 1, "unrelated items are not kept");
         assert_eq!(thread.pending().approvals.len(), 1);
 
-        let event = |kind: &str, payload: Value| {
-            json!({"kind": "event", "event": {"type": kind, "threadId": "t", "payload": payload}})
-        };
+        let event = |kind: &str, payload: Value| json!({"kind": "event", "event": {"type": kind, "threadId": "t", "payload": payload}});
         let question = event(
             "runtime-request.updated",
             request("r2", "user_input", "pending", live()),
