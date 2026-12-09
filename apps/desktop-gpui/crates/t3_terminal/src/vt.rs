@@ -1023,10 +1023,10 @@ impl Vt {
         }
         Ok(self
             .bytes(self.graphemes, size)
-            .chunks_exact(4)
-            .filter_map(|chunk| {
-                char::from_u32(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
-            })
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter_map(|chunk| char::from_u32(u32::from_le_bytes(*chunk)))
             .collect())
     }
 

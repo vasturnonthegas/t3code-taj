@@ -278,7 +278,7 @@ impl TerminalDrawer {
             .map(|tab| tab.read(cx).session().clone())
             .collect();
         cx.spawn(async move |_, cx| {
-            let _ = cx.update(|cx| {
+            cx.update(|cx| {
                 let theme = Self::theme(cx);
                 for session in sessions {
                     session.update(cx, |session, cx| session.set_theme(&theme, cx));

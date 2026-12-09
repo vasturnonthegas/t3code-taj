@@ -18,7 +18,6 @@ t3_client.workspace = true
 t3_state.workspace = true
 t3_ui.workspace = true
 tracing.workspace = true
-uuid.workspace = true
 wasmi = { version = "2", features = ["simd"] }
 
 [dev-dependencies]

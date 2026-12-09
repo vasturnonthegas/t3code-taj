@@ -237,16 +237,28 @@ fn text_runs(screen: &Screen, row: usize, cursor_col: Option<u16>) -> Vec<Run> {
     runs
 }
 
+/// View state painted over the grid.
+#[derive(Clone, Copy)]
+struct Overlay {
+    focused: bool,
+    selection: Hsla,
+    /// Start and length as fractions of the height, plus color; only while scrolled back.
+    scroll_thumb: Option<(f32, f32, Hsla)>,
+}
+
 fn paint_screen(
     bounds: Bounds<Pixels>,
     screen: &Screen,
     metrics: Metrics,
-    focused: bool,
-    selection: Hsla,
-    scroll_thumb: Option<(f32, f32, Hsla)>,
+    overlay: Overlay,
     window: &mut Window,
     cx: &mut App,
 ) {
+    let Overlay {
+        focused,
+        selection,
+        scroll_thumb,
+    } = overlay;
     let cell = metrics.cell;
     let base = font(FONT_FAMILY);
     window.paint_quad(fill(bounds, hsla(screen.bg)));
@@ -453,9 +465,12 @@ impl Render for TerminalView {
                         metrics
                     },
                     move |bounds, metrics, window, cx| {
-                        paint_screen(
-                            bounds, &screen, metrics, focused, selection, thumb, window, cx,
-                        )
+                        let overlay = Overlay {
+                            focused,
+                            selection,
+                            scroll_thumb: thumb,
+                        };
+                        paint_screen(bounds, &screen, metrics, overlay, window, cx)
                     },
                 )
                 .size_full(),
