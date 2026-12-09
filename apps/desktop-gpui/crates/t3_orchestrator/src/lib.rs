@@ -19,8 +19,8 @@ use t3_composer::catalog::RuntimeMode;
 use t3_state::{AppState, Route, ThreadId};
 use t3_ui::metrics::{CONTROL_RADIUS, TEXT_LG, TEXT_MD, TEXT_SM, TEXT_XS};
 use t3_ui::{
-    ActivePalette as _, Badge, Banner, Card, EmptyState, Icon, IconButton, IconName, Panel,
-    Spinner, StatusDot, Tone, ToolbarButton, ToolbarButtonStyle,
+    ActivePalette as _, Badge, Banner, Card, EmptyState, Icon, IconButton, IconName, Spinner,
+    StatusDot, Tone, ToolbarButton, ToolbarButtonStyle,
 };
 
 use model::{HostChoice, Session};
@@ -350,7 +350,6 @@ impl OrchestratorView {
                             .description("Create a new one. The old thread is left as it is."),
                         )
                     })
-                    .children(self.render_error(cx))
                     .child(body)
                     .test_support(),
             )
@@ -501,6 +500,7 @@ impl OrchestratorView {
                             .child(mode_note),
                     ),
             )
+            .children(self.render_error(cx))
             .child(
                 div().flex().justify_end().child(
                     ToolbarButton::new("orchestrator.create", "Create orchestrator")
@@ -613,9 +613,28 @@ impl OrchestratorView {
                 .test_support()
                 .into_any_element()
         };
-        Panel::new("orchestrator.sessions", "Sessions")
-            .when(needs_you > 0, |panel| {
-                panel.action(
+        let header = div()
+            .flex_shrink_0()
+            .h(px(46.))
+            .pl_4()
+            .pr_2()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .border_b_1()
+            .border_color(p.border)
+            .child(
+                div()
+                    .flex_1()
+                    .truncate()
+                    .text_size(TEXT_MD)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.text)
+                    .child("Sessions"),
+            )
+            .when(needs_you > 0, |this| {
+                this.child(
                     Badge::new(
                         "orchestrator.needs-you",
                         format!(
@@ -626,7 +645,7 @@ impl OrchestratorView {
                     .tone(Tone::Warning),
                 )
             })
-            .action(
+            .child(
                 IconButton::new(
                     "orchestrator.menu",
                     IconName::Ellipsis,
@@ -637,11 +656,22 @@ impl OrchestratorView {
                     this.menu_open = !this.menu_open;
                     cx.notify();
                 })),
-            )
+            );
+        div()
+            .id("orchestrator.sessions")
+            .accessibility_id("orchestrator.sessions")
+            .role(Role::Region)
+            .aria_label("Sessions")
+            .size_full()
+            .flex()
+            .flex_col()
+            .bg(p.canvas)
+            .child(header)
             .child(
                 div()
                     .relative()
-                    .size_full()
+                    .flex_1()
+                    .min_h_0()
                     .flex()
                     .flex_col()
                     .children(
@@ -652,9 +682,9 @@ impl OrchestratorView {
                         this.child(div().p_2().child(self.render_confirm(cx)))
                     })
                     .child(div().flex_1().min_h_0().child(body))
-                    .when(self.menu_open, |this| this.child(self.render_menu(cx)))
-                    .bg(p.canvas),
+                    .when(self.menu_open, |this| this.child(self.render_menu(cx))),
             )
+            .test_support()
     }
 
     fn render_session(&self, session: Session, cx: &mut Context<Self>) -> impl IntoElement {
