@@ -125,14 +125,10 @@ const isDateTimeAst = (ast: SchemaAST.AST) =>
 const jsonEncodedAst = (ast: SchemaAST.AST): SchemaAST.AST =>
   SchemaAST.toEncoded(Schema.toCodecJson(Schema.make(ast)).ast);
 
-const stripContext = (ast: SchemaAST.AST): SchemaAST.AST =>
-  ast.context === undefined ? ast : SchemaAST.replaceContext(ast, undefined);
-
 const isOpaqueAst = (ast: SchemaAST.AST): boolean => {
-  const bare = stripContext(ast);
-  if (bare._tag === "Unknown" || bare._tag === "Any") return true;
-  if (bare._tag !== "Declaration" || isDateTimeAst(bare)) return false;
-  const encoded = jsonEncodedAst(bare);
+  if (ast._tag === "Unknown" || ast._tag === "Any") return true;
+  if (ast._tag !== "Declaration" || isDateTimeAst(ast)) return false;
+  const encoded = jsonEncodedAst(ast);
   return encoded._tag === "Declaration" || encoded._tag === "Unknown" || encoded._tag === "Any";
 };
 

@@ -173,6 +173,11 @@
       // These workspace packages are private to this monorepo.
       "includeEntryExports": true,
     },
+    "packages/contracts": {
+      "includeEntryExports": true,
+      // Run by hand to regenerate apps/desktop-gpui/crates/t3_protocol/src/generated.
+      "entry": ["scripts/gen-rust.ts"],
+    },
     "packages/effect-acp": {
       "includeEntryExports": true,
       "entry": ["test/fixtures/*.ts"],
