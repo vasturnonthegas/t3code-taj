@@ -2793,6 +2793,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   activeOrderKey: OrchestrationV2ThreadShell.fields.activeOrderKey,
   activeOrderAt: OrchestrationV2ThreadShell.fields.activeOrderAt,
   tags: OrchestrationV2ThreadShell.fields.tags,
+  watchers: OrchestrationV2ThreadShell.fields.watchers,
   group: OrchestrationV2ThreadShell.fields.group,
   toolOverrides: OrchestrationV2ThreadShell.fields.toolOverrides,
   lastVisitedAt: OrchestrationV2ThreadShell.fields.lastVisitedAt,

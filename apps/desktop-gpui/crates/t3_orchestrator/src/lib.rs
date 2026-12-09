@@ -10,8 +10,8 @@ mod wake;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Context, Entity, FontWeight, Global, IntoElement, KeyBinding, Render, Role,
-    SharedString, WeakEntity, Window, actions, div, px,
+    AnyElement, App, Context, Entity, EventEmitter, FontWeight, Global, IntoElement, KeyBinding,
+    Render, Role, SharedString, WeakEntity, Window, actions, div, px,
 };
 use serde_json::Value;
 use t3_chat::ChatView;
@@ -65,6 +65,13 @@ pub enum Phase {
     /// `orchestrator.ensure` answered; waiting for the thread to reach the shell.
     Starting,
     Ready(ThreadId),
+}
+
+/// Asks the app to show Settings on its Orchestrator page; the view has already routed to
+/// Settings, so ignoring the event leaves Settings on its current page.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OrchestratorEvent {
+    OpenSettings,
 }
 
 pub struct OrchestratorView {
@@ -255,6 +262,11 @@ impl OrchestratorView {
         .detach();
     }
 
+    fn open_settings(&self, cx: &mut Context<Self>) {
+        self.navigate(Route::Settings, cx);
+        cx.emit(OrchestratorEvent::OpenSettings);
+    }
+
     fn navigate(&self, route: Route, cx: &mut Context<Self>) {
         self.state.update(cx, |state, cx| state.navigate(route, cx));
     }
@@ -314,7 +326,7 @@ impl OrchestratorView {
             .action(
                 ToolbarButton::new("orchestrator.open-settings", "Open Settings")
                     .style(ToolbarButtonStyle::Outline)
-                    .on_click(cx.listener(|this, _, _, cx| this.navigate(Route::Settings, cx))),
+                    .on_click(cx.listener(|this, _, _, cx| this.open_settings(cx))),
             )
             .into_any_element()
         } else {
@@ -555,7 +567,7 @@ impl OrchestratorView {
                             .child(link(
                                 "orchestrator.worker-settings",
                                 "Change",
-                                cx.listener(|this, _, _, cx| this.navigate(Route::Settings, cx)),
+                                cx.listener(|this, _, _, cx| this.open_settings(cx)),
                                 cx,
                             ))
                             .test_support(),
@@ -810,7 +822,7 @@ impl OrchestratorView {
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.menu_open = false;
-                    this.navigate(Route::Settings, cx);
+                    this.open_settings(cx);
                 }))
                 .test_support(),
             )
@@ -834,7 +846,7 @@ impl OrchestratorView {
         Card::new("orchestrator.remove-card")
             .title("Remove the orchestrator?")
             .description(
-                "Its conversation stays as an ordinary thread in Scratch. You can create a new \
+                "Its conversation stays as an ordinary thread under No project. You can create a new \
                  orchestrator at any time.",
             )
             .child(
@@ -915,6 +927,8 @@ fn link(
         .child(label)
         .test_support()
 }
+
+impl EventEmitter<OrchestratorEvent> for OrchestratorView {}
 
 impl Render for OrchestratorView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
