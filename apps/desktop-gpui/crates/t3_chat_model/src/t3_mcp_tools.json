@@ -1,0 +1,482 @@
+{
+  "ci_logs": {
+    "summaryAction": "ci-logs",
+    "icon": "pull-request"
+  },
+  "ci_rerun": {
+    "summaryAction": "ci-rerun",
+    "icon": "pull-request"
+  },
+  "comment_on_issue": {
+    "summaryAction": "comment-issue",
+    "icon": "t3-code"
+  },
+  "create_issue": {
+    "summaryAction": "create-issue",
+    "icon": "t3-code"
+  },
+  "create_threads": {
+    "summaryAction": "thread-create",
+    "icon": "t3-code"
+  },
+  "delegate_task": {
+    "summaryAction": "delegate",
+    "icon": "t3-code"
+  },
+  "delete_scheduled_task": {
+    "summaryAction": "schedule-delete",
+    "icon": "t3-code"
+  },
+  "device_close": {
+    "summaryAction": "device",
+    "icon": "device"
+  },
+  "device_list": {
+    "summaryAction": "device",
+    "icon": "device"
+  },
+  "device_open": {
+    "summaryAction": "device",
+    "icon": "device"
+  },
+  "device_screenshot": {
+    "summaryAction": "device",
+    "icon": "device"
+  },
+  "html_preview": {
+    "summaryAction": "html-preview",
+    "icon": "t3-code"
+  },
+  "html_render": {
+    "summaryAction": "html-render",
+    "icon": "t3-code"
+  },
+  "link_issue": {
+    "summaryAction": "link-issue",
+    "icon": "t3-code"
+  },
+  "link_pull_request": {
+    "summaryAction": "link-pr",
+    "icon": "pull-request"
+  },
+  "link_pull_requests": {
+    "summaryAction": "link-pr",
+    "icon": "pull-request"
+  },
+  "list_issues": {
+    "summaryAction": "list-issues",
+    "icon": "t3-code"
+  },
+  "list_scheduled_tasks": {
+    "summaryAction": "schedule-list",
+    "icon": "t3-code"
+  },
+  "list_thread_issues": {
+    "summaryAction": "list-thread-issues",
+    "icon": "t3-code"
+  },
+  "list_thread_pull_requests": {
+    "summaryAction": "list-prs",
+    "icon": "pull-request"
+  },
+  "orchestrator_capabilities": {
+    "summaryAction": "capabilities",
+    "icon": "t3-code"
+  },
+  "preview_act": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_click": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_dialog": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_drag": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_evaluate": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_hover": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_navigate": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_open": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_press": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_recording_start": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_recording_stop": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_resize": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_scroll": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_select": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_set_appearance": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_snapshot": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_status": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_type": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_upload": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "preview_wait_for": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "pull_request_create": {
+    "summaryAction": "create-pr",
+    "icon": "pull-request"
+  },
+  "pull_request_list": {
+    "summaryAction": "list-repo-prs",
+    "icon": "pull-request"
+  },
+  "pull_request_merge": {
+    "summaryAction": "merge-pr",
+    "icon": "pull-request"
+  },
+  "pull_request_read": {
+    "summaryAction": "read-pr",
+    "icon": "pull-request"
+  },
+  "pull_request_respond": {
+    "summaryAction": "respond-pr",
+    "icon": "pull-request"
+  },
+  "pull_request_review": {
+    "summaryAction": "review-pr",
+    "icon": "pull-request"
+  },
+  "pull_request_update": {
+    "summaryAction": "update-pr",
+    "icon": "pull-request"
+  },
+  "read_issue": {
+    "summaryAction": "read-issue",
+    "icon": "t3-code"
+  },
+  "read_pull_request_guide": {
+    "summaryAction": "read-pr-guide",
+    "icon": "pull-request"
+  },
+  "request_secret": {
+    "summaryAction": "secret-request",
+    "icon": "t3-code"
+  },
+  "run_scheduled_task_now": {
+    "summaryAction": "schedule-run",
+    "icon": "t3-code"
+  },
+  "schedule_task": {
+    "summaryAction": "schedule-create",
+    "icon": "t3-code"
+  },
+  "send_to_user": {
+    "summaryAction": "send-to-user",
+    "icon": "t3-code"
+  },
+  "set_issue_state": {
+    "summaryAction": "set-issue-state",
+    "icon": "t3-code"
+  },
+  "t3_attachment_discard": {
+    "summaryAction": "attachment-discard",
+    "icon": "t3-code"
+  },
+  "t3_attachment_prepare_upload": {
+    "summaryAction": "attachment-prepare",
+    "icon": "t3-code"
+  },
+  "t3_background_wait": {
+    "summaryAction": "background-wait",
+    "icon": "t3-code"
+  },
+  "t3_environment_link": {
+    "summaryAction": "environment-link",
+    "icon": "t3-code"
+  },
+  "t3_environment_links": {
+    "summaryAction": "environment-links",
+    "icon": "t3-code"
+  },
+  "t3_environment_preferences_update": {
+    "summaryAction": "environment-update",
+    "icon": "t3-code"
+  },
+  "t3_environment_read": {
+    "summaryAction": "environment-read",
+    "icon": "t3-code"
+  },
+  "t3_environment_unlink": {
+    "summaryAction": "environment-unlink",
+    "icon": "t3-code"
+  },
+  "t3_mcp_server_update": {
+    "summaryAction": "mcp-server-update",
+    "icon": "t3-code"
+  },
+  "t3_mcp_servers_read": {
+    "summaryAction": "mcp-server-list",
+    "icon": "t3-code"
+  },
+  "t3_pending_request": {
+    "summaryAction": "question-respond",
+    "icon": "t3-code"
+  },
+  "t3_pending_request_list": {
+    "summaryAction": "question-list",
+    "icon": "t3-code"
+  },
+  "t3_pending_request_read": {
+    "summaryAction": "question-read",
+    "icon": "t3-code"
+  },
+  "t3_pending_request_respond": {
+    "summaryAction": "question-respond",
+    "icon": "t3-code"
+  },
+  "t3_preview_close": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "t3_preview_list": {
+    "summaryAction": "browser",
+    "icon": "browser"
+  },
+  "t3_project_clone": {
+    "summaryAction": "project-clone",
+    "icon": "t3-code"
+  },
+  "t3_project_create": {
+    "summaryAction": "project-create",
+    "icon": "t3-code"
+  },
+  "t3_project_delete": {
+    "summaryAction": "project-delete",
+    "icon": "t3-code"
+  },
+  "t3_project_list": {
+    "summaryAction": "project-list",
+    "icon": "t3-code"
+  },
+  "t3_project_read": {
+    "summaryAction": "project-read",
+    "icon": "t3-code"
+  },
+  "t3_project_update": {
+    "summaryAction": "project-update",
+    "icon": "t3-code"
+  },
+  "t3_queue": {
+    "summaryAction": "queue-edit",
+    "icon": "t3-code"
+  },
+  "t3_queue_cancel": {
+    "summaryAction": "queue-cancel",
+    "icon": "t3-code"
+  },
+  "t3_queue_edit": {
+    "summaryAction": "queue-edit",
+    "icon": "t3-code"
+  },
+  "t3_queue_list": {
+    "summaryAction": "queue-list",
+    "icon": "t3-code"
+  },
+  "t3_queue_promote_to_steer": {
+    "summaryAction": "queue-steer",
+    "icon": "t3-code"
+  },
+  "t3_queue_read": {
+    "summaryAction": "queue-read",
+    "icon": "t3-code"
+  },
+  "t3_queue_reorder": {
+    "summaryAction": "queue-reorder",
+    "icon": "t3-code"
+  },
+  "t3_submit_output": {
+    "summaryAction": "thread-send",
+    "icon": "t3-code"
+  },
+  "t3_theme_read": {
+    "summaryAction": "theme-read",
+    "icon": "t3-code"
+  },
+  "t3_theme_set": {
+    "summaryAction": "theme-set",
+    "icon": "t3-code"
+  },
+  "t3_thread_configuration": {
+    "summaryAction": "thread-configuration",
+    "icon": "t3-code"
+  },
+  "t3_thread_configure": {
+    "summaryAction": "thread-configure",
+    "icon": "t3-code"
+  },
+  "t3_thread_fork": {
+    "summaryAction": "thread-fork",
+    "icon": "t3-code"
+  },
+  "t3_thread_handoff": {
+    "summaryAction": "thread-update",
+    "icon": "t3-code"
+  },
+  "t3_thread_import": {
+    "summaryAction": "thread-create",
+    "icon": "t3-code"
+  },
+  "t3_thread_interrupt": {
+    "summaryAction": "thread-interrupt",
+    "icon": "t3-code"
+  },
+  "t3_thread_launch": {
+    "summaryAction": "thread-create",
+    "icon": "t3-code"
+  },
+  "t3_thread_list": {
+    "summaryAction": "thread-list",
+    "icon": "t3-code"
+  },
+  "t3_thread_merge_back": {
+    "summaryAction": "thread-merge",
+    "icon": "t3-code"
+  },
+  "t3_thread_organize": {
+    "summaryAction": "thread-organize",
+    "icon": "t3-code"
+  },
+  "t3_thread_read": {
+    "summaryAction": "thread-read",
+    "icon": "t3-code"
+  },
+  "t3_thread_search": {
+    "summaryAction": "thread-search",
+    "icon": "t3-code"
+  },
+  "t3_thread_send": {
+    "summaryAction": "thread-send",
+    "icon": "t3-code"
+  },
+  "t3_thread_send_attachments": {
+    "summaryAction": "attachment-send",
+    "icon": "t3-code"
+  },
+  "t3_thread_start": {
+    "summaryAction": "thread-create",
+    "icon": "t3-code"
+  },
+  "t3_thread_transfer": {
+    "summaryAction": "thread-fork",
+    "icon": "t3-code"
+  },
+  "t3_thread_transfers": {
+    "summaryAction": "thread-transfers",
+    "icon": "t3-code"
+  },
+  "t3_thread_update": {
+    "summaryAction": "thread-update",
+    "icon": "t3-code"
+  },
+  "t3_thread_wait": {
+    "summaryAction": "thread-wait",
+    "icon": "t3-code"
+  },
+  "t3_workflow": {
+    "summaryAction": "thread-send",
+    "icon": "t3-code"
+  },
+  "t3_workflow_stop": {
+    "summaryAction": "workflow-stop",
+    "icon": "t3-code"
+  },
+  "t3_worktree_handoff": {
+    "summaryAction": "worktree-handoff",
+    "icon": "t3-code"
+  },
+  "t3_worktree_list": {
+    "summaryAction": "worktree-list",
+    "icon": "t3-code"
+  },
+  "t3_worktree_status": {
+    "summaryAction": "worktree-status",
+    "icon": "t3-code"
+  },
+  "task_cancel": {
+    "summaryAction": "task-cancel",
+    "icon": "t3-code"
+  },
+  "task_status": {
+    "summaryAction": "task-status",
+    "icon": "t3-code"
+  },
+  "unlink_issue": {
+    "summaryAction": "unlink-issue",
+    "icon": "t3-code"
+  },
+  "unlink_pull_request": {
+    "summaryAction": "unlink-pr",
+    "icon": "pull-request"
+  },
+  "unlink_pull_requests": {
+    "summaryAction": "unlink-pr",
+    "icon": "pull-request"
+  },
+  "unwatch_pull_request": {
+    "summaryAction": "unwatch-pr",
+    "icon": "pull-request"
+  },
+  "update_scheduled_task": {
+    "summaryAction": "schedule-update",
+    "icon": "t3-code"
+  },
+  "watch_pull_request": {
+    "summaryAction": "watch-pr",
+    "icon": "pull-request"
+  },
+  "write_pull_request_guides": {
+    "summaryAction": "write-pr-guides",
+    "icon": "pull-request"
+  }
+}
