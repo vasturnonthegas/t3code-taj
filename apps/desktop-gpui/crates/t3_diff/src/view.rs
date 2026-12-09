@@ -5,6 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Context, EventEmitter, FontWeight, Hsla, IntoElement, ListOffset, ListState,
@@ -841,6 +842,7 @@ impl DiffPanel {
                     ),
             )
             .child(counts(file.additions, file.deletions, &p))
+            .test_support()
             .into_any_element()
     }
 
@@ -1205,6 +1207,7 @@ impl DiffPanel {
                     .track_scroll(&self.file_scroll)
                     .size_full(),
                 )
+                .test_support()
                 .into_any_element(),
         )
     }
@@ -1259,6 +1262,7 @@ impl DiffPanel {
                     .child(dir.trim_end_matches('/').to_owned()),
             )
             .child(counts(file.additions, file.deletions, &p))
+            .test_support()
             .into_any_element()
     }
 
@@ -1420,6 +1424,7 @@ impl DiffPanel {
                     })
                     .child(scroller)
                     .children(sticky)
+                    .test_support()
                     .into_any_element()
             }
         }
@@ -1524,6 +1529,7 @@ impl Render for DiffPanel {
             .when(has_files, |this| this.child(self.render_toolbar(cx)))
             .children(self.render_file_list(cx))
             .child(div().flex_1().min_h_0().child(self.render_body(window, cx)))
+            .test_support()
     }
 }
 
