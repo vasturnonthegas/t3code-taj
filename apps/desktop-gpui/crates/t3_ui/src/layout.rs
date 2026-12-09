@@ -167,6 +167,33 @@ impl AppLayout {
         self.set_right_panel_open(!self.right_panel_open, cx);
     }
 
+    /// Widths the open side columns get in a window `total` wide: the stored widths, shrunk
+    /// (right panel first, never below their minimums) so the main column keeps its minimum.
+    /// Stored widths stay, so growing the window back restores them.
+    pub fn fitted_widths(&self, total: Pixels) -> (Pixels, Pixels) {
+        let zero = px(0.);
+        let mut sidebar = if self.sidebar_open {
+            self.sidebar_width
+        } else {
+            zero
+        };
+        let mut right = if self.right_panel_open() {
+            self.right_panel_width
+        } else {
+            zero
+        };
+        let mut excess = sidebar + right + MAIN_MIN_WIDTH - total;
+        if excess > zero && right > zero {
+            let cut = excess.min(right - RIGHT_PANEL_MIN_WIDTH).max(zero);
+            right -= cut;
+            excess -= cut;
+        }
+        if excess > zero && sidebar > zero {
+            sidebar -= excess.min(sidebar - SIDEBAR_MIN_WIDTH).max(zero);
+        }
+        (sidebar, right)
+    }
+
     /// Widest the sidebar (or right panel) may grow while the main column keeps its minimum.
     fn room_for(&self, total: Pixels, sidebar: bool) -> Pixels {
         let other = match sidebar {
@@ -199,7 +226,7 @@ impl AppLayout {
         }
     }
 
-    fn render_title_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_title_bar(&self, sidebar_width: Pixels, cx: &mut Context<Self>) -> impl IntoElement {
         let p = *cx.palette();
         let toggle_sidebar = IconButton::new(
             ids::TOGGLE_SIDEBAR,
@@ -226,7 +253,7 @@ impl AppLayout {
             .pr_2()
             .map(|this| {
                 if self.sidebar_open {
-                    this.w(self.sidebar_width)
+                    this.w(sidebar_width)
                         .justify_end()
                         .bg(p.sidebar)
                         .border_r_1()
@@ -338,9 +365,10 @@ impl AppLayout {
 }
 
 impl Render for AppLayout {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = *cx.palette();
         let right_open = self.right_panel_open();
+        let (sidebar_width, right_panel_width) = self.fitted_widths(window.viewport_size().width);
         let half = HANDLE_WIDTH / 2.;
 
         let mut body = div()
@@ -369,7 +397,7 @@ impl Render for AppLayout {
                     .accessibility_id(ids::SIDEBAR)
                     .role(Role::Navigation)
                     .aria_label("Sidebar")
-                    .w(self.sidebar_width)
+                    .w(sidebar_width)
                     .h_full()
                     .flex_shrink_0()
                     .overflow_hidden()
@@ -404,7 +432,7 @@ impl Render for AppLayout {
                     .accessibility_id(ids::RIGHT_PANEL)
                     .role(Role::Complementary)
                     .aria_label("Side panel")
-                    .w(self.right_panel_width)
+                    .w(right_panel_width)
                     .h_full()
                     .flex_shrink_0()
                     .overflow_hidden()
@@ -419,15 +447,10 @@ impl Render for AppLayout {
         // Handles go last so they paint, and hit-test, above the columns they straddle.
         if self.sidebar_open {
             body = body.child(
-                self.render_handle(
-                    ids::SIDEBAR_RESIZE,
-                    "Resize sidebar",
-                    self.sidebar_width,
-                    cx,
-                )
-                .left(self.sidebar_width - half)
-                .on_drag(SidebarResize, |_, _, _, cx| cx.new(|_| ResizeGhost))
-                .test_support(),
+                self.render_handle(ids::SIDEBAR_RESIZE, "Resize sidebar", sidebar_width, cx)
+                    .left(sidebar_width - half)
+                    .on_drag(SidebarResize, |_, _, _, cx| cx.new(|_| ResizeGhost))
+                    .test_support(),
             );
         }
         if right_open {
@@ -435,10 +458,10 @@ impl Render for AppLayout {
                 self.render_handle(
                     ids::RIGHT_PANEL_RESIZE,
                     "Resize side panel",
-                    self.right_panel_width,
+                    right_panel_width,
                     cx,
                 )
-                .right(self.right_panel_width - half)
+                .right(right_panel_width - half)
                 .on_drag(RightPanelResize, |_, _, _, cx| cx.new(|_| ResizeGhost))
                 .test_support(),
             );
@@ -458,7 +481,7 @@ impl Render for AppLayout {
             .flex_col()
             .bg(p.canvas)
             .text_color(p.text)
-            .child(self.render_title_bar(cx))
+            .child(self.render_title_bar(sidebar_width, cx))
             .child(body)
             .when_some(self.status.clone(), |this, status| {
                 this.child(
