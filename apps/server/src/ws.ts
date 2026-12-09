@@ -23,6 +23,7 @@ import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
+import * as GlobalOrchestrator from "./orchestrator/GlobalOrchestratorService.ts";
 
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -2150,6 +2151,7 @@ export const layerWsRpc = (
       const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
       const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;
       const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
+      const globalOrchestrator = yield* GlobalOrchestrator.GlobalOrchestratorService;
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       const workspaceEntries = yield* WorkspaceEntries.WorkspaceEntries;
       const workspaceFolders = yield* WorkspaceFolders.WorkspaceFolders;
@@ -3676,12 +3678,16 @@ export const layerWsRpc = (
             Effect.andThen(threadHandoff.cancel(input)),
             Effect.as({}),
           ),
-        // Placeholder until the global orchestrator service handles this.
-        [WS_METHODS.orchestratorEnsure]: () =>
-          Effect.fail(
-            new OrchestrationDispatchCommandError({
-              message: "This server cannot create an orchestrator yet.",
-            }),
+        [WS_METHODS.orchestratorEnsure]: (input) =>
+          globalOrchestrator.ensure(input).pipe(
+            Effect.tap(({ threadId }) =>
+              Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": threadId }),
+            ),
+            Effect.mapError((error) =>
+              error._tag === "ServerSettingsError"
+                ? error
+                : new OrchestrationDispatchCommandError({ message: error.message }),
+            ),
           ),
         [WS_METHODS.serverGetSettings]: (_input) =>
           Effect.map(serverSettings.getSettings, (settings) =>
@@ -4742,6 +4748,7 @@ export const layer = Layer.unwrap(
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
     const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;
     const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
+    const globalOrchestrator = yield* GlobalOrchestrator.GlobalOrchestratorService;
     const sql = yield* SqlClient.SqlClient;
     return HttpRouter.add(
       "GET",
@@ -4854,6 +4861,10 @@ export const layer = Layer.unwrap(
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
               Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
               Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),
+              // One instance per server, so every connection shares its ensure lock.
+              Layer.provide(
+                Layer.succeed(GlobalOrchestrator.GlobalOrchestratorService, globalOrchestrator),
+              ),
               Layer.provide(
                 SourceControlDiscovery.layer.pipe(
                   Layer.provide(
@@ -4908,4 +4919,4 @@ export const layer = Layer.unwrap(
       ),
     );
   }),
-).pipe(Layer.provide(NpmRelease.layer));
+).pipe(Layer.provide(Layer.merge(NpmRelease.layer, GlobalOrchestrator.layer)));

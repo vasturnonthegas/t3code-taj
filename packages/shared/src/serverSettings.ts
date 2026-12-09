@@ -608,6 +608,10 @@ export function applyServerSettingsPatch(
     ...(patch.fallbackModelSelection !== undefined
       ? { fallbackModelSelection: patch.fallbackModelSelection }
       : {}),
+    // Per field, a patched value replaces the saved one: deepMerge would keep a worker model's stale options.
+    ...(patch.orchestrator !== undefined
+      ? { orchestrator: { ...current.orchestrator, ...patch.orchestrator } }
+      : {}),
     ...(patch.speechPostProcessingModelSelection !== undefined
       ? { speechPostProcessingModelSelection: patch.speechPostProcessingModelSelection }
       : {}),
