@@ -41,8 +41,9 @@ pub const NEXT_KEYS: &str = "cmd-shift-]";
 
 const DEFAULT_HEIGHT: Pixels = px(280.);
 const MIN_HEIGHT: Pixels = px(120.);
-/// The chat above the drawer keeps at least this much room.
-const MAIN_MIN_HEIGHT: Pixels = px(160.);
+/// The chat above the drawer keeps room for its header and composer; a shorter window shrinks
+/// the drawer first.
+const MAIN_MIN_HEIGHT: Pixels = px(220.);
 const HEADER_HEIGHT: Pixels = px(32.);
 const INITIAL_GRID: (u16, u16) = (80, 24);
 
@@ -613,7 +614,8 @@ impl TerminalDrawer {
             .on_action(cx.listener(|this, _: &PreviousTerminal, _, cx| this.step(-1, cx)))
             .on_action(cx.listener(|this, _: &NextTerminal, _, cx| this.step(1, cx)))
             .relative()
-            .flex_none()
+            .flex_shrink(1.)
+            .min_h(MIN_HEIGHT)
             .h(height)
             .w_full()
             .flex()
@@ -720,7 +722,12 @@ impl Render for TerminalDrawer {
                     cx.notify();
                 }),
             )
-            .child(div().flex_1().min_h_0().child(self.main.clone()))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h(MAIN_MIN_HEIGHT)
+                    .child(self.main.clone()),
+            )
             .children(drawer)
     }
 }
