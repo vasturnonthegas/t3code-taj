@@ -65,6 +65,7 @@ pub fn assistant_message(row: &Row, _window: &mut Window, cx: &mut App) -> AnyEl
         "Assistant message"
     };
     frame(row, label.into())
+        .py_2()
         .text_size(MESSAGE_TEXT)
         .line_height(px(22.))
         .text_color(p.text)
@@ -103,22 +104,23 @@ pub fn work(row: &Row, _window: &mut Window, cx: &mut App) -> AnyElement {
         .child(Icon::new(icon).size(px(14.)).text_color(color))
         .child(
             div()
-                .flex_shrink_0()
+                .flex_shrink_1()
+                .min_w_0()
+                .max_w(gpui_kit::relative(0.6))
+                .truncate()
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(p.text)
                 .child(title.clone()),
         )
-        .when_some(detail.clone(), |this, detail| {
-            this.child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .text_size(TEXT_SM)
-                    .text_color(p.text_muted)
-                    .child(detail),
-            )
-        })
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_size(TEXT_SM)
+                .text_color(p.text_muted)
+                .children(detail.clone()),
+        )
         .when(
             matches!(
                 status,

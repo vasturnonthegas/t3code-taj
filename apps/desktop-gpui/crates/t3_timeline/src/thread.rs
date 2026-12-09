@@ -183,23 +183,43 @@ pub fn row_for_item(item: &Value, revision: u64) -> Option<Row> {
         "user_message" => RowBody::UserMessage {
             text: text(item, "text").unwrap_or_default(),
         },
-        "assistant_message" => RowBody::AssistantMessage {
-            text: item
-                .get("text")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned()
-                .into(),
-            streaming: item.get("streaming").and_then(Value::as_bool) == Some(true)
-                || status == "running",
-        },
+        "assistant_message" => {
+            let text = item.get("text").and_then(Value::as_str).unwrap_or_default();
+            let streaming =
+                item.get("streaming").and_then(Value::as_bool) == Some(true) || status == "running";
+            if text.trim().is_empty() && !streaming {
+                return None;
+            }
+            RowBody::AssistantMessage {
+                text: text.trim_end().to_owned().into(),
+                streaming,
+            }
+        }
         _ => RowBody::Work {
-            title: text(item, "title").unwrap_or_else(|| work_title(kind).into()),
+            title: text(item, "title")
+                .map(|title| short_paths(&title))
+                .unwrap_or_else(|| work_title(kind).into()),
             status: WorkStatus::from_wire(status),
-            detail: work_detail(kind, item),
+            detail: work_detail(kind, item).map(|detail| short_paths(&detail)),
         },
     };
     Some(Row { id, revision, body })
+}
+
+/// Absolute paths in one-line summaries keep their last three segments.
+fn short_paths(text: &str) -> SharedString {
+    text.split(' ')
+        .map(|word| {
+            let segments: Vec<_> = word.split('/').collect();
+            if word.starts_with('/') && segments.len() > 4 {
+                format!("…/{}", segments[segments.len() - 3..].join("/"))
+            } else {
+                word.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+        .into()
 }
 
 fn work_title(kind: &str) -> &'static str {
@@ -341,6 +361,24 @@ mod tests {
             panic!()
         };
         assert_eq!((text.as_ref(), *streaming), ("yo, more", true));
+
+        doc.apply(&event(item(
+            "e1",
+            7,
+            "assistant_message",
+            json!({"text": " \n"}),
+        )));
+        doc.apply(&event(item(
+            "f1",
+            8,
+            "file_change",
+            json!({"title": "Read /Users/me/code/app/src/main.rs"}),
+        )));
+        assert_eq!(ids(&doc), ["u1", "m1", "w0", "w1", "f1"]);
+        let RowBody::Work { title, .. } = &doc.rows()[4].body else {
+            panic!()
+        };
+        assert_eq!(title.as_ref(), "Read …/app/src/main.rs");
     }
 
     #[test]
