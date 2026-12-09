@@ -8,8 +8,9 @@ use std::collections::HashMap;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyView, App, Context, DragMoveEvent, Entity, Focusable as _, FontWeight, Global, IntoElement,
-    MouseButton, Pixels, Render, Role, SharedString, Task, WeakEntity, Window, actions, div, px,
+    AnyView, App, Context, DragMoveEvent, Entity, FocusHandle, Focusable as _, FontWeight, Global,
+    IntoElement, MouseButton, Pixels, Render, Role, SharedString, Task, WeakEntity, Window,
+    actions, div, px,
 };
 use serde_json::{Value, json};
 use t3_client::Client;
@@ -92,6 +93,11 @@ pub struct TerminalDrawer {
     threads: HashMap<String, ThreadTerminals>,
     height: Pixels,
     focus_pending: bool,
+    /// Focus before the terminal took it, and the terminal that has it: when the drawer closes
+    /// with that terminal focused, focus goes back (else to the host) so app keys keep working.
+    return_focus: Option<FocusHandle>,
+    terminal_focus: Option<FocusHandle>,
+    host_focus: FocusHandle,
     /// Running terminal ids per thread, from `subscribeTerminalMetadata`.
     server_terminals: HashMap<String, Vec<String>>,
     metadata: Option<(Client, Task<()>)>,
@@ -113,6 +119,9 @@ impl TerminalDrawer {
             threads: HashMap::new(),
             height: DEFAULT_HEIGHT,
             focus_pending: false,
+            return_focus: None,
+            terminal_focus: None,
+            host_focus: cx.focus_handle(),
             server_terminals: HashMap::new(),
             metadata: None,
             dark: cx.palette().is_dark,
@@ -538,8 +547,16 @@ impl TerminalDrawer {
         {
             self.focus_pending = false;
             let focus = view.read(cx).focus_handle(cx);
+            let terminal_focused = self
+                .terminal_focus
+                .as_ref()
+                .is_some_and(|handle| handle.is_focused(window));
+            if !terminal_focused {
+                self.return_focus = window.focused(cx);
+            }
             window.focus(&focus, cx);
         }
+        self.terminal_focus = view.as_ref().map(|view| view.read(cx).focus_handle(cx));
         let tabs: Vec<_> = terminals
             .tabs
             .clone()
@@ -662,8 +679,16 @@ impl Render for TerminalDrawer {
                 .is_some_and(|t| t.open && !t.tabs.is_empty())
         });
         let drawer = thread.map(|thread| self.render_drawer(&thread, window, cx));
+        if drawer.is_none()
+            && let Some(terminal) = self.terminal_focus.take()
+            && terminal.is_focused(window)
+        {
+            let target = self.return_focus.take().unwrap_or(self.host_focus.clone());
+            window.focus(&target, cx);
+        }
         div()
             .id("terminal.host")
+            .track_focus(&self.host_focus)
             .size_full()
             .flex()
             .flex_col()
