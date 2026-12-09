@@ -3,7 +3,8 @@
 //! ```text
 //! t3-drive [--dir DIR] [--via auto|tcp|spool] [--timeout SECS] <command> [options]
 //!
-//!   ping | state | tree [--text] | tree-debug | quit
+//!   ping | windows | state | tree [--text] | tree-debug | quit
+//!   menu [PATH]                         list the menu bar, or click "File/New Thread"
 //!   screenshot [--out PATH] [--no-settle]
 //!   click  (--id ID | --label TEXT | --ref REF | --x X --y Y) [--button left|right|middle]
 //!          [--count N] [--modifiers cmd-shift]
@@ -16,6 +17,7 @@
 //!   raw '{"cmd": ...}'                  e.g. '{"cmd":"resize","width":900,"height":600}'
 //! ```
 //!
+//! `--window ID` (from `windows`) targets another window, e.g. a pop-out.
 //! DIR defaults to `$T3_DRIVE_DIR`. Prints the driver's JSON reply. Exit 0 ok, 1 driver error,
 //! 2 unreachable. Unix sockets are not offered: the agent sandbox cannot connect to them.
 
@@ -27,7 +29,7 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str = "usage: t3-drive [--dir DIR] [--via auto|tcp|spool] [--timeout SECS] <command> [options]\n\
-commands: ping state tree tree-debug quit screenshot click hover scroll press drag key type wait-for raw";
+commands: ping windows menu state tree tree-debug quit screenshot click hover scroll press drag key type wait-for raw";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -122,6 +124,7 @@ fn run(raw: Vec<String>) -> Result<ExitCode, String> {
         .or_else(|| std::env::var("T3_DRIVE_VIA").ok())
         .unwrap_or_else(|| "auto".into());
     let timeout = Duration::from_secs_f64(args.number("--timeout")?.unwrap_or(30.0));
+    let window = args.number("--window")?;
     let command = args.positional("command")?;
     let mut text_tree = false;
 
@@ -194,10 +197,25 @@ fn run(raw: Vec<String>) -> Result<ExitCode, String> {
             text_tree = args.flag("--text");
             request.insert("cmd".into(), json!("tree"));
         }
-        "ping" | "state" | "tree-debug" | "quit" => {
+        "menu" => {
+            request.insert("cmd".into(), json!("menu"));
+            if let Some(path) = args
+                .rest
+                .first()
+                .filter(|arg| !arg.starts_with("--"))
+                .cloned()
+            {
+                args.rest.remove(0);
+                request.insert("path".into(), json!(path));
+            }
+        }
+        "ping" | "windows" | "state" | "tree-debug" | "quit" => {
             request.insert("cmd".into(), json!(command.replace('-', "_")));
         }
         other => return Err(format!("unknown command {other}")),
+    }
+    if let Some(window) = window.or(args.number("--window")?) {
+        request.insert("window".into(), json!(window as u64));
     }
     if !args.rest.is_empty() {
         return Err(format!("unexpected arguments: {}", args.rest.join(" ")));

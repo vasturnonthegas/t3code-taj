@@ -9,9 +9,9 @@
 
 use anyhow::{Context as _, Result, anyhow, bail};
 use gpui_kit::{
-    AnyWindowHandle, App, AsyncApp, Keystroke, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point, ScrollDelta, ScrollEvent,
-    ScrollSource, TouchPhase, Window, point, px,
+    Action, AnyWindowHandle, App, AsyncApp, Keystroke, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, OwnedMenuItem, Pixels, PlatformInput, Point, ScrollDelta,
+    ScrollEvent, ScrollSource, TouchPhase, Window, point, px,
 };
 use serde_json::{Value, json};
 use std::{
@@ -127,10 +127,21 @@ pub fn start(window: AnyWindowHandle, config: Config, state: StateFn, cx: &mut A
         while let Ok((request, reply)) = receiver.recv().await {
             let started = Instant::now();
             let cmd = request["cmd"].as_str().unwrap_or("").to_string();
-            let result = if cmd == "wait_for" {
-                wait_for(window, &request, &state, cx).await
-            } else {
-                cx.update(|cx| handle(window, &request, &state, &shots, &mut shot_counter, cx))
+            let target = cx.update(|cx| target_window(window, &request, cx));
+            let result = match target {
+                Err(error) => Err(error),
+                Ok(target) if cmd == "wait_for" => wait_for(target, &request, &state, cx).await,
+                Ok(target) => cx.update(|cx| {
+                    handle(
+                        target,
+                        window,
+                        &request,
+                        &state,
+                        &shots,
+                        &mut shot_counter,
+                        cx,
+                    )
+                }),
             };
             let mut response = match result {
                 Ok(value) => json!({"ok": true, "result": value}),
@@ -190,8 +201,64 @@ fn settle(window: &mut Window, cx: &mut App) {
     arena.clear(cx);
 }
 
+/// The window a request acts on: `"window": <id>` from `windows`, else the window the driver
+/// started with, else (once that one closed) the first open window.
+fn target_window(start: AnyWindowHandle, request: &Value, cx: &App) -> Result<AnyWindowHandle> {
+    let open = cx.windows();
+    if let Some(id) = request.get("window").and_then(Value::as_u64) {
+        return open
+            .into_iter()
+            .find(|window| window.window_id().as_u64() == id)
+            .ok_or_else(|| anyhow!("no open window {id}; see `windows`"));
+    }
+    if open.contains(&start) {
+        return Ok(start);
+    }
+    open.into_iter()
+        .next()
+        .ok_or_else(|| anyhow!("no open windows"))
+}
+
+/// Menu bar items as `{path, enabled, checked}`; `enabled` is what macOS would show (an item
+/// greys out when no handler is on the target window's focus path).
+fn menu_items(
+    window_handle: AnyWindowHandle,
+    cx: &mut App,
+) -> Result<Vec<(Value, Box<dyn Action>)>> {
+    fn walk(prefix: &str, items: &[OwnedMenuItem], out: &mut Vec<(String, bool, Box<dyn Action>)>) {
+        for item in items {
+            match item {
+                OwnedMenuItem::Submenu(menu) => {
+                    walk(&format!("{prefix}{}/", menu.name), &menu.items, out)
+                }
+                OwnedMenuItem::Action {
+                    name,
+                    action,
+                    checked,
+                    ..
+                } => out.push((format!("{prefix}{name}"), *checked, action.boxed_clone())),
+                OwnedMenuItem::Separator | OwnedMenuItem::SystemMenu(_) => {}
+            }
+        }
+    }
+    let mut flat = Vec::new();
+    for menu in cx.get_menus().unwrap_or_default() {
+        walk(&format!("{}/", menu.name), &menu.items, &mut flat);
+    }
+    window_handle.update(cx, |_, window, cx| {
+        settle(window, cx);
+        flat.into_iter()
+            .map(|(path, checked, action)| {
+                let enabled = window.is_action_available(action.as_ref(), cx);
+                (json!({"path": path, "enabled": enabled, "checked": checked, "action": action.name()}), action)
+            })
+            .collect()
+    })
+}
+
 fn handle(
     window_handle: AnyWindowHandle,
+    start: AnyWindowHandle,
     request: &Value,
     state: &StateFn,
     shots: &Path,
@@ -202,6 +269,46 @@ fn handle(
     let do_settle = request["settle"].as_bool().unwrap_or(true);
     match cmd {
         "ping" => Ok(json!({"pid": std::process::id()})),
+        "windows" => {
+            let active = cx.active_window();
+            let windows = cx
+                .windows()
+                .into_iter()
+                .filter_map(|handle| {
+                    handle
+                        .update(cx, |_, window, _| {
+                            json!({
+                                "id": handle.window_id().as_u64(),
+                                "title": window.window_title(),
+                                "start": handle == start,
+                                "active": Some(handle) == active,
+                                "bounds": format!("{:?}", window.bounds()),
+                            })
+                        })
+                        .ok()
+                })
+                .collect::<Vec<_>>();
+            Ok(json!({"windows": windows}))
+        }
+        // Lists the menu bar, or with `"path": "File/New Thread"` performs that item on the
+        // target window as a menu click would.
+        "menu" => {
+            let items = menu_items(window_handle, cx)?;
+            let Some(path) = request["path"].as_str() else {
+                return Ok(
+                    json!({"items": items.into_iter().map(|(item, _)| item).collect::<Vec<_>>()}),
+                );
+            };
+            let (item, action) = items
+                .into_iter()
+                .find(|(item, _)| item["path"] == path)
+                .ok_or_else(|| anyhow!("no menu item {path:?}"))?;
+            if item["enabled"] != json!(true) {
+                bail!("menu item {path:?} is greyed out");
+            }
+            window_handle.update(cx, |_, window, cx| window.dispatch_action(action, cx))?;
+            Ok(item)
+        }
         "quit" => Ok(json!({"quitting": true})),
         "state" => {
             let app_state = state(cx);
@@ -491,8 +598,8 @@ fn handle(
             ax::os_window(window)
         })?,
         other => bail!(
-            "unknown cmd {other:?}; known: ping state screenshot tree tree_debug click hover \
-             scroll press drag key type wait_for os_window quit"
+            "unknown cmd {other:?}; known: ping windows menu state screenshot tree tree_debug \
+             click hover scroll press drag key type wait_for os_window quit"
         ),
     }
 }
