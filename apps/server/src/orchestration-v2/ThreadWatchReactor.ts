@@ -80,6 +80,12 @@ const requestStatus = (kind: string): OrchestrationV2ThreadWatchStatus | null =>
       ? null
       : "approval";
 
+const isTrigger = (event: OrchestrationV2DomainEvent) =>
+  (event.type === "run.updated" && endedStatus(event.payload.status) !== null) ||
+  (event.type === "runtime-request.updated" &&
+    event.payload.status === "pending" &&
+    requestStatus(event.payload.kind) !== null);
+
 const latestRun = (runs: ReadonlyArray<OrchestrationV2Run>) =>
   runs.reduce<OrchestrationV2Run | undefined>(
     (latest, run) => (latest === undefined || run.ordinal > latest.ordinal ? run : latest),
@@ -247,13 +253,10 @@ const make = Effect.gen(function* () {
 
   const handle: ThreadWatchReactor["Service"]["handle"] = Effect.fnUntraced(
     function* (event) {
-      if (event.type === "run.updated" && endedStatus(event.payload.status) !== null) {
+      if (!isTrigger(event)) return;
+      if (event.type === "run.updated") {
         yield* runEnded(event.threadId, event.payload.id);
-      } else if (
-        event.type === "runtime-request.updated" &&
-        event.payload.status === "pending" &&
-        requestStatus(event.payload.kind) !== null
-      ) {
+      } else if (event.type === "runtime-request.updated") {
         yield* requestPending(event.threadId, event.payload.id, event.runId);
       }
     },
@@ -311,9 +314,7 @@ const make = Effect.gen(function* () {
     function* () {
       yield* forkParked(
         Stream.runForEach(engine.streamDomainEvents, (event) =>
-          event.type === "run.updated" || event.type === "runtime-request.updated"
-            ? reactions.run(event.threadId, handle(event))
-            : Effect.void,
+          isTrigger(event) ? reactions.run(event.threadId, handle(event)) : Effect.void,
         ).pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning("thread watch event stream failed", { cause }),
