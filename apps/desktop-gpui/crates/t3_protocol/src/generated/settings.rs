@@ -291,9 +291,7 @@ pub struct ClientServerSettingsPatch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_generators: Option<std::collections::BTreeMap<String, Option<TextGeneratorConfig>>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub secret_providers: Option<
-        std::collections::BTreeMap<String, Option<ClientServerSettingsPatchSecretProvidersValue>>,
-    >,
+    pub secret_providers: Option<std::collections::BTreeMap<String, Option<SecretProviderConfig>>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_history_retention_days: Option<ServerSettingsUsageHistoryRetentionDays>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -464,15 +462,6 @@ pub struct ClientServerSettingsPatchProjectSettingsOverridesValue {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ClientServerSettingsPatchSecretProvidersValue {
-    pub kind: SecretProviderKind,
-    pub label: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub config: Option<serde_json::Value>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct ClientServerSettingsPatchSetModelFavoritesItem {
     pub provider: ProviderInstanceId,
     pub model: String,
@@ -555,7 +544,7 @@ pub struct ClientServerSettingsPatchTextGenerationModelSelection {
 
 crate::tagged_union! {
 ClientServerSettingsPatchWorktreeCleanup, "mode" {
-    Off(ClientServerSettingsPatchWorktreeCleanupOff) = "off",
+    Off(ServerProbePayload) = "off",
     Custom(ClientServerSettingsPatchWorktreeCleanupCustom) = "custom",
 } keep {
 }
@@ -564,7 +553,6 @@ ClientServerSettingsPatchWorktreeCleanup, "mode" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClientServerSettingsPatchWorktreeCleanupCustom {
-    pub mode: String,
     pub rules: ClientServerSettingsPatchWorktreeCleanupCustomRules,
 }
 
@@ -591,12 +579,6 @@ pub struct ClientServerSettingsPatchWorktreeCleanupCustomRules {
     pub worktree_on_delete: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worktree_unchanged: Option<bool>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ClientServerSettingsPatchWorktreeCleanupOff {
-    pub mode: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1546,14 +1528,12 @@ SnoozePresetSetting, "kind" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnoozePresetSettingAfter {
-    pub kind: String,
     pub minutes: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnoozePresetSettingAt {
-    pub kind: String,
     pub day: SnoozePresetDay,
     pub time: String,
 }
@@ -1674,7 +1654,7 @@ pub struct UsageModelPriceOverride {
 
 crate::tagged_union! {
 WorktreeCleanup, "mode" {
-    Off(WorktreeCleanupOff) = "off",
+    Off(ServerProbePayload) = "off",
     Custom(WorktreeCleanupCustom) = "custom",
 } keep {
 }
@@ -1683,14 +1663,7 @@ WorktreeCleanup, "mode" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorktreeCleanupCustom {
-    pub mode: String,
     pub rules: WorktreeCleanupRules,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WorktreeCleanupOff {
-    pub mode: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

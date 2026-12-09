@@ -63,7 +63,6 @@ SnapShotAccessibility, "format" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnapShotAccessibilityElementTree {
-    pub format: String,
     pub coordinate_space: String,
     pub image_size: SnapShotAccessibilityElementTreeImageSize,
     pub truncated: bool,
@@ -80,7 +79,6 @@ pub struct SnapShotAccessibilityElementTreeImageSize {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnapShotAccessibilityFlatText {
-    pub format: String,
     pub text: String,
     pub truncated: bool,
 }
@@ -113,21 +111,12 @@ pub struct SnapShotAccessibilityNode2 {
     pub value: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    pub bounds: Option<SnapShotAccessibilityNode2Bounds>,
+    pub bounds: Option<SnapShotAccessibilityNodeBounds>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<SnapShotAccessibilityNode2State>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actions: Option<Vec<String>>,
     pub children: Vec<Box<SnapShotAccessibilityNode2>>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SnapShotAccessibilityNode2Bounds {
-    pub x: i64,
-    pub y: i64,
-    pub width: i64,
-    pub height: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

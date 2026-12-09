@@ -13,7 +13,7 @@ pub struct ServerGetConfig;
 impl crate::Rpc for ServerGetConfig {
     const TAG: &'static str = "server.getConfig";
     const IS_STREAM: bool = false;
-    type Payload = super::ServerGetConfigPayload;
+    type Payload = super::ServerProbePayload;
     type Success = super::ServerConfig;
     type Error = super::SubscribeServerConfigError;
 }
@@ -31,7 +31,7 @@ pub struct ServerGetSettings;
 impl crate::Rpc for ServerGetSettings {
     const TAG: &'static str = "server.getSettings";
     const IS_STREAM: bool = false;
-    type Payload = super::ServerGetSettingsPayload;
+    type Payload = super::ServerProbePayload;
     type Success = super::ServerSettings;
     type Error = super::ServerGetSettingsError;
 }

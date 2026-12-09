@@ -42,7 +42,7 @@ crate::string_id!(ProviderInstanceId);
 crate::tagged_union! {
 ProviderInstanceMutation, "operation" {
     Create(ProviderInstanceMutationCreate) = "create",
-    Upsert(ProviderInstanceMutationUpsert) = "upsert",
+    Upsert(ProviderInstanceMutationCreate) = "upsert",
     Remove(ProviderInstanceMutationRemove) = "remove",
 } keep {
 }
@@ -51,7 +51,6 @@ ProviderInstanceMutation, "operation" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderInstanceMutationCreate {
-    pub operation: String,
     pub instance_id: ProviderInstanceId,
     pub instance: ProviderInstanceConfig,
 }
@@ -59,16 +58,7 @@ pub struct ProviderInstanceMutationCreate {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderInstanceMutationRemove {
-    pub operation: String,
     pub instance_id: ProviderInstanceId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ProviderInstanceMutationUpsert {
-    pub operation: String,
-    pub instance_id: ProviderInstanceId,
-    pub instance: ProviderInstanceConfig,
 }
 
 crate::string_enum! {

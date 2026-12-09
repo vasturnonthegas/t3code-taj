@@ -34,20 +34,6 @@ pub struct ModelSelection2 {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum ModelSelection2Options {
-    VecModelSelection2Options0Item(Vec<ModelSelection2Options0Item>),
+    VecModelSelection2Options0Item(Vec<ProviderOptionSelection>),
     Value(std::collections::BTreeMap<String, serde_json::Value>),
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ModelSelection2Options0Item {
-    pub id: String,
-    pub value: ModelSelection2Options0ItemValue,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-pub enum ModelSelection2Options0ItemValue {
-    String(String),
-    Bool(bool),
 }

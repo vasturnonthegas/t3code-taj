@@ -232,7 +232,6 @@ ServerConfigIssue, "kind" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerConfigIssueKeybindingsInvalidEntry {
-    pub kind: String,
     pub message: String,
     pub index: f64,
 }
@@ -240,7 +239,6 @@ pub struct ServerConfigIssueKeybindingsInvalidEntry {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerConfigIssueKeybindingsMalformedConfig {
-    pub kind: String,
     pub message: String,
 }
 

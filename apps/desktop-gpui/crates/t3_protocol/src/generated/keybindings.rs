@@ -133,76 +133,29 @@ crate::tagged_union! {
 KeybindingWhenNode, "type" {
     Identifier(KeybindingWhenNodeIdentifier) = "identifier",
     Not(KeybindingWhenNodeNot) = "not",
-    And(KeybindingWhenNodeAnd) = "and",
+    And(KeybindingWhenNodeOr) = "and",
     Or(KeybindingWhenNodeOr) = "or",
 } keep {
 }
 }
 
-crate::tagged_union! {
-KeybindingWhenNode2, "type" {
-    Identifier(KeybindingWhenNode2Identifier) = "identifier",
-    Not(KeybindingWhenNode2Not) = "not",
-    And(KeybindingWhenNode2And) = "and",
-    Or(KeybindingWhenNode2Or) = "or",
-} keep {
-}
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct KeybindingWhenNode2And {
-    pub left: Box<KeybindingWhenNode2>,
-    pub right: Box<KeybindingWhenNode2>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct KeybindingWhenNode2Identifier {
-    pub name: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct KeybindingWhenNode2Not {
-    pub node: Box<KeybindingWhenNode2>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct KeybindingWhenNode2Or {
-    pub left: Box<KeybindingWhenNode2>,
-    pub right: Box<KeybindingWhenNode2>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct KeybindingWhenNodeAnd {
-    pub type_: String,
-    pub left: Box<KeybindingWhenNode2>,
-    pub right: Box<KeybindingWhenNode2>,
-}
-
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KeybindingWhenNodeIdentifier {
-    pub type_: String,
     pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KeybindingWhenNodeNot {
-    pub type_: String,
-    pub node: Box<KeybindingWhenNode2>,
+    pub node: Box<KeybindingWhenNode>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KeybindingWhenNodeOr {
-    pub type_: String,
-    pub left: Box<KeybindingWhenNode2>,
-    pub right: Box<KeybindingWhenNode2>,
+    pub left: Box<KeybindingWhenNode>,
+    pub right: Box<KeybindingWhenNode>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

@@ -59,7 +59,7 @@ pub struct OrchestrationV2AppThread {
     #[serde(default)]
     pub moved_subagent_branches: Option<Vec<String>>,
     pub lineage: OrchestrationV2AppThreadLineage,
-    pub forked_from: Option<OrchestrationV2ThreadShellForkedFrom>,
+    pub forked_from: Option<OrchestrationV2TurnItemForkSource>,
     pub created_at: crate::IsoDateTime,
     pub updated_at: crate::IsoDateTime,
     pub archived_at: Option<crate::IsoDateTime>,
@@ -253,10 +253,10 @@ crate::tagged_union! {
 OrchestrationV2Command, "type" {
     ThreadStop(OrchestrationV2CommandThreadStop) = "thread.stop",
     ThreadCreate(OrchestrationV2CommandThreadCreate) = "thread.create",
-    ThreadArchive(OrchestrationV2CommandThreadArchive) = "thread.archive",
-    ThreadGuestShareClose(OrchestrationV2CommandThreadGuestShareClose) = "thread.guest-share.close",
+    ThreadArchive(OrchestrationV2CommandQueueResume) = "thread.archive",
+    ThreadGuestShareClose(OrchestrationV2CommandQueueResume) = "thread.guest-share.close",
     ThreadGuestMessageDismiss(OrchestrationV2CommandThreadGuestMessageDismiss) = "thread.guest-message.dismiss",
-    ThreadUnarchive(OrchestrationV2CommandThreadUnarchive) = "thread.unarchive",
+    ThreadUnarchive(OrchestrationV2CommandQueueResume) = "thread.unarchive",
     ThreadDelete(OrchestrationV2CommandThreadDelete) = "thread.delete",
     ThreadSettle(OrchestrationV2CommandThreadSettle) = "thread.settle",
     ThreadAutoSettle(OrchestrationV2CommandThreadAutoSettle) = "thread.auto-settle",
@@ -265,14 +265,14 @@ OrchestrationV2Command, "type" {
     ThreadUnsnooze(OrchestrationV2CommandThreadUnsnooze) = "thread.unsnooze",
     ThreadAutoSettleSet(OrchestrationV2CommandThreadAutoSettleSet) = "thread.auto-settle.set",
     ThreadPin(OrchestrationV2CommandThreadPin) = "thread.pin",
-    ThreadUnpin(OrchestrationV2CommandThreadUnpin) = "thread.unpin",
+    ThreadUnpin(OrchestrationV2CommandQueueResume) = "thread.unpin",
     ThreadTagSet(OrchestrationV2CommandThreadTagSet) = "thread.tag.set",
     ThreadGroupSet(OrchestrationV2CommandThreadGroupSet) = "thread.group.set",
     ThreadToolOverridesSet(OrchestrationV2CommandThreadToolOverridesSet) = "thread.tool-overrides.set",
     ThreadPinReorder(OrchestrationV2CommandThreadPinReorder) = "thread.pin.reorder",
-    ThreadActiveReorder(OrchestrationV2CommandThreadActiveReorder) = "thread.active.reorder",
+    ThreadActiveReorder(OrchestrationV2CommandThreadPinReorder) = "thread.active.reorder",
     ThreadVisit(OrchestrationV2CommandThreadVisit) = "thread.visit",
-    ThreadMarkUnread(OrchestrationV2CommandThreadMarkUnread) = "thread.mark-unread",
+    ThreadMarkUnread(OrchestrationV2CommandQueueResume) = "thread.mark-unread",
     ThreadMetadataUpdate(OrchestrationV2CommandThreadMetadataUpdate) = "thread.metadata.update",
     ThreadPullRequestLink(OrchestrationV2CommandThreadPullRequestLink) = "thread.pull-request.link",
     ThreadPullRequestUnlink(OrchestrationV2CommandThreadPullRequestUnlink) = "thread.pull-request.unlink",
@@ -284,21 +284,21 @@ OrchestrationV2Command, "type" {
     ThreadTitleRegenerationComplete(OrchestrationV2CommandThreadTitleRegenerationComplete) = "thread.title.regeneration.complete",
     ThreadRuntimeModeSet(OrchestrationV2CommandThreadRuntimeModeSet) = "thread.runtime-mode.set",
     ThreadInteractionModeSet(OrchestrationV2CommandThreadInteractionModeSet) = "thread.interaction-mode.set",
-    ThreadModelSelectionSet(OrchestrationV2CommandThreadModelSelectionSet) = "thread.model-selection.set",
+    ThreadModelSelectionSet(OrchestrationV2CommandProviderSwitch) = "thread.model-selection.set",
     ProviderSessionDetach(OrchestrationV2CommandProviderSessionDetach) = "provider-session.detach",
     MessageDispatch(OrchestrationV2CommandMessageDispatch) = "message.dispatch",
-    PreparedRunRelease(OrchestrationV2CommandPreparedRunRelease) = "prepared-run.release",
+    PreparedRunRelease(OrchestrationV2CommandQueuedRunStart) = "prepared-run.release",
     NotificationDeliveryAccept(OrchestrationV2CommandNotificationDeliveryAccept) = "notification.delivery.accept",
     PreparedRunProgress(OrchestrationV2CommandPreparedRunProgress) = "prepared-run.progress",
     PreparedRunFail(OrchestrationV2CommandPreparedRunFail) = "prepared-run.fail",
-    PreparedRunRetry(OrchestrationV2CommandPreparedRunRetry) = "prepared-run.retry",
+    PreparedRunRetry(OrchestrationV2CommandQueuedRunStart) = "prepared-run.retry",
     SubagentStop(OrchestrationV2CommandSubagentStop) = "subagent.stop",
     RunInterrupt(OrchestrationV2CommandRunInterrupt) = "run.interrupt",
     QueuedMessagePromoteToSteer(OrchestrationV2CommandQueuedMessagePromoteToSteer) = "queued-message.promote-to-steer",
     QueueResume(OrchestrationV2CommandQueueResume) = "queue.resume",
     QueuedRunStart(OrchestrationV2CommandQueuedRunStart) = "queued-run.start",
     QueuedRunReorder(OrchestrationV2CommandQueuedRunReorder) = "queued-run.reorder",
-    QueuedRunCancel(OrchestrationV2CommandQueuedRunCancel) = "queued-run.cancel",
+    QueuedRunCancel(OrchestrationV2CommandQueuedRunStart) = "queued-run.cancel",
     QueuedRunEdit(OrchestrationV2CommandQueuedRunEdit) = "queued-run.edit",
     RuntimeRequestRespond(OrchestrationV2CommandRuntimeRequestRespond) = "runtime-request.respond",
     ThreadUserInputDismiss(OrchestrationV2CommandThreadUserInputDismiss) = "thread.user-input.dismiss",
@@ -318,7 +318,6 @@ OrchestrationV2Command, "type" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandCheckpointRollback {
-    pub type_: String,
     #[serde(default)]
     pub restore_files: Option<bool>,
     pub command_id: CommandId,
@@ -330,7 +329,6 @@ pub struct OrchestrationV2CommandCheckpointRollback {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandDelegatedTaskCompletionDeliveryAcknowledge {
-    pub type_: String,
     pub command_id: CommandId,
     pub parent_thread_id: ThreadId,
     pub task_id: NodeId,
@@ -340,7 +338,6 @@ pub struct OrchestrationV2CommandDelegatedTaskCompletionDeliveryAcknowledge {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandDelegatedTaskCompletionDeliveryDispose {
-    pub type_: String,
     pub command_id: CommandId,
     pub parent_thread_id: ThreadId,
     pub task_id: NodeId,
@@ -349,7 +346,6 @@ pub struct OrchestrationV2CommandDelegatedTaskCompletionDeliveryDispose {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandDelegatedTaskRequest {
-    pub type_: String,
     pub created_by: OrchestrationV2Actor,
     pub creation_source: OrchestrationV2CreationSource,
     pub command_id: CommandId,
@@ -380,7 +376,6 @@ OrchestrationV2CommandDelegatedTaskRequestCompletionWake {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandDelegatedTaskWakePolicy {
-    pub type_: String,
     pub command_id: CommandId,
     pub parent_thread_id: ThreadId,
     pub task_id: NodeId,
@@ -390,7 +385,6 @@ pub struct OrchestrationV2CommandDelegatedTaskWakePolicy {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandMessageDispatch {
-    pub type_: String,
     #[serde(default)]
     pub notification: Option<OrchestrationV2Notification>,
     #[serde(default)]
@@ -421,7 +415,7 @@ pub struct OrchestrationV2CommandMessageDispatch {
     #[serde(default)]
     pub model_selection: Option<ModelSelection>,
     #[serde(default)]
-    pub source_plan_ref: Option<OrchestrationV2CommandMessageDispatchSourcePlanRef>,
+    pub source_plan_ref: Option<OrchestrationV2RunSourcePlanRef>,
     #[serde(default)]
     pub restart_continuation_of_run_id: Option<RunId>,
     #[serde(default)]
@@ -439,16 +433,8 @@ pub struct OrchestrationV2CommandMessageDispatch {
     #[serde(default)]
     pub explicit_queue: Option<bool>,
     #[serde(default)]
-    pub delegated_completion: Option<OrchestrationV2CommandMessageDispatchDelegatedCompletion>,
+    pub delegated_completion: Option<OrchestrationV2ConversationMessageDelegatedCompletion>,
     pub dispatch_mode: OrchestrationV2CommandMessageDispatchDispatchMode,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandMessageDispatchDelegatedCompletion {
-    pub parent_run_id: RunId,
-    pub generation: i64,
-    pub task_ids: Vec<NodeId>,
 }
 
 crate::string_enum! {
@@ -463,9 +449,9 @@ crate::tagged_union! {
 OrchestrationV2CommandMessageDispatchDispatchMode, "type" {
     DeferStart(OrchestrationV2CommandMessageDispatchDispatchModeDeferStart) = "defer_start",
     SteerActive(OrchestrationV2CommandMessageDispatchDispatchModeSteerActive) = "steer_active",
-    RestartActive(OrchestrationV2CommandMessageDispatchDispatchModeRestartActive) = "restart_active",
-    QueueAfterActive(OrchestrationV2CommandMessageDispatchDispatchModeQueueAfterActive) = "queue_after_active",
-    StartImmediately(OrchestrationV2CommandMessageDispatchDispatchModeStartImmediately) = "start_immediately",
+    RestartActive(OrchestrationV2CommandMessageDispatchDispatchModeSteerActive) = "restart_active",
+    QueueAfterActive(ServerProbePayload) = "queue_after_active",
+    StartImmediately(ServerProbePayload) = "start_immediately",
 } keep {
 }
 }
@@ -473,48 +459,19 @@ OrchestrationV2CommandMessageDispatchDispatchMode, "type" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandMessageDispatchDispatchModeDeferStart {
-    pub type_: String,
     #[serde(default)]
     pub workspace_strategy: Option<OrchestrationV2ThreadLaunchWorkspaceStrategy>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandMessageDispatchDispatchModeQueueAfterActive {
-    pub type_: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandMessageDispatchDispatchModeRestartActive {
-    pub type_: String,
-    pub target_run_id: RunId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandMessageDispatchDispatchModeStartImmediately {
-    pub type_: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandMessageDispatchDispatchModeSteerActive {
-    pub type_: String,
     pub target_run_id: RunId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandMessageDispatchSourcePlanRef {
-    pub thread_id: ThreadId,
-    pub plan_id: PlanId,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandNotificationDeliveryAccept {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub message_id: MessageId,
@@ -550,7 +507,6 @@ OrchestrationV2CommandOutputFrameKind {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandPreparedRunFail {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub run_id: RunId,
@@ -560,7 +516,6 @@ pub struct OrchestrationV2CommandPreparedRunFail {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandPreparedRunProgress {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub run_id: RunId,
@@ -576,26 +531,7 @@ OrchestrationV2CommandPreparedRunProgressPhase {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandPreparedRunRelease {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-    pub run_id: RunId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandPreparedRunRetry {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-    pub run_id: RunId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandProviderSessionDetach {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub provider_session_id: ProviderSessionId,
@@ -606,7 +542,6 @@ pub struct OrchestrationV2CommandProviderSessionDetach {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandProviderSwitch {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub model_selection: ModelSelection,
@@ -615,7 +550,6 @@ pub struct OrchestrationV2CommandProviderSwitch {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandQueuedMessagePromoteToSteer {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub queued_run_id: RunId,
@@ -624,17 +558,7 @@ pub struct OrchestrationV2CommandQueuedMessagePromoteToSteer {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandQueuedRunCancel {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-    pub run_id: RunId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandQueuedRunEdit {
-    pub type_: String,
     #[serde(default)]
     pub model_selection: Option<ModelSelection>,
     #[serde(default)]
@@ -650,7 +574,6 @@ pub struct OrchestrationV2CommandQueuedRunEdit {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandQueuedRunReorder {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub run_id: RunId,
@@ -660,7 +583,6 @@ pub struct OrchestrationV2CommandQueuedRunReorder {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandQueuedRunStart {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub run_id: RunId,
@@ -669,7 +591,6 @@ pub struct OrchestrationV2CommandQueuedRunStart {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandQueueResume {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
 }
@@ -677,7 +598,6 @@ pub struct OrchestrationV2CommandQueueResume {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandRunInterrupt {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub run_id: RunId,
@@ -690,7 +610,6 @@ pub struct OrchestrationV2CommandRunInterrupt {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandRuntimeRequestRespond {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub request_id: RuntimeRequestId,
@@ -708,7 +627,6 @@ pub struct OrchestrationV2CommandRuntimeRequestRespond {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandSubagentStop {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub run_id: RunId,
@@ -717,25 +635,7 @@ pub struct OrchestrationV2CommandSubagentStop {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandThreadActiveReorder {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-    pub order_key: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandThreadArchive {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadAutoSettle {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub snapshot_at: crate::IsoDateTime,
@@ -746,7 +646,6 @@ pub struct OrchestrationV2CommandThreadAutoSettle {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadAutoSettleSet {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub enabled: bool,
@@ -755,7 +654,6 @@ pub struct OrchestrationV2CommandThreadAutoSettleSet {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadCreate {
-    pub type_: String,
     pub created_by: OrchestrationV2Actor,
     pub creation_source: OrchestrationV2CreationSource,
     pub command_id: CommandId,
@@ -788,7 +686,6 @@ pub struct OrchestrationV2CommandThreadCreate {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadCreatedRecord {
-    pub type_: String,
     pub command_id: CommandId,
     pub parent_thread_id: ThreadId,
     pub parent_run_id: RunId,
@@ -836,7 +733,6 @@ pub struct OrchestrationV2CommandThreadCreateInitialMessage {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadDelete {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     #[serde(default)]
@@ -846,7 +742,6 @@ pub struct OrchestrationV2CommandThreadDelete {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadFork {
-    pub type_: String,
     pub created_by: OrchestrationV2Actor,
     pub creation_source: OrchestrationV2CreationSource,
     pub command_id: CommandId,
@@ -864,7 +759,6 @@ pub struct OrchestrationV2CommandThreadFork {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadGroupSet {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub group: Option<ThreadGroup>,
@@ -875,7 +769,6 @@ pub struct OrchestrationV2CommandThreadGroupSet {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadGuestMessageDismiss {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub guest_message_id: GuestMessageId,
@@ -883,16 +776,7 @@ pub struct OrchestrationV2CommandThreadGuestMessageDismiss {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandThreadGuestShareClose {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadInteractionModeSet {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub interaction_mode: ProviderInteractionMode,
@@ -901,7 +785,6 @@ pub struct OrchestrationV2CommandThreadInteractionModeSet {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadIssueLink {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub tracker: IssueTrackerKind,
@@ -918,7 +801,6 @@ pub struct OrchestrationV2CommandThreadIssueLink {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadIssueUnlink {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub tracker: IssueTrackerKind,
@@ -929,16 +811,7 @@ pub struct OrchestrationV2CommandThreadIssueUnlink {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandThreadMarkUnread {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadMergeBack {
-    pub type_: String,
     pub created_by: OrchestrationV2Actor,
     pub creation_source: OrchestrationV2CreationSource,
     pub command_id: CommandId,
@@ -952,7 +825,6 @@ pub struct OrchestrationV2CommandThreadMergeBack {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadMetadataUpdate {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     #[serde(default)]
@@ -986,17 +858,7 @@ pub struct OrchestrationV2CommandThreadMetadataUpdateContinuation {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandThreadModelSelectionSet {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-    pub model_selection: ModelSelection,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadPin {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     #[serde(default)]
@@ -1006,7 +868,6 @@ pub struct OrchestrationV2CommandThreadPin {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadPinReorder {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub order_key: String,
@@ -1015,7 +876,6 @@ pub struct OrchestrationV2CommandThreadPinReorder {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadPullRequestLink {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub host: String,
@@ -1030,7 +890,6 @@ pub struct OrchestrationV2CommandThreadPullRequestLink {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadPullRequestLinkSync {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub host: String,
@@ -1045,7 +904,6 @@ pub struct OrchestrationV2CommandThreadPullRequestLinkSync {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadPullRequestSync {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub project_id: ProjectId,
@@ -1069,7 +927,6 @@ pub struct OrchestrationV2CommandThreadPullRequestSyncExpected {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadPullRequestUnlink {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub host: String,
@@ -1080,7 +937,6 @@ pub struct OrchestrationV2CommandThreadPullRequestUnlink {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadPullRequestWatch {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub host: String,
@@ -1109,7 +965,6 @@ pub struct OrchestrationV2CommandThreadPullRequestWatchLink {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadRuntimeModeSet {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub runtime_mode: RuntimeMode,
@@ -1118,7 +973,6 @@ pub struct OrchestrationV2CommandThreadRuntimeModeSet {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadSettle {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     #[serde(default)]
@@ -1130,7 +984,6 @@ pub struct OrchestrationV2CommandThreadSettle {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadSnooze {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub snoozed_until: String,
@@ -1139,7 +992,6 @@ pub struct OrchestrationV2CommandThreadSnooze {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadStop {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     #[serde(default)]
@@ -1151,7 +1003,6 @@ pub struct OrchestrationV2CommandThreadStop {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadTagSet {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub tag: String,
@@ -1161,7 +1012,6 @@ pub struct OrchestrationV2CommandThreadTagSet {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadTitleRegenerationComplete {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub request_id: CommandId,
@@ -1174,7 +1024,6 @@ pub struct OrchestrationV2CommandThreadTitleRegenerationComplete {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadToolOverridesSet {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub tool_overrides: ThreadToolOverrides,
@@ -1182,24 +1031,7 @@ pub struct OrchestrationV2CommandThreadToolOverridesSet {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandThreadUnarchive {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2CommandThreadUnpin {
-    pub type_: String,
-    pub command_id: CommandId,
-    pub thread_id: ThreadId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadUnsettle {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub reason: String,
@@ -1210,7 +1042,6 @@ pub struct OrchestrationV2CommandThreadUnsettle {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadUnsnooze {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub reason: String,
@@ -1219,7 +1050,6 @@ pub struct OrchestrationV2CommandThreadUnsnooze {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadUserInputDismiss {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub request_id: RuntimeRequestId,
@@ -1228,7 +1058,6 @@ pub struct OrchestrationV2CommandThreadUserInputDismiss {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadVisit {
-    pub type_: String,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub visited_at: String,
@@ -1365,47 +1194,24 @@ pub struct OrchestrationV2ContextTransfer {
 crate::tagged_union! {
 OrchestrationV2ContextTransferResolution, "strategy" {
     NativeFork(OrchestrationV2ContextTransferResolutionNativeFork) = "native_fork",
-    PortableContext(OrchestrationV2ContextTransferResolutionPortableContext) = "portable_context",
+    PortableContext(OrchestrationV2ContextTransferResolutionDeltaContext) = "portable_context",
     DeltaContext(OrchestrationV2ContextTransferResolutionDeltaContext) = "delta_context",
-    ForkDeltaContext(OrchestrationV2ContextTransferResolutionForkDeltaContext) = "fork_delta_context",
-    CheckpointContext(OrchestrationV2ContextTransferResolutionCheckpointContext) = "checkpoint_context",
+    ForkDeltaContext(OrchestrationV2ContextTransferResolutionDeltaContext) = "fork_delta_context",
+    CheckpointContext(OrchestrationV2ContextTransferResolutionDeltaContext) = "checkpoint_context",
 } keep {
 }
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ContextTransferResolutionCheckpointContext {
-    pub strategy: String,
-    pub context_handoff_id: ContextHandoffId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ContextTransferResolutionDeltaContext {
-    pub strategy: String,
-    pub context_handoff_id: ContextHandoffId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ContextTransferResolutionForkDeltaContext {
-    pub strategy: String,
     pub context_handoff_id: ContextHandoffId,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ContextTransferResolutionNativeFork {
-    pub strategy: String,
     pub provider_thread_ref: OrchestrationV2ProviderRef,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ContextTransferResolutionPortableContext {
-    pub strategy: String,
-    pub context_handoff_id: ContextHandoffId,
 }
 
 crate::string_enum! {
@@ -1559,11 +1365,11 @@ OrchestrationV2DomainEvent, "type" {
     ThreadPullRequestLinkUpdated(OrchestrationV2DomainEventThreadPullRequestLinkUpdated) = "thread.pull-request-link-updated",
     ThreadVisitRecorded(OrchestrationV2DomainEventThreadVisitRecorded) = "thread.visit-recorded",
     RunCreated(OrchestrationV2DomainEventRunCreated) = "run.created",
-    RunUpdated(OrchestrationV2DomainEventRunUpdated) = "run.updated",
+    RunUpdated(OrchestrationV2DomainEventRunCreated) = "run.updated",
     RunBackgroundWorkCancelled(OrchestrationV2DomainEventRunBackgroundWorkCancelled) = "run.background-work-cancelled",
     RunOutputSubmitted(OrchestrationV2DomainEventRunOutputSubmitted) = "run.output-submitted",
     RunAttemptCreated(OrchestrationV2DomainEventRunAttemptCreated) = "run-attempt.created",
-    RunAttemptUpdated(OrchestrationV2DomainEventRunAttemptUpdated) = "run-attempt.updated",
+    RunAttemptUpdated(OrchestrationV2DomainEventRunAttemptCreated) = "run-attempt.updated",
     NodeUpdated(OrchestrationV2DomainEventNodeUpdated) = "node.updated",
     SubagentUpdated(OrchestrationV2DomainEventSubagentUpdated) = "subagent.updated",
     ProviderSessionDetached(OrchestrationV2DomainEventProviderSessionDetached) = "provider-session.detached",
@@ -1578,7 +1384,7 @@ OrchestrationV2DomainEvent, "type" {
     CheckpointRollbackRequested(OrchestrationV2DomainEventCheckpointRollbackRequested) = "checkpoint.rollback-requested",
     ContextHandoffUpdated(OrchestrationV2DomainEventContextHandoffUpdated) = "context-handoff.updated",
     ContextTransferCreated(OrchestrationV2DomainEventContextTransferCreated) = "context-transfer.created",
-    ContextTransferUpdated(OrchestrationV2DomainEventContextTransferUpdated) = "context-transfer.updated",
+    ContextTransferUpdated(OrchestrationV2DomainEventContextTransferCreated) = "context-transfer.updated",
 } keep {
     ThreadArchived(OrchestrationV2DomainEventThreadArchived) = ["thread.archived", "thread.unarchived", "thread.deleted", "thread.settled", "thread.unsettled", "thread.snoozed", "thread.unsnoozed", "thread.pinned", "thread.auto-settle-set", "thread.unpinned", "thread.pin-reordered", "thread.active-reordered", "thread.tags-updated", "thread.tool-overrides-updated", "thread.visited", "thread.marked-unread", "thread.metadata-updated", "thread.pull-request-synced", "thread.issue-synced", "thread.runtime-mode-updated", "thread.interaction-mode-updated", "thread.model-selection-updated", "thread.provider-switched", "thread.guest-share-updated"],
     ProviderSessionAttached(OrchestrationV2DomainEventProviderSessionAttached) = ["provider-session.attached", "provider-session.updated"],
@@ -1601,7 +1407,6 @@ pub struct OrchestrationV2DomainEventCheckpointCaptured {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2Checkpoint,
 }
 
@@ -1621,7 +1426,6 @@ pub struct OrchestrationV2DomainEventCheckpointRollbackRequested {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2CheckpointRollbackRequest,
 }
 
@@ -1641,7 +1445,6 @@ pub struct OrchestrationV2DomainEventCheckpointScopeCreated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2CheckpointScope,
 }
 
@@ -1661,7 +1464,6 @@ pub struct OrchestrationV2DomainEventContextHandoffUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2ContextHandoff,
 }
 
@@ -1681,27 +1483,6 @@ pub struct OrchestrationV2DomainEventContextTransferCreated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
-    pub payload: OrchestrationV2ContextTransfer,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2DomainEventContextTransferUpdated {
-    pub id: EventId,
-    pub thread_id: ThreadId,
-    #[serde(default)]
-    pub run_id: Option<RunId>,
-    #[serde(default)]
-    pub node_id: Option<NodeId>,
-    #[serde(default)]
-    pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
-    pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
-    pub raw_event_id: Option<RawEventId>,
-    pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2ContextTransfer,
 }
 
@@ -1721,7 +1502,6 @@ pub struct OrchestrationV2DomainEventMessageUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2ConversationMessage,
 }
 
@@ -1741,7 +1521,6 @@ pub struct OrchestrationV2DomainEventNodeUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2ExecutionNode,
 }
 
@@ -1761,7 +1540,6 @@ pub struct OrchestrationV2DomainEventPlanUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2PlanArtifact,
 }
 
@@ -1808,7 +1586,6 @@ pub struct OrchestrationV2DomainEventProviderSessionDetached {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2ProviderSessionDetached,
 }
 
@@ -1828,7 +1605,6 @@ pub struct OrchestrationV2DomainEventProviderThreadUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2ProviderThread,
 }
 
@@ -1848,7 +1624,6 @@ pub struct OrchestrationV2DomainEventProviderTurnUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2ProviderTurn,
 }
 
@@ -1868,27 +1643,6 @@ pub struct OrchestrationV2DomainEventRunAttemptCreated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
-    pub payload: OrchestrationV2RunAttempt,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2DomainEventRunAttemptUpdated {
-    pub id: EventId,
-    pub thread_id: ThreadId,
-    #[serde(default)]
-    pub run_id: Option<RunId>,
-    #[serde(default)]
-    pub node_id: Option<NodeId>,
-    #[serde(default)]
-    pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
-    pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
-    pub raw_event_id: Option<RawEventId>,
-    pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2RunAttempt,
 }
 
@@ -1908,7 +1662,6 @@ pub struct OrchestrationV2DomainEventRunBackgroundWorkCancelled {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2RunBackgroundWorkCancelled,
 }
 
@@ -1928,7 +1681,6 @@ pub struct OrchestrationV2DomainEventRunCreated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2Run,
 }
 
@@ -1948,7 +1700,6 @@ pub struct OrchestrationV2DomainEventRunOutputSubmitted {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2RunOutputSubmitted,
 }
 
@@ -1968,28 +1719,7 @@ pub struct OrchestrationV2DomainEventRuntimeRequestUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2RuntimeRequest,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2DomainEventRunUpdated {
-    pub id: EventId,
-    pub thread_id: ThreadId,
-    #[serde(default)]
-    pub run_id: Option<RunId>,
-    #[serde(default)]
-    pub node_id: Option<NodeId>,
-    #[serde(default)]
-    pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
-    pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
-    pub raw_event_id: Option<RawEventId>,
-    pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
-    pub payload: OrchestrationV2Run,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -2008,7 +1738,6 @@ pub struct OrchestrationV2DomainEventSubagentUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2Subagent,
 }
 
@@ -2077,7 +1806,6 @@ pub struct OrchestrationV2DomainEventThreadCreated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2AppThread,
 }
 
@@ -2097,7 +1825,6 @@ pub struct OrchestrationV2DomainEventThreadPullRequestLinkUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: ThreadPullRequestLink,
 }
 
@@ -2117,7 +1844,6 @@ pub struct OrchestrationV2DomainEventThreadVisitRecorded {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2ThreadVisit,
 }
 
@@ -2137,7 +1863,6 @@ pub struct OrchestrationV2DomainEventTurnItemUpdated {
     #[serde(default)]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
-    pub type_: String,
     pub payload: OrchestrationV2TurnItem,
 }
 
@@ -2383,38 +2108,19 @@ pub struct OrchestrationV2Notification {
 crate::tagged_union! {
 OrchestrationV2NotificationSource, "kind" {
     DelegatedTask(OrchestrationV2NotificationSourceDelegatedTask) = "delegated_task",
-    BackgroundCommand(OrchestrationV2NotificationSourceBackgroundCommand) = "background_command",
+    BackgroundCommand(ServerProbePayload) = "background_command",
     Subagent(OrchestrationV2NotificationSourceSubagent) = "subagent",
-    Command(OrchestrationV2NotificationSourceCommand) = "command",
+    Command(ServerProbePayload) = "command",
     Monitor(OrchestrationV2NotificationSourceMonitor) = "monitor",
-    BackgroundTask(OrchestrationV2NotificationSourceBackgroundTask) = "background_task",
-    System(OrchestrationV2NotificationSourceSystem) = "system",
+    BackgroundTask(ServerProbePayload) = "background_task",
+    System(ServerProbePayload) = "system",
 } keep {
 }
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2NotificationSourceBackgroundCommand {
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2NotificationSourceBackgroundTask {
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2NotificationSourceCommand {
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2NotificationSourceDelegatedTask {
-    pub kind: String,
     pub task_ids: Vec<NodeId>,
     #[serde(default)]
     pub child_thread_id: Option<ThreadId>,
@@ -2423,7 +2129,6 @@ pub struct OrchestrationV2NotificationSourceDelegatedTask {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2NotificationSourceMonitor {
-    pub kind: String,
     #[serde(default)]
     pub pull_request: Option<OrchestrationV2NotificationSourceMonitorPullRequest>,
     #[serde(default)]
@@ -2465,15 +2170,8 @@ OrchestrationV2NotificationSourceMonitorPullRequestSectionOutcome {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2NotificationSourceSubagent {
-    pub kind: String,
     #[serde(default)]
     pub child_thread_id: Option<ThreadId>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2NotificationSourceSystem {
-    pub kind: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -2505,37 +2203,10 @@ crate::tagged_union! {
 OrchestrationV2PendingBackgroundTask2, "kind" {
     Subagent(OrchestrationV2PendingBackgroundTask2Subagent) = "subagent",
     Command(OrchestrationV2PendingBackgroundTask2Command) = "command",
-    Monitor(OrchestrationV2PendingBackgroundTask2Monitor) = "monitor",
-    BackgroundTask(OrchestrationV2PendingBackgroundTask2BackgroundTask) = "background_task",
+    Monitor(OrchestrationV2PendingBackgroundTask2Command) = "monitor",
+    BackgroundTask(OrchestrationV2PendingBackgroundTask2Command) = "background_task",
 } keep {
 }
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2PendingBackgroundTask2BackgroundTask {
-    #[serde(default)]
-    pub command: Option<String>,
-    #[serde(default)]
-    pub item_id: Option<TurnItemId>,
-    #[serde(default)]
-    pub source_thread_id: Option<ThreadId>,
-    pub task_id: String,
-    #[serde(default)]
-    pub description: Option<String>,
-    #[serde(default)]
-    pub parent_task_id: Option<String>,
-    #[serde(default)]
-    pub native_item_id: Option<String>,
-    #[serde(default)]
-    pub run_id: Option<RunId>,
-    #[serde(default)]
-    pub awaited: Option<bool>,
-    #[serde(default)]
-    pub needs_user_action: Option<bool>,
-    #[serde(default)]
-    pub needs_user_action_at: Option<String>,
-    pub kind: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -2562,34 +2233,6 @@ pub struct OrchestrationV2PendingBackgroundTask2Command {
     pub needs_user_action: Option<bool>,
     #[serde(default)]
     pub needs_user_action_at: Option<String>,
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2PendingBackgroundTask2Monitor {
-    #[serde(default)]
-    pub command: Option<String>,
-    #[serde(default)]
-    pub item_id: Option<TurnItemId>,
-    #[serde(default)]
-    pub source_thread_id: Option<ThreadId>,
-    pub task_id: String,
-    #[serde(default)]
-    pub description: Option<String>,
-    #[serde(default)]
-    pub parent_task_id: Option<String>,
-    #[serde(default)]
-    pub native_item_id: Option<String>,
-    #[serde(default)]
-    pub run_id: Option<RunId>,
-    #[serde(default)]
-    pub awaited: Option<bool>,
-    #[serde(default)]
-    pub needs_user_action: Option<bool>,
-    #[serde(default)]
-    pub needs_user_action_at: Option<String>,
-    pub kind: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -2616,7 +2259,6 @@ pub struct OrchestrationV2PendingBackgroundTask2Subagent {
     pub needs_user_action: Option<bool>,
     #[serde(default)]
     pub needs_user_action_at: Option<String>,
-    pub kind: String,
     #[serde(default)]
     pub provider_instance_id: Option<ProviderInstanceId>,
     #[serde(default)]
@@ -2627,38 +2269,11 @@ pub struct OrchestrationV2PendingBackgroundTask2Subagent {
 #[serde(untagged)]
 pub enum OrchestrationV2PendingBackgroundTaskBackgroundTask {
     OrchestrationV2PendingBackgroundTaskBackgroundTask0(
-        OrchestrationV2PendingBackgroundTaskBackgroundTask0,
+        OrchestrationV2PendingBackgroundTaskCommand0,
     ),
     OrchestrationV2PendingBackgroundTaskBackgroundTask02(
-        OrchestrationV2PendingBackgroundTaskBackgroundTask0,
+        OrchestrationV2PendingBackgroundTaskCommand0,
     ),
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2PendingBackgroundTaskBackgroundTask0 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub item_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source_thread_id: Option<String>,
-    pub task_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parent_task_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub native_item_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub run_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub awaited: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub needs_user_action: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub needs_user_action_at: Option<String>,
-    pub kind: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -2698,35 +2313,8 @@ pub struct OrchestrationV2PendingBackgroundTaskCommand0 {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum OrchestrationV2PendingBackgroundTaskMonitor {
-    OrchestrationV2PendingBackgroundTaskMonitor0(OrchestrationV2PendingBackgroundTaskMonitor0),
-    OrchestrationV2PendingBackgroundTaskMonitor02(OrchestrationV2PendingBackgroundTaskMonitor0),
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2PendingBackgroundTaskMonitor0 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub item_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source_thread_id: Option<String>,
-    pub task_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parent_task_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub native_item_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub run_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub awaited: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub needs_user_action: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub needs_user_action_at: Option<String>,
-    pub kind: String,
+    OrchestrationV2PendingBackgroundTaskMonitor0(OrchestrationV2PendingBackgroundTaskCommand0),
+    OrchestrationV2PendingBackgroundTaskMonitor02(OrchestrationV2PendingBackgroundTaskCommand0),
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -2810,7 +2398,6 @@ pub struct OrchestrationV2PlanArtifactProposedPlan {
     pub status: OrchestrationV2PlanArtifactProposedPlanStatus,
     #[serde(default)]
     pub detail_in_turn_item: Option<bool>,
-    pub kind: String,
     pub markdown: String,
 }
 
@@ -2833,7 +2420,6 @@ pub struct OrchestrationV2PlanArtifactTodoList {
     pub status: OrchestrationV2PlanArtifactProposedPlanStatus,
     #[serde(default)]
     pub detail_in_turn_item: Option<bool>,
-    pub kind: String,
     pub steps: Vec<OrchestrationV2PlanStep>,
     #[serde(default)]
     pub explanation: Option<String>,
@@ -2866,6 +2452,24 @@ OrchestrationV2PlanStepStatus {
     Pending = "pending",
     Running = "running",
     Completed = "completed",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OrchestrationV2ProjectedTurnItem {
+    pub position: i64,
+    pub visibility: OrchestrationV2ProjectedTurnItemVisibility,
+    pub source_thread_id: ThreadId,
+    pub source_item_id: TurnItemId,
+    pub item: OrchestrationV2TurnItem,
+}
+
+crate::string_enum! {
+OrchestrationV2ProjectedTurnItemVisibility {
+    Local = "local",
+    Inherited = "inherited",
+    Synthetic = "synthetic",
 }
 }
 
@@ -3133,16 +2737,9 @@ pub struct OrchestrationV2ProviderThreadNativeMetadata2 {
     pub fork_head_message_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claude_attachment_budget:
-        Option<OrchestrationV2ProviderThreadNativeMetadata2ClaudeAttachmentBudget>,
+        Option<OrchestrationV2ProviderThreadNativeMetadataClaudeAttachmentBudget>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claude_delivered_app_context: Option<std::collections::BTreeMap<String, String>>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ProviderThreadNativeMetadata2ClaudeAttachmentBudget {
-    pub bytes_used: i64,
-    pub pages_used: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -3437,7 +3034,7 @@ pub struct OrchestrationV2RuntimeRequest {
 crate::tagged_union! {
 OrchestrationV2RuntimeRequestResponseCapability, "type" {
     Live(OrchestrationV2RuntimeRequestResponseCapabilityLive) = "live",
-    Message(OrchestrationV2RuntimeRequestResponseCapabilityMessage) = "message",
+    Message(ServerProbePayload) = "message",
     NotResumable(OrchestrationV2RuntimeRequestResponseCapabilityNotResumable) = "not_resumable",
 } keep {
 }
@@ -3446,7 +3043,6 @@ OrchestrationV2RuntimeRequestResponseCapability, "type" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2RuntimeRequestResponseCapabilityLive {
-    pub type_: String,
     pub provider_session_id: ProviderSessionId,
     #[serde(default)]
     pub supports_feedback: Option<bool>,
@@ -3454,14 +3050,7 @@ pub struct OrchestrationV2RuntimeRequestResponseCapabilityLive {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2RuntimeRequestResponseCapabilityMessage {
-    pub type_: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2RuntimeRequestResponseCapabilityNotResumable {
-    pub type_: String,
     pub reason: String,
 }
 
@@ -3519,8 +3108,8 @@ pub struct OrchestrationV2ShellSnapshot {
 crate::tagged_union! {
 OrchestrationV2ShellStreamItemBase, "kind" {
     Synchronized(OrchestrationV2ShellStreamItemBaseSynchronized) = "synchronized",
-    SnapshotRequired(OrchestrationV2ShellStreamItemBaseSnapshotRequired) = "snapshot-required",
-    Cursor(OrchestrationV2ShellStreamItemBaseCursor) = "cursor",
+    SnapshotRequired(ServerProbePayload) = "snapshot-required",
+    Cursor(OrchestrationV2DispatchCommandResult) = "cursor",
     Snapshot(OrchestrationV2ShellStreamItemBaseSnapshot) = "snapshot",
     ProjectUpdated(OrchestrationV2ShellStreamItemBaseProjectUpdated) = "project.updated",
     ProjectRemoved(OrchestrationV2ShellStreamItemBaseProjectRemoved) = "project.removed",
@@ -3533,15 +3122,7 @@ OrchestrationV2ShellStreamItemBase, "kind" {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ShellStreamItemBaseCursor {
-    pub kind: String,
-    pub sequence: i64,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ShellStreamItemBaseProjectRemoved {
-    pub kind: String,
     pub sequence: i64,
     pub project_id: ProjectId,
 }
@@ -3549,7 +3130,6 @@ pub struct OrchestrationV2ShellStreamItemBaseProjectRemoved {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ShellStreamItemBaseProjectUpdated {
-    pub kind: String,
     pub sequence: i64,
     pub project: OrchestrationProjectShell,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3559,7 +3139,6 @@ pub struct OrchestrationV2ShellStreamItemBaseProjectUpdated {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ShellStreamItemBaseSnapshot {
-    pub kind: String,
     pub snapshot: OrchestrationV2ShellSnapshot,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved_repository_identity_roots: Option<Vec<String>>,
@@ -3571,14 +3150,7 @@ pub struct OrchestrationV2ShellStreamItemBaseSnapshot {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ShellStreamItemBaseSnapshotRequired {
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ShellStreamItemBaseSynchronized {
-    pub kind: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub through_sequence: Option<i64>,
 }
@@ -3586,7 +3158,6 @@ pub struct OrchestrationV2ShellStreamItemBaseSynchronized {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ShellStreamItemBaseThreadPatched {
-    pub kind: String,
     pub sequence: i64,
     pub location: OrchestrationV2ShellStreamItemBaseThreadUpdatedLocation,
     pub thread_id: ThreadId,
@@ -3596,7 +3167,6 @@ pub struct OrchestrationV2ShellStreamItemBaseThreadPatched {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ShellStreamItemBaseThreadRemoved {
-    pub kind: String,
     pub sequence: i64,
     pub location: OrchestrationV2ShellStreamItemBaseThreadUpdatedLocation,
     pub thread_id: ThreadId,
@@ -3605,7 +3175,6 @@ pub struct OrchestrationV2ShellStreamItemBaseThreadRemoved {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ShellStreamItemBaseThreadUpdated {
-    pub kind: String,
     pub sequence: i64,
     pub location: OrchestrationV2ShellStreamItemBaseThreadUpdatedLocation,
     pub thread: OrchestrationV2ThreadShell,
@@ -3653,7 +3222,7 @@ pub struct OrchestrationV2Subagent {
     pub thread_id: ThreadId,
     pub run_id: Option<RunId>,
     pub parent_node_id: NodeId,
-    pub origin: OrchestrationV2SubagentOrigin,
+    pub origin: OrchestrationV2TurnItemSubagentOrigin,
     pub created_by: OrchestrationV2Actor,
     pub driver: ProviderDriverKind,
     pub provider_instance_id: ProviderInstanceId,
@@ -3675,7 +3244,7 @@ pub struct OrchestrationV2Subagent {
     pub completion_delivery: Option<OrchestrationV2DelegatedCompletionTaskDelivery>,
     #[serde(default)]
     pub cancelled_run_id: Option<RunId>,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     #[serde(default)]
     pub progress: Option<String>,
     #[serde(default)]
@@ -3699,26 +3268,6 @@ pub struct OrchestrationV2SubagentCapabilities {
     pub can_wait_for_subagents: bool,
     pub can_close_subagents: bool,
     pub can_fork_subagent_thread: bool,
-}
-
-crate::string_enum! {
-OrchestrationV2SubagentOrigin {
-    ProviderNative = "provider_native",
-    AppOwned = "app_owned",
-}
-}
-
-crate::string_enum! {
-OrchestrationV2SubagentStatus {
-    Idle = "idle",
-    Pending = "pending",
-    Running = "running",
-    Waiting = "waiting",
-    Completed = "completed",
-    Failed = "failed",
-    Cancelled = "cancelled",
-    Interrupted = "interrupted",
-}
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -3812,7 +3361,7 @@ pub struct OrchestrationV2ThreadCapabilities {
 
 crate::tagged_union! {
 OrchestrationV2ThreadForkSourcePoint, "type" {
-    LatestStable(OrchestrationV2ThreadForkSourcePointLatestStable) = "latest_stable",
+    LatestStable(ServerProbePayload) = "latest_stable",
     Run(OrchestrationV2ThreadForkSourcePointRun) = "run",
     Checkpoint(OrchestrationV2ThreadForkSourcePointCheckpoint) = "checkpoint",
 } keep {
@@ -3822,20 +3371,12 @@ OrchestrationV2ThreadForkSourcePoint, "type" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadForkSourcePointCheckpoint {
-    pub type_: String,
     pub checkpoint_id: CheckpointId,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ThreadForkSourcePointLatestStable {
-    pub type_: String,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadForkSourcePointRun {
-    pub type_: String,
     pub run_id: RunId,
 }
 
@@ -3852,7 +3393,6 @@ OrchestrationV2ThreadHandoff, "state" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadHandoffDeparted {
-    pub state: String,
     pub handoff_id: String,
     pub environment_id: EnvironmentId,
     pub label: String,
@@ -3862,7 +3402,6 @@ pub struct OrchestrationV2ThreadHandoffDeparted {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadHandoffDeparting {
-    pub state: String,
     pub handoff_id: String,
     pub environment_id: EnvironmentId,
     pub label: String,
@@ -3888,7 +3427,6 @@ pub struct OrchestrationV2ThreadHandoffDepartingSentBundle {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadHandoffFailed {
-    pub state: String,
     pub handoff_id: String,
     pub environment_id: EnvironmentId,
     pub label: String,
@@ -3898,7 +3436,6 @@ pub struct OrchestrationV2ThreadHandoffFailed {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadHandoffPending {
-    pub state: String,
     pub handoff_id: String,
     pub environment_id: EnvironmentId,
     pub label: String,
@@ -3929,7 +3466,6 @@ OrchestrationV2ThreadLaunchWorkspaceStrategy, "type" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyExistingWorktree {
-    pub type_: String,
     pub worktree_path: String,
     #[serde(default)]
     pub branch: Option<String>,
@@ -3938,7 +3474,6 @@ pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyExistingWorktree {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyRoot {
-    pub type_: String,
     #[serde(default)]
     pub branch: Option<String>,
 }
@@ -3946,7 +3481,6 @@ pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyRoot {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyWorktree {
-    pub type_: String,
     pub base_ref: String,
     #[serde(default)]
     pub branch: Option<String>,
@@ -3999,26 +3533,8 @@ pub struct OrchestrationV2ThreadProjection {
     pub checkpoints: Vec<OrchestrationV2Checkpoint>,
     pub context_handoffs: Vec<OrchestrationV2ContextHandoff>,
     pub context_transfers: Vec<OrchestrationV2ContextTransfer>,
-    pub visible_turn_items: Vec<OrchestrationV2ThreadProjectionVisibleTurnItemsItem>,
+    pub visible_turn_items: Vec<OrchestrationV2ProjectedTurnItem>,
     pub updated_at: crate::IsoDateTime,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ThreadProjectionVisibleTurnItemsItem {
-    pub position: i64,
-    pub visibility: OrchestrationV2ThreadProjectionVisibleTurnItemsItemVisibility,
-    pub source_thread_id: ThreadId,
-    pub source_item_id: TurnItemId,
-    pub item: OrchestrationV2TurnItem,
-}
-
-crate::string_enum! {
-OrchestrationV2ThreadProjectionVisibleTurnItemsItemVisibility {
-    Local = "local",
-    Inherited = "inherited",
-    Synthetic = "synthetic",
-}
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -4044,7 +3560,7 @@ pub struct OrchestrationV2ThreadShell {
     #[serde(default)]
     pub issues: Option<Vec<ThreadIssueLink>>,
     pub lineage: OrchestrationV2AppThreadLineage,
-    pub forked_from: Option<OrchestrationV2ThreadShellForkedFrom>,
+    pub forked_from: Option<OrchestrationV2TurnItemForkSource>,
     pub active_provider_thread_id: Option<ProviderThreadId>,
     #[serde(default)]
     pub history_origin: Option<OrchestrationV2ThreadHistoryOrigin>,
@@ -4135,7 +3651,7 @@ pub struct OrchestrationV2ThreadShell {
     #[serde(default)]
     pub opens: Option<Option<OrchestrationV2ThreadOpens>>,
     #[serde(default)]
-    pub title_regeneration: Option<OrchestrationV2ThreadShellTitleRegeneration>,
+    pub title_regeneration: Option<OrchestrationV2AppThreadTitleRegeneration>,
     #[serde(default)]
     pub last_title_regeneration: Option<OrchestrationV2ThreadShellLastTitleRegeneration>,
     pub deleted_at: Option<crate::IsoDateTime>,
@@ -4148,39 +3664,6 @@ OrchestrationV2ThreadShellActivityRunStatus {
     Running = "running",
     Waiting = "waiting",
 }
-}
-
-crate::tagged_union! {
-OrchestrationV2ThreadShellForkedFrom, "type" {
-    Run(OrchestrationV2ThreadShellForkedFromRun) = "run",
-    Node(OrchestrationV2ThreadShellForkedFromNode) = "node",
-    ProviderThread(OrchestrationV2ThreadShellForkedFromProviderThread) = "provider_thread",
-} keep {
-}
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ThreadShellForkedFromNode {
-    pub type_: String,
-    pub node_id: NodeId,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ThreadShellForkedFromProviderThread {
-    pub type_: String,
-    pub provider_thread_id: ProviderThreadId,
-    #[serde(default)]
-    pub provider_turn_id: Option<ProviderTurnId>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ThreadShellForkedFromRun {
-    pub type_: String,
-    pub thread_id: ThreadId,
-    pub run_id: RunId,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -4239,7 +3722,7 @@ pub struct OrchestrationV2ThreadShellPatch {
         skip_serializing_if = "Option::is_none",
         with = "crate::serde_ext::tri_state"
     )]
-    pub forked_from: Option<Option<Option<OrchestrationV2ThreadShellForkedFrom>>>,
+    pub forked_from: Option<Option<Option<OrchestrationV2TurnItemForkSource>>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -4381,7 +3864,7 @@ pub struct OrchestrationV2ThreadShellPatch {
     #[serde(default)]
     pub opens: Option<Option<OrchestrationV2ThreadOpens>>,
     #[serde(default)]
-    pub title_regeneration: Option<OrchestrationV2ThreadShellTitleRegeneration>,
+    pub title_regeneration: Option<OrchestrationV2AppThreadTitleRegeneration>,
     #[serde(default)]
     pub last_title_regeneration: Option<OrchestrationV2ThreadShellLastTitleRegeneration>,
     #[serde(
@@ -4399,16 +3882,9 @@ OrchestrationV2ThreadShellSettledOverride {
 }
 }
 
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ThreadShellTitleRegeneration {
-    pub request_id: CommandId,
-    pub started_at: crate::IsoDateTime,
-}
-
 crate::tagged_union! {
 OrchestrationV2ThreadStreamItem, "kind" {
-    Synchronized(OrchestrationV2ThreadStreamItemSynchronized) = "synchronized",
+    Synchronized(ServerProbePayload) = "synchronized",
     Snapshot(OrchestrationV2ThreadStreamItemSnapshot) = "snapshot",
     Event(OrchestrationV2ThreadStreamItemEvent) = "event",
     TextDelta(OrchestrationV2ThreadStreamItemTextDelta) = "text-delta",
@@ -4419,7 +3895,6 @@ OrchestrationV2ThreadStreamItem, "kind" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadStreamItemEvent {
-    pub kind: String,
     pub sequence: i64,
     pub event: OrchestrationV2DomainEvent,
 }
@@ -4427,7 +3902,6 @@ pub struct OrchestrationV2ThreadStreamItemEvent {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadStreamItemSnapshot {
-    pub kind: String,
     pub snapshot_sequence: i64,
     pub projection: OrchestrationV2ThreadProjection,
     #[serde(
@@ -4450,12 +3924,6 @@ pub struct OrchestrationV2ThreadStreamItemSnapshot {
     pub id_table: Option<bool>,
 }
 
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ThreadStreamItemSynchronized {
-    pub kind: String,
-}
-
 crate::tagged_union! {
 OrchestrationV2ThreadStreamItemTextDelta, "target" {
     Message(OrchestrationV2ThreadStreamItemTextDeltaMessage) = "message",
@@ -4468,9 +3936,7 @@ OrchestrationV2ThreadStreamItemTextDelta, "target" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadStreamItemTextDeltaMessage {
-    pub kind: String,
     pub sequence: i64,
-    pub target: String,
     pub id: MessageId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mirror_item_id: Option<TurnItemId>,
@@ -4488,9 +3954,7 @@ pub struct OrchestrationV2ThreadStreamItemTextDeltaMessage {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadStreamItemTextDeltaPlan {
-    pub kind: String,
     pub sequence: i64,
-    pub target: String,
     pub id: PlanId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mirror_item_id: Option<TurnItemId>,
@@ -4504,9 +3968,7 @@ pub struct OrchestrationV2ThreadStreamItemTextDeltaPlan {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadStreamItemTextDeltaTurnItem {
-    pub kind: String,
     pub sequence: i64,
-    pub target: String,
     pub id: TurnItemId,
     pub offset: i64,
     pub chunk: String,
@@ -4617,12 +4079,11 @@ pub struct OrchestrationV2TurnItemApprovalRequest {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub request_id: RuntimeRequestId,
     pub request_kind: ProviderRequestKind,
     #[serde(default)]
@@ -4661,12 +4122,11 @@ pub struct OrchestrationV2TurnItemAssistantMessage {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     #[serde(default)]
     pub phase: Option<OrchestrationV2TurnItemAssistantMessagePhase>,
     #[serde(default)]
@@ -4710,12 +4170,11 @@ pub struct OrchestrationV2TurnItemCheckpoint {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub checkpoint_id: CheckpointId,
     pub scope_id: CheckpointScopeId,
     pub files: Vec<OrchestrationV2CheckpointFileSummary>,
@@ -4747,12 +4206,11 @@ pub struct OrchestrationV2TurnItemCommandExecution {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub input: String,
     #[serde(default)]
     pub output: Option<String>,
@@ -4790,12 +4248,11 @@ pub struct OrchestrationV2TurnItemCompaction {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub driver: Option<ProviderDriverKind>,
     #[serde(default)]
     pub summary: Option<String>,
@@ -4827,12 +4284,11 @@ pub struct OrchestrationV2TurnItemDynamicTool {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub tool_name: Option<String>,
     #[serde(default)]
     pub viewed_image_path: Option<String>,
@@ -4865,12 +4321,11 @@ pub struct OrchestrationV2TurnItemError {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub failure: OrchestrationV2ProviderFailure,
     #[serde(default)]
     pub retry: Option<OrchestrationV2ProviderRetry>,
@@ -4898,12 +4353,11 @@ pub struct OrchestrationV2TurnItemFeedbackRequest {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub preview: AgentFeedbackPreview,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conversation_trace: Option<AgentFeedbackTrace>,
@@ -4932,12 +4386,11 @@ pub struct OrchestrationV2TurnItemFileChange {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub file_name: String,
     #[serde(default)]
     pub additions: Option<i64>,
@@ -4975,12 +4428,11 @@ pub struct OrchestrationV2TurnItemFileSearch {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     #[serde(default)]
     pub pattern: Option<String>,
     #[serde(default)]
@@ -5010,12 +4462,11 @@ pub struct OrchestrationV2TurnItemFork {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub source: OrchestrationV2TurnItemForkSource,
     pub target_thread_id: ThreadId,
 }
@@ -5032,14 +4483,12 @@ OrchestrationV2TurnItemForkSource, "type" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2TurnItemForkSourceNode {
-    pub type_: String,
     pub node_id: NodeId,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2TurnItemForkSourceProviderThread {
-    pub type_: String,
     pub provider_thread_id: ProviderThreadId,
     #[serde(default)]
     pub provider_turn_id: Option<ProviderTurnId>,
@@ -5048,7 +4497,6 @@ pub struct OrchestrationV2TurnItemForkSourceProviderThread {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2TurnItemForkSourceRun {
-    pub type_: String,
     pub thread_id: ThreadId,
     pub run_id: RunId,
 }
@@ -5075,12 +4523,11 @@ pub struct OrchestrationV2TurnItemHandoff {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub context_handoff_id: ContextHandoffId,
     pub from_provider_thread_ids: Vec<ProviderThreadId>,
     pub to_provider_thread_id: ProviderThreadId,
@@ -5117,12 +4564,11 @@ pub struct OrchestrationV2TurnItemHandoffRequest {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     #[serde(default)]
     pub environment_id: Option<EnvironmentId>,
     #[serde(default)]
@@ -5170,12 +4616,11 @@ pub struct OrchestrationV2TurnItemLinkRequest {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     #[serde(default)]
     pub url: Option<String>,
     pub reason: String,
@@ -5220,12 +4665,11 @@ pub struct OrchestrationV2TurnItemNotification {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub source: OrchestrationV2NotificationSource,
     #[serde(default)]
     pub source_run_id: Option<RunId>,
@@ -5269,12 +4713,11 @@ pub struct OrchestrationV2TurnItemProposedPlan {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub plan_id: PlanId,
     pub markdown: String,
     pub streaming: bool,
@@ -5302,12 +4745,11 @@ pub struct OrchestrationV2TurnItemReasoning {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_omitted: Option<bool>,
@@ -5336,12 +4778,11 @@ pub struct OrchestrationV2TurnItemRunInterruptRequest {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub message: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unresponsive_at: Option<crate::IsoDateTime>,
@@ -5369,12 +4810,11 @@ pub struct OrchestrationV2TurnItemRunInterruptResult {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub message: String,
 }
 
@@ -5400,12 +4840,11 @@ pub struct OrchestrationV2TurnItemSecretRequest {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub label: String,
     pub reason: String,
     #[serde(default)]
@@ -5417,6 +4856,19 @@ pub struct OrchestrationV2TurnItemSecretRequest {
     #[serde(default)]
     pub fields: Option<Vec<OrchestrationV2SecretRequestField>>,
     pub secret_status: OrchestrationV2SecretRequestStatus,
+}
+
+crate::string_enum! {
+OrchestrationV2TurnItemStatus {
+    Idle = "idle",
+    Pending = "pending",
+    Running = "running",
+    Waiting = "waiting",
+    Completed = "completed",
+    Failed = "failed",
+    Cancelled = "cancelled",
+    Interrupted = "interrupted",
+}
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -5441,14 +4893,13 @@ pub struct OrchestrationV2TurnItemSubagent {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub subagent_id: NodeId,
-    pub origin: OrchestrationV2SubagentOrigin,
+    pub origin: OrchestrationV2TurnItemSubagentOrigin,
     pub driver: ProviderDriverKind,
     pub provider_instance_id: ProviderInstanceId,
     pub child_thread_id: Option<ThreadId>,
@@ -5462,6 +4913,13 @@ pub struct OrchestrationV2TurnItemSubagent {
     pub prompt_omitted: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result_omitted: Option<bool>,
+}
+
+crate::string_enum! {
+OrchestrationV2TurnItemSubagentOrigin {
+    ProviderNative = "provider_native",
+    AppOwned = "app_owned",
+}
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -5486,12 +4944,11 @@ pub struct OrchestrationV2TurnItemSystemNotice {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub message: String,
     #[serde(default)]
     pub level: Option<OrchestrationV2TurnItemSystemNoticeLevel>,
@@ -5537,12 +4994,11 @@ pub struct OrchestrationV2TurnItemThreadCreated {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub target_thread_id: ThreadId,
     pub target_run_id: Option<RunId>,
     pub target_provider_instance_id: ProviderInstanceId,
@@ -5571,12 +5027,11 @@ pub struct OrchestrationV2TurnItemTodoList {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub plan_id: PlanId,
     pub steps: Vec<OrchestrationV2PlanStep>,
     #[serde(default)]
@@ -5605,12 +5060,11 @@ pub struct OrchestrationV2TurnItemUserInputRequest {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     pub request_id: RuntimeRequestId,
     pub questions: Vec<OrchestrationV2UserInputQuestion>,
     #[serde(default)]
@@ -5641,14 +5095,13 @@ pub struct OrchestrationV2TurnItemUserMessage {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
     pub created_by: OrchestrationV2Actor,
     pub creation_source: OrchestrationV2CreationSource,
-    pub type_: String,
     pub message_id: MessageId,
     #[serde(default)]
     pub scheduled_task_id: Option<ScheduledTaskId>,
@@ -5695,12 +5148,11 @@ pub struct OrchestrationV2TurnItemWebSearch {
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
     pub parent_item_id: Option<TurnItemId>,
     pub ordinal: i64,
-    pub status: OrchestrationV2SubagentStatus,
+    pub status: OrchestrationV2TurnItemStatus,
     pub title: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    pub type_: String,
     #[serde(default)]
     pub patterns: Option<Vec<String>>,
     #[serde(default)]

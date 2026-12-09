@@ -321,7 +321,6 @@ ServerInstallation, "kind" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerInstallationNpmGlobal {
-    pub kind: String,
     pub prefix: String,
 }
 
@@ -342,7 +341,6 @@ ServerInstallationNpxKind {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerInstallationT3Launcher {
-    pub kind: String,
     pub launcher: String,
     pub base_dir: String,
 }

@@ -60,16 +60,12 @@ ToolActivityIcon, "_tag" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolActivityIconNativeApp {
-    #[serde(rename = "_tag")]
-    pub tag: String,
     pub app: ToolActivityNativeAppReference,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolActivityIconThemedLogo {
-    #[serde(rename = "_tag")]
-    pub tag: String,
     pub logo_url: String,
     #[serde(default)]
     pub logo_url_dark: Option<String>,
@@ -78,8 +74,6 @@ pub struct ToolActivityIconThemedLogo {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolActivityIconWebsite {
-    #[serde(rename = "_tag")]
-    pub tag: String,
     pub page_url: String,
     #[serde(default)]
     pub favicon_url: Option<String>,
@@ -98,16 +92,12 @@ ToolActivityNativeAppReference, "_tag" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolActivityNativeAppReferenceAppId {
-    #[serde(rename = "_tag")]
-    pub tag: String,
     pub app_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolActivityNativeAppReferenceDisplayName {
-    #[serde(rename = "_tag")]
-    pub tag: String,
     pub display_name: String,
 }
 
@@ -154,7 +144,6 @@ TurnTokenUsageMainAgent, "usageStatus" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TurnTokenUsageMainAgentComplete {
-    pub usage_scope: String,
     #[serde(default)]
     pub cached_input_tokens: Option<i64>,
     #[serde(default)]
@@ -168,7 +157,6 @@ pub struct TurnTokenUsageMainAgentComplete {
     pub local_command: Option<bool>,
     #[serde(default)]
     pub other_usage: Option<TurnTokenUsageMainAgentCompleteOtherUsage>,
-    pub usage_status: String,
     pub input_tokens: i64,
     pub output_tokens: i64,
 }
@@ -183,7 +171,6 @@ pub struct TurnTokenUsageMainAgentCompleteOtherUsage {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TurnTokenUsageMainAgentPartial {
-    pub usage_scope: String,
     #[serde(default)]
     pub cached_input_tokens: Option<i64>,
     #[serde(default)]

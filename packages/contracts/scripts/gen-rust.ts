@@ -29,6 +29,7 @@ const TYPE_ROOTS = [
   "DesktopBackendBootstrap",
   "ExecutionEnvironmentDescriptor",
   "OrchestrationV2Command",
+  "OrchestrationV2ProjectedTurnItem",
   "OrchestrationV2ShellSnapshot",
   "OrchestrationV2ThreadProjection",
   "OrchestrationV2ThreadShell",
@@ -177,6 +178,7 @@ const main = async () => {
     );
   }
 
+  model.dedupe();
   const byModule = new Map<string, Array<string>>();
   const helpersByModule = new Map<string, Set<string>>();
   for (const def of [...model.defs.values()].sort((a, b) => a.name.localeCompare(b.name))) {
@@ -204,7 +206,7 @@ const main = async () => {
       ["#[allow(unused_imports)]\nuse super::*;", ...byModule.get(name)!].join("\n\n"),
     );
   }
-  write("methods.rs", methods.map(qualify).join("\n\n"));
+  write("methods.rs", methods.map((code) => qualify(model.canonical(code))).join("\n\n"));
   write(
     "mod.rs",
     [

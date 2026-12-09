@@ -35,10 +35,6 @@ OrchestrationSubscribeThreadError, "_tag" {
 }
 }
 
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServerGetConfigPayload {}
-
 crate::tagged_union! {
 ServerGetSettingsError, "_tag" {
     ServerSettingsError(ServerSettingsError) = "ServerSettingsError",
@@ -46,10 +42,6 @@ ServerGetSettingsError, "_tag" {
 } keep {
 }
 }
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServerGetSettingsPayload {}
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]

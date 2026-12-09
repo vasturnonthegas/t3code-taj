@@ -212,7 +212,7 @@ export class Model {
     if (typeof s.identifier === "string" && s.schema !== undefined) {
       return this.brand(s.identifier, s.schema, hint.module);
     }
-    if (typeof s === "function" && s.fields !== undefined) {
+    if (s.ast._tag === "Declaration" && s.fields !== undefined) {
       const name = typeof s.identifier === "string" ? s.identifier : hint.name;
       return this.struct(Object.entries(s.fields), { name, module: hint.module }, new Set(), s);
     }
@@ -443,7 +443,7 @@ export class Model {
   private shapeOf(n: Node): ReadonlyArray<readonly [string, Node]> | undefined {
     const s = n.s;
     if (s !== undefined) {
-      if (s.fields !== undefined && (n.ast._tag === "Objects" || typeof s === "function")) {
+      if (s.fields !== undefined && (n.ast._tag === "Objects" || n.ast._tag === "Declaration")) {
         return Object.entries(s.fields).map(([key, value]) => [key, node(value)] as const);
       }
       if (s.from !== undefined && s.to !== undefined) {
@@ -578,7 +578,7 @@ export class Model {
     module: string,
     strip: ReadonlySet<string>,
   ): string {
-    if (this.exportOf(member) !== undefined || typeof member.s === "function") {
+    if (this.exportOf(member) !== undefined || member.s?.ast._tag === "Declaration") {
       return this.resolve(member, { name, module });
     }
     const identity = member.s ?? member.ast;
@@ -730,7 +730,56 @@ export class Model {
     const members = ast.types.filter((member) => member._tag !== "Undefined");
     return members.length === 1 ? astNode(members[0]!) : astNode(stripContext(ast));
   }
+
+  private readonly renames = new Map<string, string>();
+
+  /** Folds anonymous types that came out identical to another type into one name. */
+  dedupe(): void {
+    const exported = new Set([...this.exportsBySchema.values()].map((entry) => entry.name));
+    for (;;) {
+      const bySignature = new Map<string, Array<string>>();
+      for (const def of this.defs.values()) {
+        if (def.kind === "newtype") continue;
+        const { name: _name, module: _module, ...shape } = def;
+        const signature = JSON.stringify(shape);
+        bySignature.set(signature, [...(bySignature.get(signature) ?? []), def.name]);
+      }
+      const round = new Map<string, string>();
+      for (const names of bySignature.values()) {
+        if (names.length < 2) continue;
+        const keep = [...names].sort(
+          (a, b) =>
+            Number(exported.has(b)) - Number(exported.has(a)) ||
+            a.length - b.length ||
+            a.localeCompare(b),
+        )[0]!;
+        for (const name of names) if (name !== keep && !exported.has(name)) round.set(name, keep);
+      }
+      if (round.size === 0) return;
+      for (const name of round.keys()) this.defs.delete(name);
+      for (const [from, to] of this.renames) this.renames.set(from, round.get(to) ?? to);
+      for (const [from, to] of round) this.renames.set(from, to);
+      const rewrite = (ty: string) => renameTypes(ty, round);
+      for (const def of this.defs.values()) {
+        if (def.kind === "struct")
+          def.fields = def.fields.map((f) => ({ ...f, ty: rewrite(f.ty) }));
+        if (def.kind === "tagged" || def.kind === "untagged") {
+          def.variants = def.variants.map((v) => ({ ...v, ty: rewrite(v.ty) }));
+        }
+      }
+    }
+  }
+
+  canonical(ty: string): string {
+    return renameTypes(ty, this.renames);
+  }
 }
+
+const renameTypes = (ty: string, renames: ReadonlyMap<string, string>) =>
+  ty.replace(
+    /(?<![\w:])([A-Z][A-Za-z0-9]*)\b/g,
+    (match: string, name: string) => renames.get(name) ?? match,
+  );
 
 const decodingDefault = (wire: string, schema: SchemaLike): unknown => {
   try {
