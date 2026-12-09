@@ -408,6 +408,34 @@ impl Catalog {
             .and_then(|p| p.model(&selection.model))
             .map_or(&[], |m| m.options.as_slice())
     }
+
+    /// Models whose provider name, account, model name or slug contain every word of `query`
+    /// (case-insensitive), grouped by provider in catalog order.
+    pub fn search(&self, query: &str) -> Vec<(&ProviderEntry, Vec<&ModelEntry>)> {
+        let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+        self.providers
+            .iter()
+            .filter_map(|provider| {
+                let models: Vec<&ModelEntry> = provider
+                    .models
+                    .iter()
+                    .filter(|model| {
+                        let haystack = format!(
+                            "{} {} {} {}",
+                            provider.display_name,
+                            provider.account.as_deref().unwrap_or_default(),
+                            model.name,
+                            model.slug
+                        )
+                        .to_lowercase();
+                        words.iter().all(|word| haystack.contains(word.as_str()))
+                    })
+                    .collect();
+                (!models.is_empty() || (words.is_empty() && provider.models.is_empty()))
+                    .then_some((provider, models))
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -440,6 +468,30 @@ mod tests {
             "modelCapabilityProfiles": {"p1": [{"id": "thinking", "label": "Thinking", "type": "boolean", "currentValue": true}]},
             "settings": {"defaultModelSelection": null, "defaultRuntimeMode": "full-access"},
         })
+    }
+
+    #[test]
+    fn search_matches_every_word_across_provider_and_model() {
+        let catalog = Catalog::from_config(&config());
+        let found = |query: &str| -> Vec<String> {
+            catalog
+                .search(query)
+                .into_iter()
+                .flat_map(|(p, models)| {
+                    models
+                        .into_iter()
+                        .map(|m| format!("{}/{}", p.instance_id, m.slug))
+                })
+                .collect()
+        };
+        assert_eq!(
+            found(""),
+            ["claudeAgent/opus", "claudeAgent/haiku", "devReplay/default"]
+        );
+        assert_eq!(found("HAI"), ["claudeAgent/haiku"]);
+        assert_eq!(found("replay def"), ["devReplay/default"]);
+        assert_eq!(found("example.com opus"), ["claudeAgent/opus"]);
+        assert!(found("replay opus").is_empty());
     }
 
     #[test]

@@ -13,6 +13,8 @@ use serde_json::{Value, json};
 use t3_composer::ComposerView;
 use t3_state::{AppState, Route, ThreadId};
 
+gpui_kit::actions!(test_sidebar, [SidebarJump2]);
+
 mod fake_server {
     use std::sync::mpsc;
 
@@ -171,6 +173,9 @@ impl Harness {
         });
         cx.update(|cx| {
             t3_ui::init(cx);
+            // Like the sidebar's thread jumps: a context-free `cmd-2` with a global handler.
+            cx.bind_keys([gpui_kit::KeyBinding::new("cmd-2", SidebarJump2, None)]);
+            cx.on_action(|_: &SidebarJump2, _| {});
             t3_composer::init(cx);
         });
         let state = cx.update(t3_state::new_app_state);
@@ -205,7 +210,7 @@ impl Harness {
 
     /// Lets socket traffic land until `done` holds (the fake server runs on its own thread).
     fn settle(&self, cx: &mut TestAppContext, done: impl Fn(&mut gpui_kit::App, &Self) -> bool) {
-        for _ in 0..500 {
+        for _ in 0..2500 {
             cx.run_until_parked();
             if cx.update(|cx| done(cx, self)) {
                 return;
@@ -266,9 +271,10 @@ impl Harness {
 
     /// The next request the composer sent, waiting for it to cross the socket.
     fn next_request(&self, cx: &mut TestAppContext) -> Value {
-        for _ in 0..500 {
+        for _ in 0..2500 {
             cx.run_until_parked();
             if let Ok(request) = self.requests.try_recv() {
+                self.settle(cx, |cx, h| !h.composer.read(cx).sending());
                 return request;
             }
             std::thread::sleep(Duration::from_millis(2));
@@ -491,10 +497,48 @@ fn pickers_choose_the_instance_model_options_and_permissions(cx: &mut TestAppCon
         json!({"instanceId": "claudeAgent", "model": "haiku", "options": [{"id": "effort", "value": "high"}]})
     );
 
+    // Right after a send: `/model` must open the menu even while that send is still in flight.
     h.type_text(cx, "/model");
     h.press(cx, "enter");
-    h.no_request(cx);
     assert!(h.exists(cx, "composer.model.claudeAgent.haiku"));
+    assert_eq!(h.text(cx), "");
+
+    h.type_text(cx, "replay show");
+    assert!(!h.exists(cx, "composer.model.claudeAgent.haiku"));
+    assert_eq!(h.text(cx), "", "the search field takes the typing");
+    h.press(cx, "enter");
+    assert!(!h.exists(cx, "composer.menu"));
+    assert_eq!(
+        h.label(cx, "composer.model-picker").as_deref(),
+        Some("Replay (dev) · Showcase")
+    );
+
+    h.press(cx, "cmd-shift-m");
+    h.press(cx, "cmd-2");
+    assert_eq!(
+        h.label(cx, "composer.model-picker").as_deref(),
+        Some("Claude · Haiku")
+    );
+    h.press(cx, "cmd-shift-m");
+    h.press(cx, "escape");
+    assert!(!h.exists(cx, "composer.menu"));
+
+    // A menu opened by a click takes keyboard focus so Escape reaches it from anywhere.
+    h.with_window(cx, |_, window, cx| window.blur(cx));
+    h.click(cx, "composer.runtime-picker");
+    assert!(h.exists(cx, "composer.runtime.approval-required"));
+    assert!(h.with_window(cx, |_, window, cx| window.focused(cx).is_some()));
+    h.press(cx, "escape");
+    assert!(!h.exists(cx, "composer.menu"));
+
+    // With no default model configured, a new-thread draft starts on the last picked model.
+    h.state
+        .update(cx, |state, cx| state.navigate(Route::Empty, cx));
+    h.settle(cx, |cx, h| h.composer.read(cx).thread_id().is_none());
+    assert_eq!(
+        h.label(cx, "composer.model-picker").as_deref(),
+        Some("Claude · Haiku")
+    );
 }
 
 #[gpui_kit::test]
