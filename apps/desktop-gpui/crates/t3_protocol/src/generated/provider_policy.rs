@@ -25,7 +25,7 @@ ProviderApprovalFullAccessOverride {
 pub struct ProviderApprovalOption {
     pub decision: ProviderApprovalDecision,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warning: Option<String>,
 }
 
@@ -74,7 +74,7 @@ RuntimeMode {
 #[serde(rename_all = "camelCase")]
 pub struct UserInputAttachmentAnswerPayload {
     pub request_id: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub question_text_by_id: Option<std::collections::BTreeMap<String, String>>,
     pub answers: std::collections::BTreeMap<String, serde_json::Value>,
     pub attachments_by_question_id:

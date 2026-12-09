@@ -8,27 +8,51 @@ use super::*;
 pub struct OrchestrationProjectShell {
     pub id: ProjectId,
     pub title: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_custom_title: Option<bool>,
     pub workspace_root: String,
-    #[serde(default)]
-    pub repository_identity: Option<RepositoryIdentity>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub repository_identity: Option<Option<RepositoryIdentity>>,
     pub default_model_selection: Option<ModelSelection>,
-    #[serde(default)]
-    pub default_thread_env_mode: Option<ThreadEnvMode>,
-    #[serde(default)]
-    pub auto_pull: Option<bool>,
-    #[serde(default)]
-    pub favicon_path: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub default_thread_env_mode: Option<Option<ThreadEnvMode>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub project_icon: Option<()>,
+    pub auto_pull: Option<bool>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub favicon_path: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub project_icon: Option<Option<ReceivedProjectIcon>>,
     pub scripts: Vec<ProjectScript>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tracked_folders: Option<Vec<ProjectTrackedFolder>>,
-    #[serde(default)]
-    pub pinned_at: Option<String>,
-    #[serde(default)]
-    pub archived_at: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub pinned_at: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub archived_at: Option<Option<String>>,
     pub created_at: String,
     pub updated_at: String,
 }

@@ -26,15 +26,15 @@ pub struct ThreadPullRequestLink {
     pub repository: String,
     pub number: i64,
     pub url: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repository_web_url: Option<String>,
     pub source: ThreadPullRequestLinkSource,
     pub linked_at: String,
     pub snapshot: Option<ThreadPullRequestSnapshot>,
     pub stack: Option<ThreadPullRequestStack>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watch: Option<ThreadPullRequestWatch>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ended_watch: Option<ThreadPullRequestWatch>,
 }
 
@@ -58,25 +58,45 @@ pub struct ThreadPullRequestSnapshot {
     pub is_draft: bool,
     pub updated_at: Option<String>,
     pub synced_at: String,
-    #[serde(default)]
-    pub closed_at: Option<String>,
-    #[serde(default)]
-    pub merged_at: Option<String>,
-    #[serde(default)]
-    pub author: Option<IssueActor>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub closed_at: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub merged_at: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub author: Option<Option<IssueActor>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub additions: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deletions: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changed_files: Option<i64>,
-    #[serde(default)]
-    pub review_decision: Option<PullRequestReviewDecision>,
-    #[serde(default)]
-    pub checks_state: Option<PullRequestChecksState>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub review_decision: Option<Option<PullRequestReviewDecision>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub checks_state: Option<Option<PullRequestChecksState>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mergeability: Option<PullRequestMergeability>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rebase_required: Option<bool>,
 }
 
@@ -108,27 +128,35 @@ pub struct ThreadPullRequestWatch {
     pub passed: bool,
     #[serde(default)]
     pub passed_checks: Vec<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owed_checks: Option<Vec<String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub awaiting_approval: Option<Vec<String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_announced: Option<bool>,
     pub remarks_through: String,
     pub remark_ids: Vec<String>,
     pub conflicting: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rebase_required: Option<bool>,
-    #[serde(default)]
-    pub merge_queue_removal_id: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub merge_queue_removal_id: Option<Option<String>>,
     pub wakes: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub awaiting_baseline: Option<ThreadPullRequestWatchAwaitingBaseline>,
-    #[serde(default)]
-    pub checks_awaited_since: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub checks_awaited_since: Option<Option<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checks_pending: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<String>,
 }
 

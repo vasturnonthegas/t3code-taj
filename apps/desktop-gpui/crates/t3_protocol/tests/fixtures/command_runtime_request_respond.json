@@ -1,0 +1,7 @@
+{
+  "type": "runtime-request.respond",
+  "commandId": "rec-approval-respond",
+  "threadId": "rec-approval",
+  "requestId": "runtime-request:provider:acpRegistry:provider-turn:provider-turn%3Aprovider%3AacpRegistry%3Anative-turn%3Aprovider-instance%253AdevReplay%253A3a8fca8c-1348-4688-b5c8-06f6c8bfe10d%253Aturn%253A1:native-request:3fd2315f-b509-4ddb-827c-5f534fd907ed-write-probe:94f20fe4-4e82-4338-b597-54cc9bbdf3c3",
+  "decision": "accept"
+}

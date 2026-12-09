@@ -19,7 +19,7 @@ pub struct ChatFileAttachment {
     pub name: String,
     pub mime_type: String,
     pub size_bytes: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<PastedTextAttachmentSource>,
 }
 
@@ -31,7 +31,7 @@ pub struct ChatImageAttachment {
     pub name: String,
     pub mime_type: String,
     pub size_bytes: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<SnapShotSource>,
 }
 
@@ -126,8 +126,12 @@ pub struct SnapShotAccessibilityNode2State {
     pub active: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub busy: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub checked: Option<SnapShotAccessibilityNodeStateChecked>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub checked: Option<Option<SnapShotAccessibilityNodeStateChecked>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub editable: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -154,23 +158,23 @@ pub struct SnapShotAccessibilityNodeBounds {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnapShotAccessibilityNodeState {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub busy: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checked: Option<SnapShotAccessibilityNodeStateChecked>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub editable: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expanded: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub focused: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visible: Option<bool>,
 }
 
@@ -189,12 +193,12 @@ pub struct SnapShotSource {
     pub captured_at: String,
     pub app_name: String,
     pub window_title: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accessible_text: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accessibility: Option<SnapShotAccessibility>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_identifier: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_icon_data_url: Option<String>,
 }

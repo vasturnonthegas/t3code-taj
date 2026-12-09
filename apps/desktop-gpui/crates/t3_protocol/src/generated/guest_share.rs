@@ -10,7 +10,7 @@ pub struct ThreadGuestMessage {
     pub text: String,
     pub status: ThreadGuestMessageStatus,
     pub submitted_at: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachments: Option<Vec<ChatAttachment>>,
 }
 

@@ -1,0 +1,17 @@
+{
+  "type": "thread.create",
+  "commandId": "rec-command_output-create",
+  "threadId": "rec-command_output",
+  "projectId": "rec-project",
+  "title": "Recorded command_output",
+  "createdBy": "user",
+  "creationSource": "web",
+  "modelSelection": {
+    "instanceId": "devReplay",
+    "model": "command-output"
+  },
+  "runtimeMode": "approval-required",
+  "interactionMode": "default",
+  "branch": null,
+  "worktreePath": null
+}

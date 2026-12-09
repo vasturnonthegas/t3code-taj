@@ -114,7 +114,7 @@ pub struct KeybindingsConfigParseError {
     pub tag: String,
     pub config_path: String,
     pub detail: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cause: Option<serde_json::Value>,
 }
 
@@ -163,6 +163,6 @@ pub struct KeybindingWhenNodeOr {
 pub struct ResolvedKeybindingRule {
     pub command: KeybindingCommand,
     pub shortcut: KeybindingShortcut,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when_ast: Option<KeybindingWhenNode>,
 }

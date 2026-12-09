@@ -67,7 +67,7 @@ pub struct ToolActivityIconNativeApp {
 #[serde(rename_all = "camelCase")]
 pub struct ToolActivityIconThemedLogo {
     pub logo_url: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logo_url_dark: Option<String>,
 }
 
@@ -75,9 +75,9 @@ pub struct ToolActivityIconThemedLogo {
 #[serde(rename_all = "camelCase")]
 pub struct ToolActivityIconWebsite {
     pub page_url: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub favicon_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub favicon_url_dark: Option<String>,
 }
 
@@ -107,7 +107,7 @@ pub struct ToolActivitySource {
     pub key: String,
     pub name: String,
     pub kind: ToolActivitySourceKind,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<ToolActivityIcon>,
 }
 
@@ -144,18 +144,18 @@ TurnTokenUsageMainAgent, "usageStatus" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TurnTokenUsageMainAgentComplete {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cached_input_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache_creation_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning_tokens: Option<i64>,
     pub has_subagents: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models: Option<Vec<String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_command: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_usage: Option<TurnTokenUsageMainAgentCompleteOtherUsage>,
     pub input_tokens: i64,
     pub output_tokens: i64,
@@ -171,23 +171,23 @@ pub struct TurnTokenUsageMainAgentCompleteOtherUsage {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TurnTokenUsageMainAgentPartial {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cached_input_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache_creation_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning_tokens: Option<i64>,
     pub has_subagents: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models: Option<Vec<String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_command: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_usage: Option<TurnTokenUsageMainAgentCompleteOtherUsage>,
     pub usage_status: TurnTokenUsageMainAgentPartialUsageStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_tokens: Option<i64>,
 }
 

@@ -3,6 +3,29 @@
 #[allow(unused_imports)]
 use super::*;
 
+crate::string_enum! {
+ProjectIconColor {
+    Gray = "gray",
+    Red = "red",
+    Orange = "orange",
+    Amber = "amber",
+    Yellow = "yellow",
+    Lime = "lime",
+    Green = "green",
+    Emerald = "emerald",
+    Teal = "teal",
+    Cyan = "cyan",
+    Sky = "sky",
+    Blue = "blue",
+    Indigo = "indigo",
+    Violet = "violet",
+    Purple = "purple",
+    Fuchsia = "fuchsia",
+    Pink = "pink",
+    Rose = "rose",
+}
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectScript {
@@ -11,15 +34,15 @@ pub struct ProjectScript {
     pub command: String,
     pub icon: ProjectScriptIcon,
     pub run_on_worktree_create: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_on_settle: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stop_on_settle: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub async_: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preview_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_open_preview: Option<bool>,
 }
 
@@ -39,6 +62,39 @@ ProjectScriptIcon {
 pub struct ProjectTrackedFolder {
     pub path: String,
     pub name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discovered: Option<bool>,
+}
+
+crate::tagged_union! {
+ReceivedProjectIcon, "kind" {
+    Lucide(ReceivedProjectIconLucide) = "lucide",
+    Emoji(ReceivedProjectIconEmoji) = "emoji",
+    Monogram(ReceivedProjectIconMonogram) = "monogram",
+} keep {
+}
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceivedProjectIconEmoji {
+    pub emoji: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceivedProjectIconLucide {
+    pub name: String,
+    pub color: ProjectIconColor,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monogram_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monogram: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceivedProjectIconMonogram {
+    pub text: String,
+    pub color: ProjectIconColor,
 }

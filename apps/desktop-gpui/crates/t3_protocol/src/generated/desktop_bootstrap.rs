@@ -9,7 +9,7 @@ pub struct DesktopBackendBootstrap {
     pub mode: String,
     pub no_browser: bool,
     pub port: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub t3_home: Option<String>,
     pub host: String,
     pub desktop_bootstrap_token: String,
@@ -21,11 +21,11 @@ pub struct DesktopBackendBootstrap {
     pub shell_environment_prepared: Option<bool>,
     pub tailscale_serve_enabled: bool,
     pub tailscale_serve_port: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_traces_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_metrics_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_logs_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub desktop_telemetry_fd: Option<i64>,

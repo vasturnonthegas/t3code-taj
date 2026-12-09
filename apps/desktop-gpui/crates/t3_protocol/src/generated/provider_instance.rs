@@ -9,9 +9,9 @@ crate::string_id!(ProviderDriverKind);
 #[serde(rename_all = "camelCase")]
 pub struct ProviderInstanceConfig {
     pub driver: ProviderDriverKind,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accent_color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment: Option<Vec<ProviderInstanceEnvironmentVariable>>,

@@ -1,0 +1,6 @@
+{
+  "type": "run.interrupt",
+  "commandId": "rec-interrupt-interrupt",
+  "threadId": "rec-interrupt",
+  "runId": "run:thread:rec-interrupt:ordinal:1"
+}

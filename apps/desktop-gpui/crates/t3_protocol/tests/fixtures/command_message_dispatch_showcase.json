@@ -1,0 +1,13 @@
+{
+  "type": "message.dispatch",
+  "commandId": "rec-showcase-send",
+  "threadId": "rec-showcase",
+  "messageId": "rec-showcase-msg",
+  "text": "go",
+  "attachments": [],
+  "dispatchMode": {
+    "type": "start_immediately"
+  },
+  "createdBy": "user",
+  "creationSource": "web"
+}

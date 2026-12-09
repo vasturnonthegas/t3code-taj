@@ -9,7 +9,7 @@ pub struct EasDeviceHostConfig {
     pub kind: String,
     pub id: String,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_id: Option<String>,
     #[serde(default = "default_eas_device_host_config_access_token")]
     pub access_token: SettingsSecretValue,
@@ -65,9 +65,9 @@ pub struct SshDeviceHostConfig {
     pub id: String,
     pub label: String,
     pub target: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub identity_file: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port: Option<i64>,
 }
 fn default_ssh_device_host_config_kind() -> String {

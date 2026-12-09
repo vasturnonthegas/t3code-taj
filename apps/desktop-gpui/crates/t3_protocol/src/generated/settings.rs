@@ -366,7 +366,7 @@ pub struct ClientServerSettingsPatchProjectSettingsOverridesValue {
         skip_serializing_if = "Option::is_none",
         with = "crate::serde_ext::tri_state"
     )]
-    pub worktree_cleanup: Option<Option<Option<WorktreeCleanup>>>,
+    pub worktree_cleanup: Option<Option<WorktreeCleanup>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -656,7 +656,7 @@ pub struct ProjectSettingsOverrides {
         skip_serializing_if = "Option::is_none",
         with = "crate::serde_ext::tri_state"
     )]
-    pub worktree_cleanup: Option<Option<Option<WorktreeCleanup>>>,
+    pub worktree_cleanup: Option<Option<WorktreeCleanup>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1139,17 +1139,17 @@ pub struct ServerSettingsError {
     pub tag: String,
     pub settings_path: String,
     pub operation: ServerSettingsOperation,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment_variable: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub managed_setting: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub managed_by: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_label: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cause: Option<serde_json::Value>,
 }
 
@@ -1593,7 +1593,7 @@ fn default_storage_cleanup_settings_worktree_keep_when() -> WorktreeKeepWhen {
 #[serde(rename_all = "camelCase")]
 pub struct TextGeneratorConfig {
     pub kind: TextGeneratorKind,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     pub base_url: String,
     #[serde(default = "default_text_generator_config_api_key")]
@@ -1619,7 +1619,7 @@ TextGeneratorKind {
 #[serde(rename_all = "camelCase")]
 pub struct UsageLimitSourceConfig {
     pub kind: UsageLimitSourceConfigKind,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     pub url: String,
     #[serde(default = "default_usage_limit_source_config_management_key")]

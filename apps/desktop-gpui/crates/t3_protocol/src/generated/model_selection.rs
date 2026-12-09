@@ -6,12 +6,9 @@ use super::*;
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelSelection {
-    #[serde(default)]
-    pub provider: Option<serde_json::Value>,
-    #[serde(default)]
-    pub instance_id: Option<serde_json::Value>,
-    pub model: serde_json::Value,
-    #[serde(default)]
+    pub instance_id: ProviderInstanceId,
+    pub model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub options: Option<ProviderOptionSelections>,
 }
 

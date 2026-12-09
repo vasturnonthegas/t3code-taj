@@ -63,11 +63,11 @@ pub struct CompactServerConfig {
     pub last_event_loop_stall: Option<ServerEventLoopStall>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server_time: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment_themes: Option<Vec<EnvironmentTheme>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_limit_sources: Option<Vec<Option<UsageLimitSourceSnapshot>>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host_pressure: Option<HostPressure>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sparse_settings: Option<std::collections::BTreeMap<String, serde_json::Value>>,
@@ -82,21 +82,21 @@ pub struct CompactServerConfig {
 #[serde(rename_all = "camelCase")]
 pub struct EnvironmentTheme {
     pub id: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<i64>,
     pub name: String,
     pub appearance: EnvironmentThemeAppearance,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub canvas: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accent: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub colors: Option<std::collections::BTreeMap<String, String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub variants: Option<EnvironmentThemeVariants>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub css: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
 }
 
@@ -110,9 +110,9 @@ EnvironmentThemeAppearance {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EnvironmentThemeVariants {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub light: Option<std::collections::BTreeMap<String, String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dark: Option<std::collections::BTreeMap<String, String>>,
 }
 
@@ -183,11 +183,11 @@ pub struct ServerConfig {
     pub last_event_loop_stall: Option<ServerEventLoopStall>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server_time: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment_themes: Option<Vec<EnvironmentTheme>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_limit_sources: Option<Vec<Option<UsageLimitSourceSnapshot>>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host_pressure: Option<HostPressure>,
 }
 
@@ -433,25 +433,25 @@ pub struct ServerFeatureFlags {
 pub struct ServerObservability {
     pub logs_directory_path: String,
     pub local_tracing_enabled: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_traces_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_traces_source: Option<OtlpEndpointSource>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_traces_variable: Option<String>,
     pub otlp_traces_enabled: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_metrics_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_metrics_source: Option<OtlpEndpointSource>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_metrics_variable: Option<String>,
     pub otlp_metrics_enabled: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_logs_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_logs_source: Option<OtlpEndpointSource>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub otlp_logs_variable: Option<String>,
     #[serde(default)]
     pub otlp_logs_enabled: bool,
@@ -473,31 +473,31 @@ pub struct ServerObservabilityBrowserTraceUpload {
 pub struct ServerProvider {
     pub instance_id: ProviderInstanceId,
     pub driver: ProviderDriverKind,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accent_color: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub badge_label: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub continuation: Option<ServerProviderContinuation>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub show_interaction_mode_toggle: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reports_context_window: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supported_runtime_modes: Option<Vec<Option<RuntimeMode>>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_conversation_rollback: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_text_generation: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setup: Option<ServerProviderSetup>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub native_sessions: Option<ServerProviderNativeSessions>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub configurable_providers: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime_paths: Option<ServerProviderRuntimePaths>,
@@ -513,14 +513,14 @@ pub struct ServerProvider {
     pub status: ServerProviderState,
     pub auth: ServerProviderAuth,
     pub checked_at: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub availability: Option<ServerProviderAvailability>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unavailable_reason: Option<String>,
     pub models: Vec<ServerProviderModel>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sub_providers: Option<Vec<ServerProviderSubProvider>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models_retained: Option<bool>,
@@ -536,7 +536,7 @@ pub struct ServerProvider {
     pub workspace_snapshots: Option<Vec<ServerProviderWorkspaceSnapshot>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_rescanned_at: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_limits: Option<ServerProviderUsageLimits>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version_advisory: Option<ServerProviderVersionAdvisory>,
@@ -554,23 +554,23 @@ pub struct ServerProvider {
 #[serde(rename_all = "camelCase")]
 pub struct ServerProviderAuth {
     pub status: ServerProviderAuthStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub type_: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub action: Option<AcpRegistryUrlAuthAction>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub can_logout: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subscription_sharing: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endpoint: Option<String>,
 }
 
@@ -637,31 +637,31 @@ pub struct ServerProviderContinuation {
 pub struct ServerProviderDelta {
     pub instance_id: ProviderInstanceId,
     pub driver: ProviderDriverKind,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accent_color: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon_url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub badge_label: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub continuation: Option<ServerProviderContinuation>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub show_interaction_mode_toggle: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reports_context_window: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supported_runtime_modes: Option<Vec<Option<RuntimeMode>>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_conversation_rollback: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_text_generation: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setup: Option<ServerProviderSetup>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub native_sessions: Option<ServerProviderNativeSessions>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub configurable_providers: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime_paths: Option<ServerProviderRuntimePaths>,
@@ -677,15 +677,15 @@ pub struct ServerProviderDelta {
     pub status: ServerProviderState,
     pub auth: ServerProviderAuth,
     pub checked_at: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub availability: Option<ServerProviderAvailability>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unavailable_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models: Option<Vec<ServerProviderModel>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sub_providers: Option<Vec<ServerProviderSubProvider>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models_retained: Option<bool>,
@@ -701,7 +701,7 @@ pub struct ServerProviderDelta {
     pub workspace_snapshots: Option<Vec<ServerProviderWorkspaceSnapshot>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_rescanned_at: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_limits: Option<ServerProviderUsageLimits>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version_advisory: Option<ServerProviderVersionAdvisory>,
@@ -720,20 +720,20 @@ pub struct ServerProviderDelta {
 pub struct ServerProviderModel {
     pub slug: String,
     pub name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub short_name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sub_provider: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aliases: Option<Vec<String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub badge: Option<String>,
     pub is_custom: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_default: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_legacy: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_text_generation: Option<bool>,
     pub capabilities: Option<ModelCapabilities>,
 }
@@ -744,7 +744,7 @@ pub struct ServerProviderNativeSessions {
     pub can_list: bool,
     pub can_load: bool,
     pub can_resume: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub can_delete: Option<bool>,
 }
 
@@ -768,19 +768,19 @@ pub struct ServerProviderSetup {
 #[serde(rename_all = "camelCase")]
 pub struct ServerProviderSkill {
     pub name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     pub path: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<String>,
     pub enabled: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub short_description: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_invocation_only: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_invocable: Option<bool>,
 }
 
@@ -788,9 +788,9 @@ pub struct ServerProviderSkill {
 #[serde(rename_all = "camelCase")]
 pub struct ServerProviderSlashCommand {
     pub name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input: Option<ServerProviderSlashCommandInput>,
 }
 
@@ -813,7 +813,7 @@ ServerProviderState {
 #[serde(rename_all = "camelCase")]
 pub struct ServerProviderSubProvider {
     pub name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unavailable_reason: Option<String>,
 }
 
@@ -822,7 +822,7 @@ pub struct ServerProviderSubProvider {
 pub struct ServerProviderUpdateRequiredModel {
     pub slug: String,
     pub name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub badge: Option<String>,
     pub min_version: String,
 }
@@ -877,14 +877,14 @@ pub struct ServerProviderWorkspaceSnapshot {
     pub cwd: String,
     pub checked_at: String,
     pub slash_commands: Vec<ServerProviderSlashCommand>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slash_commands_pending: Option<bool>,
     pub skills: Vec<ServerProviderSkill>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub option_descriptors: Option<Vec<ProviderOptionDescriptor>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models: Option<Vec<ServerProviderModel>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models_pending: Option<bool>,
 }
 

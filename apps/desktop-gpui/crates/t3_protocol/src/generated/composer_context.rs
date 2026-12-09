@@ -9,7 +9,7 @@ pub struct GuestMessageAttribution {
     pub guest_message_id: GuestMessageId,
     pub name: String,
     pub text: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub share_id: Option<GuestShareId>,
 }
 
@@ -17,7 +17,7 @@ pub struct GuestMessageAttribution {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationMessageContext {
     pub version: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub guest: Option<GuestMessageAttribution>,
     pub records: Vec<serde_json::Value>,
 }

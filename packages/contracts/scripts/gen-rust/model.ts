@@ -256,7 +256,20 @@ export class Model {
       return `crate::LenientVec<${this.resolve(node(element), { ...hint, name: `${hint.name}Item` })}>`;
     }
     if (isOptionalAst(from.ast) && !isOptionalAst(to.ast)) return this.resolve(node(to), hint);
+    if (this.isLooseSourceOf(from, to)) return this.resolve(node(to), hint);
     return this.resolve(node(from), hint);
+  }
+
+  /** A legacy-tolerant source struct (`Unknown` fields) whose encode writes the stricter `to` shape. */
+  private isLooseSourceOf(from: SchemaLike, to: SchemaLike): boolean {
+    const fromShape = this.shapeOf(node(from));
+    const toShape = this.shapeOf(node(to));
+    if (fromShape === undefined || toShape === undefined) return false;
+    const fromKeys = new Map(fromShape);
+    return (
+      toShape.every(([key]) => fromKeys.has(key)) &&
+      fromShape.some(([, value]) => isOpaqueAst(value.ast))
+    );
   }
 
   /** `ForwardCompatibleArray(element)`: unreadable elements are dropped instead of failing. */
@@ -638,24 +651,35 @@ export class Model {
     return name;
   }
 
-  private nonNullish(n: Node): Node {
+  /** Peels optional/brandless wrappers and nested unions: the non-nullish members plus whether `null` is allowed. */
+  private nullable(n: Node): { readonly core: Node; readonly hasNull: boolean } {
+    const members: Array<Node> = [];
+    let hasNull = false;
+    const visit = (current: Node) => {
+      const s = current.s;
+      if (s !== undefined && s.schema !== undefined && s.identifier === undefined && !s.members) {
+        visit(node(s.schema));
+        return;
+      }
+      const unnamedUnion =
+        current.ast._tag === "Union" && this.exportOf(current) === undefined && !s?.literals;
+      if (!unnamedUnion) {
+        if (current.ast._tag === "Null") hasNull = true;
+        else if (!isNullish(current.ast)) members.push(current);
+        return;
+      }
+      for (const member of s?.members?.map(node) ??
+        (current.ast as SchemaAST.Union).types.map(astNode))
+        visit(member);
+    };
+    visit(n);
+    if (members.length === 1) return { core: members[0]!, hasNull };
     const s = n.s;
-    if (s !== undefined && s.schema !== undefined && s.identifier === undefined && !s.members) {
-      return this.nonNullish(node(s.schema));
-    }
-    if (n.ast._tag !== "Union") return n;
-    const members = (s?.members?.map(node) ?? n.ast.types.map(astNode)).filter(
-      (member) => !isNullish(member.ast),
-    );
-    return members.length === 1 ? members[0]! : n;
-  }
-
-  private hasNull(n: Node): boolean {
-    const s = n.s;
-    if (s !== undefined && s.schema !== undefined && s.identifier === undefined && !s.members) {
-      return this.hasNull(node(s.schema));
-    }
-    return n.ast._tag === "Union" && n.ast.types.some((member) => member._tag === "Null");
+    const unwrapped =
+      s !== undefined && s.schema !== undefined && s.identifier === undefined && !s.members
+        ? node(s.schema)
+        : n;
+    return { core: members.length === 0 ? n : unwrapped, hasNull };
   }
 
   private field(wire: string, n: Node, hint: Hint): Field {
@@ -663,7 +687,7 @@ export class Model {
     const s = n.s;
     const base = { wire, ident };
     if (s?.from !== undefined && s.to !== undefined && isOpaqueAst(s.from.ast)) {
-      const inner = this.resolve(this.nonNullish(node(s.to)), hint);
+      const inner = this.resolve(this.nullable(node(s.to)).core, hint);
       const keyOptional = isOptionalAst(s.from.ast);
       return {
         ...base,
@@ -696,14 +720,10 @@ export class Model {
       return { ...base, ty, attrs: [], defaultJson };
     }
     if (isOptionalAst(n.ast)) {
-      const inner =
-        s?.schema !== undefined
-          ? node(s.schema)
-          : n.ast._tag === "Union"
-            ? this.nonNullishUndefined(n.ast)
-            : astNode(stripContext(n.ast));
-      if (this.hasNull(inner)) {
-        const ty = this.resolve(this.nonNullish(inner), hint);
+      const { core, hasNull } = this.nullable(n);
+      const resolved = this.resolve(core, hint);
+      const ty = resolved.replace(/^Option<(.*)>$/, "$1");
+      if (hasNull || ty !== resolved) {
         return {
           ...base,
           ty: `Option<Option<${ty}>>`,
@@ -714,8 +734,6 @@ export class Model {
           ],
         };
       }
-      const ty = this.resolve(inner, hint);
-      if (ty.startsWith("Option<")) return { ...base, ty, attrs: ["default"] };
       return {
         ...base,
         ty: `Option<${ty}>`,
@@ -724,11 +742,6 @@ export class Model {
     }
     const ty = this.resolve(n, hint);
     return { ...base, ty, attrs: [] };
-  }
-
-  private nonNullishUndefined(ast: SchemaAST.Union): Node {
-    const members = ast.types.filter((member) => member._tag !== "Undefined");
-    return members.length === 1 ? astNode(members[0]!) : astNode(stripContext(ast));
   }
 
   private readonly renames = new Map<string, string>();

@@ -1,0 +1,13 @@
+{
+  "type": "message.dispatch",
+  "commandId": "rec-command_output-send",
+  "threadId": "rec-command_output",
+  "messageId": "rec-command_output-msg",
+  "text": "go",
+  "attachments": [],
+  "dispatchMode": {
+    "type": "start_immediately"
+  },
+  "createdBy": "user",
+  "creationSource": "web"
+}

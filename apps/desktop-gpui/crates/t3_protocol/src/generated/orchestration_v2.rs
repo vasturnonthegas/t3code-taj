@@ -37,26 +37,34 @@ pub struct OrchestrationV2AppThread {
     pub interaction_mode: ProviderInteractionMode,
     pub branch: Option<String>,
     pub worktree_path: Option<String>,
-    #[serde(default)]
-    pub linked_pull_request: Option<ThreadLinkedPullRequest>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub linked_pull_request: Option<Option<ThreadLinkedPullRequest>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pull_requests: Option<Vec<ThreadPullRequestLink>>,
-    #[serde(default)]
-    pub branch_pull_request: Option<ThreadLinkedPullRequest>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub branch_pull_request: Option<Option<ThreadLinkedPullRequest>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub issues: Option<Vec<ThreadIssueLink>>,
     pub active_provider_thread_id: Option<ProviderThreadId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history_origin: Option<OrchestrationV2ThreadHistoryOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link_origin: Option<OrchestrationV2LinkOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_from: Option<OrchestrationV2DelegatedFrom>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workflow_run: Option<OrchestrationV2WorkflowOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handoff: Option<OrchestrationV2ThreadHandoff>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moved_subagent_branches: Option<Vec<String>>,
     pub lineage: OrchestrationV2AppThreadLineage,
     pub forked_from: Option<OrchestrationV2TurnItemForkSource>,
@@ -67,50 +75,118 @@ pub struct OrchestrationV2AppThread {
     pub settled_override: Option<OrchestrationV2ThreadShellSettledOverride>,
     #[serde(default)]
     pub settled_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub unsettled_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub snoozed_until: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub snoozed_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub last_snooze_wake_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub limit_recovery: Option<OrchestrationV2LimitRecovery>,
-    #[serde(default)]
-    pub guest_share: Option<ThreadGuestShare>,
-    #[serde(default)]
-    pub pinned_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub auto_settle_disabled_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub pin_order_key: Option<String>,
-    #[serde(default)]
-    pub active_order_key: Option<String>,
-    #[serde(default)]
-    pub active_order_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub unsettled_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub snoozed_until: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub snoozed_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_snooze_wake_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub limit_recovery: Option<Option<OrchestrationV2LimitRecovery>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub guest_share: Option<Option<ThreadGuestShare>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub pinned_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub auto_settle_disabled_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub pin_order_key: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub active_order_key: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub active_order_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
-    #[serde(default)]
-    pub group: Option<ThreadGroup>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub group: Option<Option<ThreadGroup>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_overrides: Option<ThreadToolOverrides>,
     #[serde(default)]
     pub last_visited_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
     pub opens: Option<Option<OrchestrationV2ThreadOpens>>,
-    #[serde(default)]
-    pub title_regeneration: Option<OrchestrationV2AppThreadTitleRegeneration>,
-    #[serde(default)]
-    pub last_title_regeneration: Option<OrchestrationV2ThreadShellLastTitleRegeneration>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub title_regeneration: Option<Option<OrchestrationV2AppThreadTitleRegeneration>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_title_regeneration: Option<Option<OrchestrationV2ThreadShellLastTitleRegeneration>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title_renamed: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rollback_request_id: Option<CommandId>,
-    #[serde(default)]
-    pub rollback_failure: Option<OrchestrationV2AppThreadRollbackFailure>,
-    #[serde(default)]
-    pub rollback_unrestored: Option<OrchestrationV2AppThreadRollbackUnrestored>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub rollback_failure: Option<Option<OrchestrationV2AppThreadRollbackFailure>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub rollback_unrestored: Option<Option<OrchestrationV2AppThreadRollbackUnrestored>>,
     pub deleted_at: Option<crate::IsoDateTime>,
 }
 
@@ -120,9 +196,9 @@ pub struct OrchestrationV2AppThreadLineage {
     pub parent_thread_id: Option<ThreadId>,
     pub relationship_to_parent: Option<OrchestrationV2AppThreadLineageRelationshipToParent>,
     pub root_thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub side_chat: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workflow_step: Option<bool>,
 }
 
@@ -166,7 +242,7 @@ pub struct OrchestrationV2Checkpoint {
     pub ordinal_within_scope: i64,
     pub app_run_ordinal: Option<i64>,
     pub ref_: CheckpointRef,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conversation_only: Option<bool>,
     pub status: OrchestrationV2CheckpointStatus,
     pub files: Vec<OrchestrationV2CheckpointFileSummary>,
@@ -318,7 +394,7 @@ OrchestrationV2Command, "type" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandCheckpointRollback {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restore_files: Option<bool>,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
@@ -353,16 +429,16 @@ pub struct OrchestrationV2CommandDelegatedTaskRequest {
     pub parent_run_id: RunId,
     pub parent_node_id: NodeId,
     pub task: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     pub model_selection: ModelSelection,
     pub runtime_mode: RuntimeMode,
     pub interaction_mode: ProviderInteractionMode,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_strategy: Option<OrchestrationV2ThreadLaunchWorkspaceStrategy>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completion_wake: Option<OrchestrationV2CommandDelegatedTaskRequestCompletionWake>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_at: Option<crate::IsoDateTime>,
 }
 
@@ -385,54 +461,54 @@ pub struct OrchestrationV2CommandDelegatedTaskWakePolicy {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandMessageDispatch {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notification: Option<OrchestrationV2Notification>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub guest_message_id: Option<GuestMessageId>,
     pub created_by: OrchestrationV2Actor,
     pub creation_source: OrchestrationV2CreationSource,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scheduled_task_id: Option<ScheduledTaskId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sender_thread_id: Option<ThreadId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_sender: Option<OrchestrationV2LinkedSender>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idle_compaction: Option<OrchestrationV2IdleCompaction>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fresh_context: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_schema: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub message_id: MessageId,
     pub text: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context: Option<OrchestrationMessageContext>,
     pub attachments: Vec<ChatAttachment>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title_seed: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_selection: Option<ModelSelection>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_plan_ref: Option<OrchestrationV2RunSourcePlanRef>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restart_continuation_of_run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_limit_continuation_of_run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manual_continuation_of_run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steer_follow_up_of_run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steer_follow_up_after_run_ordinal: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_limit_recovery_request_id: Option<CommandId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delivery_intent: Option<OrchestrationV2CommandMessageDispatchDeliveryIntent>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub explicit_queue: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_completion: Option<OrchestrationV2ConversationMessageDelegatedCompletion>,
     pub dispatch_mode: OrchestrationV2CommandMessageDispatchDispatchMode,
 }
@@ -459,7 +535,7 @@ OrchestrationV2CommandMessageDispatchDispatchMode, "type" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandMessageDispatchDispatchModeDeferStart {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_strategy: Option<OrchestrationV2ThreadLaunchWorkspaceStrategy>,
 }
 
@@ -484,7 +560,7 @@ pub struct OrchestrationV2CommandOutputError {
     pub tag: String,
     pub thread_id: ThreadId,
     pub message: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cause: Option<serde_json::Value>,
 }
 
@@ -535,7 +611,7 @@ pub struct OrchestrationV2CommandProviderSessionDetach {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub provider_session_id: ProviderSessionId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
 
@@ -559,15 +635,15 @@ pub struct OrchestrationV2CommandQueuedMessagePromoteToSteer {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandQueuedRunEdit {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_selection: Option<ModelSelection>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context: Option<OrchestrationMessageContext>,
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub run_id: RunId,
     pub text: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachments: Option<Vec<ChatAttachment>>,
 }
 
@@ -601,9 +677,9 @@ pub struct OrchestrationV2CommandRunInterrupt {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub run_id: RunId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hold_queue: Option<bool>,
 }
 
@@ -613,13 +689,13 @@ pub struct OrchestrationV2CommandRuntimeRequestRespond {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub request_id: RuntimeRequestId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decision: Option<ProviderApprovalDecision>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feedback: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answers: Option<std::collections::BTreeMap<String, serde_json::Value>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachments_by_question_id:
         Option<std::collections::BTreeMap<String, Vec<UserInputAttachmentsValueItem>>>,
 }
@@ -639,7 +715,7 @@ pub struct OrchestrationV2CommandThreadAutoSettle {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub snapshot_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settled_at: Option<crate::IsoDateTime>,
 }
 
@@ -660,26 +736,26 @@ pub struct OrchestrationV2CommandThreadCreate {
     pub thread_id: ThreadId,
     pub project_id: ProjectId,
     pub title: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title_renamed: Option<bool>,
     pub model_selection: ModelSelection,
     pub runtime_mode: RuntimeMode,
     pub interaction_mode: ProviderInteractionMode,
     pub branch: Option<String>,
     pub worktree_path: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_overrides: Option<ThreadToolOverrides>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<ThreadGroup>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link_origin: Option<OrchestrationV2LinkOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_from: Option<OrchestrationV2DelegatedFrom>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workflow_run: Option<OrchestrationV2WorkflowOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub imported_native_thread: Option<OrchestrationV2CommandThreadCreateImportedNativeThread>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial_message: Option<OrchestrationV2CommandThreadCreateInitialMessage>,
 }
 
@@ -698,7 +774,7 @@ pub struct OrchestrationV2CommandThreadCreatedRecord {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2CommandThreadCreateImportedNativeThread {
     pub ref_: OrchestrationV2CommandThreadCreateImportedNativeThreadRef,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub metadata: Option<OrchestrationV2ProviderThreadNativeMetadata>,
 }
 
@@ -716,17 +792,17 @@ pub struct OrchestrationV2CommandThreadCreateInitialMessage {
     pub message_id: MessageId,
     pub text: String,
     pub attachments: Vec<ChatAttachment>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context: Option<OrchestrationMessageContext>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title_seed: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scheduled_task_id: Option<ScheduledTaskId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sender_thread_id: Option<ThreadId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_schema: Option<std::collections::BTreeMap<String, serde_json::Value>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_strategy: Option<OrchestrationV2ThreadLaunchWorkspaceStrategy>,
 }
 
@@ -735,7 +811,7 @@ pub struct OrchestrationV2CommandThreadCreateInitialMessage {
 pub struct OrchestrationV2CommandThreadDelete {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only_if_unused: Option<bool>,
 }
 
@@ -748,11 +824,11 @@ pub struct OrchestrationV2CommandThreadFork {
     pub source_thread_id: ThreadId,
     pub target_thread_id: ThreadId,
     pub source_point: OrchestrationV2ThreadForkSourcePoint,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub side_chat: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_at: Option<crate::IsoDateTime>,
 }
 
@@ -762,8 +838,12 @@ pub struct OrchestrationV2CommandThreadGroupSet {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub group: Option<ThreadGroup>,
-    #[serde(default)]
-    pub expected_group: Option<ThreadGroup>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub expected_group: Option<Option<ThreadGroup>>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -818,7 +898,7 @@ pub struct OrchestrationV2CommandThreadMergeBack {
     pub source_thread_id: ThreadId,
     pub target_thread_id: ThreadId,
     pub source_point: OrchestrationV2ThreadForkSourcePoint,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_at: Option<crate::IsoDateTime>,
 }
 
@@ -827,26 +907,50 @@ pub struct OrchestrationV2CommandThreadMergeBack {
 pub struct OrchestrationV2CommandThreadMetadataUpdate {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub regenerate_title: Option<bool>,
-    #[serde(default)]
-    pub branch: Option<String>,
-    #[serde(default)]
-    pub worktree_path: Option<String>,
-    #[serde(default)]
-    pub expected_worktree_path: Option<String>,
-    #[serde(default)]
-    pub expected_branch: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub branch: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub worktree_path: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub expected_worktree_path: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub expected_branch: Option<Option<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub continuation: Option<OrchestrationV2CommandThreadMetadataUpdateContinuation>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_empty: Option<bool>,
-    #[serde(default)]
-    pub limit_recovery: Option<OrchestrationV2LimitRecoveryUpdate>,
-    #[serde(default)]
-    pub linked_pull_request: Option<ThreadLinkedPullRequest>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub limit_recovery: Option<Option<OrchestrationV2LimitRecoveryUpdate>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub linked_pull_request: Option<Option<ThreadLinkedPullRequest>>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -861,7 +965,7 @@ pub struct OrchestrationV2CommandThreadMetadataUpdateContinuation {
 pub struct OrchestrationV2CommandThreadPin {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_key: Option<String>,
 }
 
@@ -883,7 +987,7 @@ pub struct OrchestrationV2CommandThreadPullRequestLink {
     pub number: i64,
     pub url: String,
     pub source: ThreadPullRequestLinkSource,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repository_web_url: Option<String>,
 }
 
@@ -895,7 +999,7 @@ pub struct OrchestrationV2CommandThreadPullRequestLinkSync {
     pub host: String,
     pub repository: String,
     pub number: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
     pub snapshot: ThreadPullRequestSnapshot,
     pub stack: Option<ThreadPullRequestStack>,
@@ -910,7 +1014,7 @@ pub struct OrchestrationV2CommandThreadPullRequestSync {
     pub snapshot_sequence: i64,
     pub expected: OrchestrationV2CommandThreadPullRequestSyncExpected,
     pub branch_pull_request: Option<ThreadLinkedPullRequest>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_pull_request: Option<ThreadLinkedPullRequest>,
 }
 
@@ -943,13 +1047,17 @@ pub struct OrchestrationV2CommandThreadPullRequestWatch {
     pub repository: String,
     pub number: i64,
     pub watching: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<PullRequestWatchUntil>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checks_pending: Option<bool>,
-    #[serde(default)]
-    pub expected_ended_watch: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub expected_ended_watch: Option<Option<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<OrchestrationV2CommandThreadPullRequestWatchLink>,
 }
 
@@ -958,7 +1066,7 @@ pub struct OrchestrationV2CommandThreadPullRequestWatch {
 pub struct OrchestrationV2CommandThreadPullRequestWatchLink {
     pub url: String,
     pub source: ThreadPullRequestLinkSource,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repository_web_url: Option<String>,
 }
 
@@ -975,9 +1083,9 @@ pub struct OrchestrationV2CommandThreadRuntimeModeSet {
 pub struct OrchestrationV2CommandThreadSettle {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_latest_run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settled_at: Option<crate::IsoDateTime>,
 }
 
@@ -994,9 +1102,9 @@ pub struct OrchestrationV2CommandThreadSnooze {
 pub struct OrchestrationV2CommandThreadStop {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stop_delegated_tasks: Option<bool>,
 }
 
@@ -1015,9 +1123,9 @@ pub struct OrchestrationV2CommandThreadTitleRegenerationComplete {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub request_id: CommandId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<ThreadTitleRegenerationOutcome>,
 }
 
@@ -1035,8 +1143,12 @@ pub struct OrchestrationV2CommandThreadUnsettle {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub reason: String,
-    #[serde(default)]
-    pub restore_unsettled_at: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub restore_unsettled_at: Option<Option<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1061,9 +1173,9 @@ pub struct OrchestrationV2CommandThreadVisit {
     pub command_id: CommandId,
     pub thread_id: ThreadId,
     pub visited_at: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opened: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub search_query: Option<String>,
 }
 
@@ -1084,8 +1196,12 @@ pub struct OrchestrationV2ContextCapabilities {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ContextHandoff {
     pub id: ContextHandoffId,
-    #[serde(default)]
-    pub transfer_id: Option<ContextTransferId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub transfer_id: Option<Option<ContextTransferId>>,
     pub thread_id: ThreadId,
     pub target_run_id: RunId,
     pub from_provider_thread_ids: Vec<ProviderThreadId>,
@@ -1095,11 +1211,11 @@ pub struct OrchestrationV2ContextHandoff {
     pub status: OrchestrationV2ContextHandoffStatus,
     pub summary_message_id: Option<MessageId>,
     pub summary_text: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history: Option<OrchestrationV2ContextHandoffHistory>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delivery: Option<OrchestrationV2ContextHandoffDelivery>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail_in_turn_item: Option<bool>,
     pub created_by_provider_instance_id: Option<ProviderInstanceId>,
     pub created_at: crate::IsoDateTime,
@@ -1118,10 +1234,10 @@ pub struct OrchestrationV2ContextHandoffCoveredRunOrdinals {
 pub struct OrchestrationV2ContextHandoffDelivery {
     pub native_thread_id: String,
     pub status: OrchestrationV2ContextHandoffDeliveryStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
     pub item_ids: Vec<TurnItemId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub omitted_item_ids: Option<Vec<TurnItemId>>,
 }
 
@@ -1139,7 +1255,7 @@ pub struct OrchestrationV2ContextHandoffHistory {
     pub messages: Vec<OrchestrationV2HistoricalMessage>,
     pub coverage: String,
     pub omitted_items: i64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub omitted_item_ids: Option<Vec<TurnItemId>>,
 }
 
@@ -1156,15 +1272,15 @@ OrchestrationV2ContextHandoffStatus {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ContextSourcePoint {
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checkpoint_id: Option<CheckpointId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_item_id: Option<TurnItemId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_thread_ref: Option<OrchestrationV2ProviderRef>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_turn_ref: Option<OrchestrationV2ProviderRef>,
 }
 
@@ -1178,7 +1294,7 @@ pub struct OrchestrationV2ContextTransfer {
     pub source_point: OrchestrationV2ContextSourcePoint,
     pub base_point: Option<OrchestrationV2ContextSourcePoint>,
     pub source_provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_token_usage: Option<OrchestrationV2ProviderTurnTokenUsage>,
     pub target_provider_instance_id: Option<ProviderInstanceId>,
     pub target_run_id: Option<RunId>,
@@ -1238,21 +1354,21 @@ OrchestrationV2ContextTransferType {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ConversationMessage {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notification: Option<OrchestrationV2Notification>,
     pub created_by: OrchestrationV2Actor,
     pub creation_source: OrchestrationV2CreationSource,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scheduled_task_id: Option<ScheduledTaskId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follows_thread_selection: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sender_thread_id: Option<ThreadId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_sender: Option<OrchestrationV2LinkedSender>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idle_compaction: Option<OrchestrationV2IdleCompaction>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workflow_script: Option<bool>,
     pub id: MessageId,
     pub thread_id: ThreadId,
@@ -1260,13 +1376,13 @@ pub struct OrchestrationV2ConversationMessage {
     pub node_id: Option<NodeId>,
     pub role: OrchestrationV2LatestVisibleMessageSummaryRole,
     pub text: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context: Option<OrchestrationMessageContext>,
     pub attachments: Vec<ChatAttachment>,
     pub streaming: bool,
     pub created_at: crate::IsoDateTime,
     pub updated_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_completion: Option<OrchestrationV2ConversationMessageDelegatedCompletion>,
 }
 
@@ -1347,9 +1463,9 @@ pub struct OrchestrationV2DispatchCommandError {
     pub command_id: CommandId,
     pub command_type: String,
     pub message: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cause: Option<serde_json::Value>,
 }
 
@@ -1396,15 +1512,15 @@ OrchestrationV2DomainEvent, "type" {
 pub struct OrchestrationV2DomainEventCheckpointCaptured {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2Checkpoint,
@@ -1415,15 +1531,15 @@ pub struct OrchestrationV2DomainEventCheckpointCaptured {
 pub struct OrchestrationV2DomainEventCheckpointRollbackRequested {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2CheckpointRollbackRequest,
@@ -1434,15 +1550,15 @@ pub struct OrchestrationV2DomainEventCheckpointRollbackRequested {
 pub struct OrchestrationV2DomainEventCheckpointScopeCreated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2CheckpointScope,
@@ -1453,15 +1569,15 @@ pub struct OrchestrationV2DomainEventCheckpointScopeCreated {
 pub struct OrchestrationV2DomainEventContextHandoffUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2ContextHandoff,
@@ -1472,15 +1588,15 @@ pub struct OrchestrationV2DomainEventContextHandoffUpdated {
 pub struct OrchestrationV2DomainEventContextTransferCreated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2ContextTransfer,
@@ -1491,15 +1607,15 @@ pub struct OrchestrationV2DomainEventContextTransferCreated {
 pub struct OrchestrationV2DomainEventMessageUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2ConversationMessage,
@@ -1510,15 +1626,15 @@ pub struct OrchestrationV2DomainEventMessageUpdated {
 pub struct OrchestrationV2DomainEventNodeUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2ExecutionNode,
@@ -1529,15 +1645,15 @@ pub struct OrchestrationV2DomainEventNodeUpdated {
 pub struct OrchestrationV2DomainEventPlanUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2PlanArtifact,
@@ -1548,15 +1664,15 @@ pub struct OrchestrationV2DomainEventPlanUpdated {
 pub struct OrchestrationV2DomainEventProviderSessionAttached {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub type_: OrchestrationV2DomainEventProviderSessionAttachedType,
@@ -1575,15 +1691,15 @@ OrchestrationV2DomainEventProviderSessionAttachedType {
 pub struct OrchestrationV2DomainEventProviderSessionDetached {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2ProviderSessionDetached,
@@ -1594,15 +1710,15 @@ pub struct OrchestrationV2DomainEventProviderSessionDetached {
 pub struct OrchestrationV2DomainEventProviderThreadUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2ProviderThread,
@@ -1613,15 +1729,15 @@ pub struct OrchestrationV2DomainEventProviderThreadUpdated {
 pub struct OrchestrationV2DomainEventProviderTurnUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2ProviderTurn,
@@ -1632,15 +1748,15 @@ pub struct OrchestrationV2DomainEventProviderTurnUpdated {
 pub struct OrchestrationV2DomainEventRunAttemptCreated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2RunAttempt,
@@ -1651,15 +1767,15 @@ pub struct OrchestrationV2DomainEventRunAttemptCreated {
 pub struct OrchestrationV2DomainEventRunBackgroundWorkCancelled {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2RunBackgroundWorkCancelled,
@@ -1670,15 +1786,15 @@ pub struct OrchestrationV2DomainEventRunBackgroundWorkCancelled {
 pub struct OrchestrationV2DomainEventRunCreated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2Run,
@@ -1689,15 +1805,15 @@ pub struct OrchestrationV2DomainEventRunCreated {
 pub struct OrchestrationV2DomainEventRunOutputSubmitted {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2RunOutputSubmitted,
@@ -1708,15 +1824,15 @@ pub struct OrchestrationV2DomainEventRunOutputSubmitted {
 pub struct OrchestrationV2DomainEventRuntimeRequestUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2RuntimeRequest,
@@ -1727,15 +1843,15 @@ pub struct OrchestrationV2DomainEventRuntimeRequestUpdated {
 pub struct OrchestrationV2DomainEventSubagentUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2Subagent,
@@ -1746,15 +1862,15 @@ pub struct OrchestrationV2DomainEventSubagentUpdated {
 pub struct OrchestrationV2DomainEventThreadArchived {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub type_: OrchestrationV2DomainEventThreadArchivedType,
@@ -1795,15 +1911,15 @@ OrchestrationV2DomainEventThreadArchivedType {
 pub struct OrchestrationV2DomainEventThreadCreated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2AppThread,
@@ -1814,15 +1930,15 @@ pub struct OrchestrationV2DomainEventThreadCreated {
 pub struct OrchestrationV2DomainEventThreadPullRequestLinkUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: ThreadPullRequestLink,
@@ -1833,15 +1949,15 @@ pub struct OrchestrationV2DomainEventThreadPullRequestLinkUpdated {
 pub struct OrchestrationV2DomainEventThreadVisitRecorded {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2ThreadVisit,
@@ -1852,15 +1968,15 @@ pub struct OrchestrationV2DomainEventThreadVisitRecorded {
 pub struct OrchestrationV2DomainEventTurnItemUpdated {
     pub id: EventId,
     pub thread_id: ThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_event_id: Option<RawEventId>,
     pub occurred_at: crate::IsoDateTime,
     pub payload: OrchestrationV2TurnItem,
@@ -1921,11 +2037,11 @@ OrchestrationV2ExecutionNodeStatus {
 pub struct OrchestrationV2FileChangeDetail {
     pub operation: String,
     pub path: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub old_path: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_type: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mime_type: Option<String>,
 }
 
@@ -1933,11 +2049,11 @@ pub struct OrchestrationV2FileChangeDetail {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2FileSearchResult {
     pub file_name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub column: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preview: Option<String>,
 }
 
@@ -1947,7 +2063,7 @@ pub struct OrchestrationV2GetShellSnapshotError {
     #[serde(rename = "_tag")]
     pub tag: String,
     pub message: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cause: Option<serde_json::Value>,
 }
 
@@ -1958,7 +2074,7 @@ pub struct OrchestrationV2GetThreadProjectionError {
     pub tag: String,
     pub thread_id: ThreadId,
     pub message: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cause: Option<serde_json::Value>,
 }
 
@@ -1976,7 +2092,7 @@ OrchestrationV2HandoffRequestStatus {
 pub struct OrchestrationV2HistoricalMessage {
     pub role: OrchestrationV2HistoricalMessageRole,
     pub text: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_status: Option<String>,
     pub thread_id: ThreadId,
     pub run_id: Option<RunId>,
@@ -2029,12 +2145,12 @@ OrchestrationV2LatestVisibleMessageSummaryRole {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2LimitRecovery {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request_id: Option<CommandId>,
     pub run_id: RunId,
     pub reset_at: String,
     pub auto_resume: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snooze: Option<bool>,
 }
 
@@ -2043,9 +2159,9 @@ pub struct OrchestrationV2LimitRecovery {
 pub struct OrchestrationV2LimitRecoveryUpdate {
     pub run_id: RunId,
     pub reset_at: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_resume: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snooze: Option<bool>,
 }
 
@@ -2062,9 +2178,9 @@ pub struct OrchestrationV2LinkedSender {
 pub struct OrchestrationV2LinkOrigin {
     pub session_id: String,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub access: Option<AuthMcpClientAccess>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adopted: Option<bool>,
 }
 
@@ -2097,11 +2213,11 @@ OrchestrationV2NativeRefStrength {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2Notification {
     pub source: OrchestrationV2NotificationSource,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_run_id: Option<RunId>,
     pub outcome: OrchestrationV2NotificationSourceMonitorPullRequestSectionOutcome,
     pub summary: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
 }
 
@@ -2122,16 +2238,16 @@ OrchestrationV2NotificationSource, "kind" {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2NotificationSourceDelegatedTask {
     pub task_ids: Vec<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub child_thread_id: Option<ThreadId>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2NotificationSourceMonitor {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pull_request: Option<OrchestrationV2NotificationSourceMonitorPullRequest>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_pull_requests: Option<Vec<OrchestrationV2NotificationSourceMonitorPullRequest>>,
 }
 
@@ -2143,9 +2259,9 @@ pub struct OrchestrationV2NotificationSourceMonitorPullRequest {
     pub number: i64,
     pub watch_started_at: String,
     pub head_sha: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watch_ended: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<OrchestrationV2NotificationSourceMonitorPullRequestSection>,
 }
 
@@ -2170,7 +2286,7 @@ OrchestrationV2NotificationSourceMonitorPullRequestSectionOutcome {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2NotificationSourceSubagent {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub child_thread_id: Option<ThreadId>,
 }
 
@@ -2212,56 +2328,56 @@ OrchestrationV2PendingBackgroundTask2, "kind" {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2PendingBackgroundTask2Command {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub command: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item_id: Option<TurnItemId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_thread_id: Option<ThreadId>,
     pub task_id: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_task_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub native_item_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub awaited: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub needs_user_action: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub needs_user_action_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2PendingBackgroundTask2Subagent {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub command: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item_id: Option<TurnItemId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_thread_id: Option<ThreadId>,
     pub task_id: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_task_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub native_item_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub awaited: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub needs_user_action: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub needs_user_action_at: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_id: Option<ProviderInstanceId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub child_thread_id: Option<ThreadId>,
 }
 
@@ -2361,9 +2477,9 @@ pub struct OrchestrationV2PendingRuntimeRequestSummary {
     pub id: RuntimeRequestId,
     pub kind: OrchestrationV2PendingRuntimeRequestSummaryKind,
     pub created_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocking: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_only: Option<bool>,
 }
 
@@ -2396,7 +2512,7 @@ pub struct OrchestrationV2PlanArtifactProposedPlan {
     pub run_id: Option<RunId>,
     pub node_id: NodeId,
     pub status: OrchestrationV2PlanArtifactProposedPlanStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail_in_turn_item: Option<bool>,
     pub markdown: String,
 }
@@ -2418,10 +2534,10 @@ pub struct OrchestrationV2PlanArtifactTodoList {
     pub run_id: Option<RunId>,
     pub node_id: NodeId,
     pub status: OrchestrationV2PlanArtifactProposedPlanStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail_in_turn_item: Option<bool>,
     pub steps: Vec<OrchestrationV2PlanStep>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub explanation: Option<String>,
 }
 
@@ -2441,9 +2557,9 @@ pub struct OrchestrationV2PlanStep {
     pub id: String,
     pub text: String,
     pub status: OrchestrationV2PlanStepStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_anchor_at: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_ms: Option<i64>,
 }
 
@@ -2502,8 +2618,12 @@ pub struct OrchestrationV2ProviderFailure {
     pub message: String,
     pub code: Option<String>,
     pub retryable: Option<bool>,
-    #[serde(default)]
-    pub reset_at: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub reset_at: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verification_url: Option<String>,
 }
@@ -2522,25 +2642,6 @@ OrchestrationV2ProviderFailureClass {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ProviderGoal {
-    pub objective: String,
-    pub status: OrchestrationV2ProviderGoalStatus,
-    #[serde(default)]
-    pub resume_on_wake: Option<bool>,
-    #[serde(default)]
-    pub tokens_used: Option<i64>,
-    #[serde(default)]
-    pub token_budget: Option<i64>,
-    #[serde(default)]
-    pub time_used_seconds: Option<i64>,
-    #[serde(default)]
-    pub checks: Option<i64>,
-    #[serde(default)]
-    pub last_check: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OrchestrationV2ProviderGoal2 {
     pub objective: String,
     pub status: OrchestrationV2ProviderGoalStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2578,9 +2679,9 @@ pub struct OrchestrationV2ProviderRef {
     pub driver: ProviderDriverKind,
     pub native_id: Option<String>,
     pub strength: OrchestrationV2NativeRefStrength,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fingerprint: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ordinal: Option<i64>,
 }
 
@@ -2618,7 +2719,7 @@ pub struct OrchestrationV2ProviderSession {
 pub struct OrchestrationV2ProviderSessionDetached {
     pub provider_session_id: ProviderSessionId,
     pub detached_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
 
@@ -2675,7 +2776,7 @@ pub struct OrchestrationV2ProviderThread {
         skip_serializing_if = "Option::is_none",
         with = "crate::serde_ext::tri_state"
     )]
-    pub goal: Option<Option<OrchestrationV2ProviderGoal2>>,
+    pub goal: Option<Option<OrchestrationV2ProviderGoal>>,
     pub created_at: crate::IsoDateTime,
     pub updated_at: crate::IsoDateTime,
 }
@@ -2684,31 +2785,39 @@ pub struct OrchestrationV2ProviderThread {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ProviderThreadForkedFrom {
     pub provider_thread_id: ProviderThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_turn_id: Option<ProviderTurnId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checkpoint_id: Option<CheckpointId>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ProviderThreadNativeMetadata {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cursor_store_cwd: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_selection: Option<ModelSelection>,
-    #[serde(default)]
-    pub title: Option<String>,
-    #[serde(default)]
-    pub updated_at: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub title: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub updated_at: Option<Option<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item_identity_version: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fork_head_message_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claude_attachment_budget:
         Option<OrchestrationV2ProviderThreadNativeMetadataClaudeAttachmentBudget>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claude_delivered_app_context: Option<std::collections::BTreeMap<String, String>>,
 }
 
@@ -2768,19 +2877,19 @@ pub struct OrchestrationV2ProviderTurn {
     pub node_id: NodeId,
     pub run_attempt_id: Option<RunAttemptId>,
     pub native_turn_ref: Option<OrchestrationV2ProviderRef>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub native_thread_ref: Option<OrchestrationV2ProviderRef>,
     pub ordinal: i64,
     pub status: OrchestrationV2ProviderTurnStatus,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_usage: Option<OrchestrationV2ProviderTurnTokenUsage>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_token_usage: Option<TurnTokenUsage>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_dropped: Option<bool>,
 }
 
@@ -2799,21 +2908,25 @@ OrchestrationV2ProviderTurnStatus {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ProviderTurnTokenUsage {
     pub used_tokens: i64,
-    #[serde(default)]
-    pub max_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub max_tokens: Option<Option<i64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cached_input_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning_output_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_cache_ttl_ms: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_compact_threshold: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_cache_expires_at: Option<String>,
     pub updated_at: String,
 }
@@ -2824,13 +2937,13 @@ pub struct OrchestrationV2RemoteTaskChild {
     pub environment_id: EnvironmentId,
     pub thread_id: ThreadId,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stopped_there: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stop_count: Option<i64>,
 }
 
@@ -2839,9 +2952,9 @@ pub struct OrchestrationV2RemoteTaskChild {
 pub struct OrchestrationV2RestartCancelledBackgroundWork {
     pub kind: OrchestrationV2RestartCancelledBackgroundWorkKind,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub awaited: Option<bool>,
 }
 
@@ -2867,43 +2980,47 @@ pub struct OrchestrationV2Run {
     pub root_node_id: Option<NodeId>,
     pub active_attempt_id: Option<RunAttemptId>,
     pub status: OrchestrationV2RunStatus,
-    #[serde(default)]
-    pub queue_position: Option<i64>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub queue_position: Option<Option<i64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queue_held: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub explicit_queue: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steer_when_ready_run_id: Option<RunId>,
     pub requested_at: crate::IsoDateTime,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub checkpoint_id: Option<CheckpointId>,
     pub context_handoff_id: Option<ContextHandoffId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restart_continuation_of_run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manual_continuation_of_run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_limit_continuation_of_run_id: Option<RunId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_task_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub work_started_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restart_cancelled_background_work:
         Option<Vec<OrchestrationV2RestartCancelledBackgroundWork>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_plan_ref: Option<OrchestrationV2RunSourcePlanRef>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_completion: Option<OrchestrationV2DelegatedCompletionCohort>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_preparation: Option<OrchestrationV2ThreadLaunchWorkspaceStrategy>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fresh_context: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_schema: Option<std::collections::BTreeMap<String, serde_json::Value>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<OrchestrationV2RunOutput>,
 }
 
@@ -2911,7 +3028,7 @@ pub struct OrchestrationV2Run {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2RunAttempt {
     pub id: RunAttemptId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub native_thread_id: Option<String>,
     pub run_id: RunId,
     pub attempt_ordinal: i64,
@@ -2923,7 +3040,7 @@ pub struct OrchestrationV2RunAttempt {
     pub status: OrchestrationV2RunAttemptStatus,
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub started_modes: Option<OrchestrationV2RunAttemptStartedModes>,
 }
 
@@ -3023,11 +3140,11 @@ pub struct OrchestrationV2RuntimeRequest {
     pub response_capability: OrchestrationV2RuntimeRequestResponseCapability,
     pub created_at: crate::IsoDateTime,
     pub resolved_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decision: Option<ProviderApprovalDecision>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feedback: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answers: Option<std::collections::BTreeMap<String, serde_json::Value>>,
 }
 
@@ -3044,7 +3161,7 @@ OrchestrationV2RuntimeRequestResponseCapability, "type" {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2RuntimeRequestResponseCapabilityLive {
     pub provider_session_id: ProviderSessionId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_feedback: Option<bool>,
 }
 
@@ -3068,9 +3185,9 @@ OrchestrationV2RuntimeRequestStatus {
 pub struct OrchestrationV2SecretRequestField {
     pub name: String,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placeholder: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret: Option<bool>,
 }
 
@@ -3228,26 +3345,26 @@ pub struct OrchestrationV2Subagent {
     pub provider_instance_id: ProviderInstanceId,
     pub provider_thread_id: Option<ProviderThreadId>,
     pub child_thread_id: Option<ThreadId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remote_child: Option<OrchestrationV2RemoteTaskChild>,
     pub native_task_ref: Option<OrchestrationV2ProviderRef>,
     pub prompt: String,
     pub title: Option<String>,
     pub model: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_selection: Option<ModelSelection>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub executed_model: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completion_wake: Option<OrchestrationV2CommandDelegatedTaskRequestCompletionWake>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completion_delivery: Option<OrchestrationV2DelegatedCompletionTaskDelivery>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cancelled_run_id: Option<RunId>,
     pub status: OrchestrationV2TurnItemStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workflow: Option<OrchestrationV2SubagentWorkflow>,
     pub result: Option<String>,
     pub started_at: Option<crate::IsoDateTime>,
@@ -3273,17 +3390,17 @@ pub struct OrchestrationV2SubagentCapabilities {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2SubagentWorkflow {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_handles: Option<OrchestrationV2WorkflowRunHandles>,
     pub phases: Vec<OrchestrationV2WorkflowPhase>,
     pub agents: Vec<OrchestrationV2WorkflowAgent>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_calls: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_ms: Option<i64>,
 }
 
@@ -3353,7 +3470,7 @@ pub struct OrchestrationV2ThreadCapabilities {
     pub can_rollback_thread: bool,
     pub can_fork_thread: bool,
     pub can_fork_from_turn: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub can_fork_while_source_running: Option<bool>,
     pub can_fork_from_subagent_thread: bool,
     pub exposes_native_thread_id: bool,
@@ -3405,9 +3522,9 @@ pub struct OrchestrationV2ThreadHandoffDeparting {
     pub handoff_id: String,
     pub environment_id: EnvironmentId,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<ProjectId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub continuation_prompt: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub confirming_import: Option<bool>,
@@ -3439,11 +3556,11 @@ pub struct OrchestrationV2ThreadHandoffPending {
     pub handoff_id: String,
     pub environment_id: EnvironmentId,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<ProjectId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub continuation_prompt: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepted_at: Option<String>,
 }
 
@@ -3467,14 +3584,14 @@ OrchestrationV2ThreadLaunchWorkspaceStrategy, "type" {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyExistingWorktree {
     pub worktree_path: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub branch: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyRoot {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub branch: Option<String>,
 }
 
@@ -3482,11 +3599,11 @@ pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyRoot {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyWorktree {
     pub base_ref: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub branch: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_from_origin: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repositories:
         Option<Vec<OrchestrationV2ThreadLaunchWorkspaceStrategyWorktreeRepositoriesItem>>,
 }
@@ -3501,7 +3618,7 @@ pub struct OrchestrationV2ThreadLaunchWorkspaceStrategyWorktreeRepositoriesItem 
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadOpens {
     pub opened_at: f64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scored_at: Option<f64>,
     pub score: f64,
     pub picks: Vec<OrchestrationV2ThreadOpensPicksItem>,
@@ -3551,70 +3668,122 @@ pub struct OrchestrationV2ThreadShell {
     pub interaction_mode: ProviderInteractionMode,
     pub branch: Option<String>,
     pub worktree_path: Option<String>,
-    #[serde(default)]
-    pub linked_pull_request: Option<ThreadLinkedPullRequest>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub linked_pull_request: Option<Option<ThreadLinkedPullRequest>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pull_requests: Option<Vec<ThreadPullRequestLink>>,
-    #[serde(default)]
-    pub branch_pull_request: Option<ThreadLinkedPullRequest>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub branch_pull_request: Option<Option<ThreadLinkedPullRequest>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub issues: Option<Vec<ThreadIssueLink>>,
     pub lineage: OrchestrationV2AppThreadLineage,
     pub forked_from: Option<OrchestrationV2TurnItemForkSource>,
     pub active_provider_thread_id: Option<ProviderThreadId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history_origin: Option<OrchestrationV2ThreadHistoryOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link_origin: Option<OrchestrationV2LinkOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_from: Option<OrchestrationV2DelegatedFrom>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workflow_run: Option<OrchestrationV2WorkflowOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handoff: Option<OrchestrationV2ThreadHandoff>,
     pub latest_run_id: Option<RunId>,
-    #[serde(default)]
-    pub latest_run_requested_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub latest_run_started_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub latest_run_completed_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub latest_run_requested_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub latest_run_started_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub latest_run_completed_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub latest_run_stop_requested: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub latest_run_background_wake: Option<bool>,
     pub active_run_id: Option<RunId>,
-    #[serde(default)]
-    pub activity_run_started_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub activity_run_status: Option<OrchestrationV2ThreadShellActivityRunStatus>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub activity_run_started_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub activity_run_status: Option<Option<OrchestrationV2ThreadShellActivityRunStatus>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_on_thread_wait: Option<bool>,
     pub status: OrchestrationV2ShellThreadStatus,
-    #[serde(default)]
-    pub last_error: Option<String>,
-    #[serde(default)]
-    pub last_error_class: Option<OrchestrationV2ProviderFailureClass>,
-    #[serde(default)]
-    pub last_error_code: Option<String>,
-    #[serde(default)]
-    pub usage_limit_reset_at: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_error: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_error_class: Option<Option<OrchestrationV2ProviderFailureClass>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_error_code: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub usage_limit_reset_at: Option<Option<String>>,
     pub pending_runtime_request: Option<OrchestrationV2PendingRuntimeRequestSummary>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_guest_message_count: Option<i64>,
     pub latest_visible_message: Option<OrchestrationV2LatestVisibleMessageSummary>,
     pub latest_user_message_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub latest_user_authored_message_at: Option<crate::IsoDateTime>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub latest_user_authored_message_at: Option<Option<crate::IsoDateTime>>,
     pub has_actionable_proposed_plan: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_background_tasks: Option<Vec<OrchestrationV2PendingBackgroundTask>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub running_subagent_count: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_history: Option<Vec<String>>,
-    #[serde(default)]
-    pub goal: Option<OrchestrationV2ProviderGoal>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub goal: Option<Option<OrchestrationV2ProviderGoal>>,
     pub item_count: i64,
     pub visible_item_count: i64,
     pub created_at: crate::IsoDateTime,
@@ -3622,38 +3791,94 @@ pub struct OrchestrationV2ThreadShell {
     pub archived_at: Option<crate::IsoDateTime>,
     pub settled_override: Option<OrchestrationV2ThreadShellSettledOverride>,
     pub settled_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub unsettled_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub snoozed_until: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub snoozed_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub limit_recovery: Option<OrchestrationV2LimitRecovery>,
-    #[serde(default)]
-    pub pinned_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub auto_settle_disabled_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub pin_order_key: Option<String>,
-    #[serde(default)]
-    pub active_order_key: Option<String>,
-    #[serde(default)]
-    pub active_order_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub unsettled_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub snoozed_until: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub snoozed_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub limit_recovery: Option<Option<OrchestrationV2LimitRecovery>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub pinned_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub auto_settle_disabled_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub pin_order_key: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub active_order_key: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub active_order_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
-    #[serde(default)]
-    pub group: Option<ThreadGroup>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub group: Option<Option<ThreadGroup>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_overrides: Option<ThreadToolOverrides>,
-    #[serde(default)]
-    pub last_visited_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_visited_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
     pub opens: Option<Option<OrchestrationV2ThreadOpens>>,
-    #[serde(default)]
-    pub title_regeneration: Option<OrchestrationV2AppThreadTitleRegeneration>,
-    #[serde(default)]
-    pub last_title_regeneration: Option<OrchestrationV2ThreadShellLastTitleRegeneration>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub title_regeneration: Option<Option<OrchestrationV2AppThreadTitleRegeneration>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_title_regeneration: Option<Option<OrchestrationV2ThreadShellLastTitleRegeneration>>,
     pub deleted_at: Option<crate::IsoDateTime>,
 }
 
@@ -3670,7 +3895,7 @@ OrchestrationV2ThreadShellActivityRunStatus {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2ThreadShellLastTitleRegeneration {
     pub status: ThreadTitleRegenerationStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     pub request_id: CommandId,
     pub completed_at: crate::IsoDateTime,
@@ -3707,13 +3932,21 @@ pub struct OrchestrationV2ThreadShellPatch {
         with = "crate::serde_ext::tri_state"
     )]
     pub worktree_path: Option<Option<String>>,
-    #[serde(default)]
-    pub linked_pull_request: Option<ThreadLinkedPullRequest>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub linked_pull_request: Option<Option<ThreadLinkedPullRequest>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pull_requests: Option<Vec<ThreadPullRequestLink>>,
-    #[serde(default)]
-    pub branch_pull_request: Option<ThreadLinkedPullRequest>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub branch_pull_request: Option<Option<ThreadLinkedPullRequest>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub issues: Option<Vec<ThreadIssueLink>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lineage: Option<OrchestrationV2AppThreadLineage>,
@@ -3722,22 +3955,22 @@ pub struct OrchestrationV2ThreadShellPatch {
         skip_serializing_if = "Option::is_none",
         with = "crate::serde_ext::tri_state"
     )]
-    pub forked_from: Option<Option<Option<OrchestrationV2TurnItemForkSource>>>,
+    pub forked_from: Option<Option<OrchestrationV2TurnItemForkSource>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "crate::serde_ext::tri_state"
     )]
     pub active_provider_thread_id: Option<Option<ProviderThreadId>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history_origin: Option<OrchestrationV2ThreadHistoryOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link_origin: Option<OrchestrationV2LinkOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_from: Option<OrchestrationV2DelegatedFrom>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workflow_run: Option<OrchestrationV2WorkflowOrigin>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handoff: Option<OrchestrationV2ThreadHandoff>,
     #[serde(
         default,
@@ -3745,15 +3978,27 @@ pub struct OrchestrationV2ThreadShellPatch {
         with = "crate::serde_ext::tri_state"
     )]
     pub latest_run_id: Option<Option<RunId>>,
-    #[serde(default)]
-    pub latest_run_requested_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub latest_run_started_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub latest_run_completed_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub latest_run_requested_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub latest_run_started_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub latest_run_completed_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub latest_run_stop_requested: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub latest_run_background_wake: Option<bool>,
     #[serde(
         default,
@@ -3761,29 +4006,53 @@ pub struct OrchestrationV2ThreadShellPatch {
         with = "crate::serde_ext::tri_state"
     )]
     pub active_run_id: Option<Option<RunId>>,
-    #[serde(default)]
-    pub activity_run_started_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub activity_run_status: Option<OrchestrationV2ThreadShellActivityRunStatus>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub activity_run_started_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub activity_run_status: Option<Option<OrchestrationV2ThreadShellActivityRunStatus>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_on_thread_wait: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<OrchestrationV2ShellThreadStatus>,
-    #[serde(default)]
-    pub last_error: Option<String>,
-    #[serde(default)]
-    pub last_error_class: Option<OrchestrationV2ProviderFailureClass>,
-    #[serde(default)]
-    pub last_error_code: Option<String>,
-    #[serde(default)]
-    pub usage_limit_reset_at: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_error: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_error_class: Option<Option<OrchestrationV2ProviderFailureClass>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_error_code: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub usage_limit_reset_at: Option<Option<String>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "crate::serde_ext::tri_state"
     )]
     pub pending_runtime_request: Option<Option<OrchestrationV2PendingRuntimeRequestSummary>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_guest_message_count: Option<i64>,
     #[serde(
         default,
@@ -3797,18 +4066,26 @@ pub struct OrchestrationV2ThreadShellPatch {
         with = "crate::serde_ext::tri_state"
     )]
     pub latest_user_message_at: Option<Option<crate::IsoDateTime>>,
-    #[serde(default)]
-    pub latest_user_authored_message_at: Option<crate::IsoDateTime>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub latest_user_authored_message_at: Option<Option<crate::IsoDateTime>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_actionable_proposed_plan: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_background_tasks: Option<Vec<OrchestrationV2PendingBackgroundTask2>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub running_subagent_count: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_instance_history: Option<Vec<ProviderInstanceId>>,
-    #[serde(default)]
-    pub goal: Option<OrchestrationV2ProviderGoal>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub goal: Option<Option<OrchestrationV2ProviderGoal>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item_count: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3835,38 +4112,94 @@ pub struct OrchestrationV2ThreadShellPatch {
         with = "crate::serde_ext::tri_state"
     )]
     pub settled_at: Option<Option<crate::IsoDateTime>>,
-    #[serde(default)]
-    pub unsettled_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub snoozed_until: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub snoozed_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub limit_recovery: Option<OrchestrationV2LimitRecovery>,
-    #[serde(default)]
-    pub pinned_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub auto_settle_disabled_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
-    pub pin_order_key: Option<String>,
-    #[serde(default)]
-    pub active_order_key: Option<String>,
-    #[serde(default)]
-    pub active_order_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub unsettled_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub snoozed_until: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub snoozed_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub limit_recovery: Option<Option<OrchestrationV2LimitRecovery>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub pinned_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub auto_settle_disabled_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub pin_order_key: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub active_order_key: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub active_order_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
-    #[serde(default)]
-    pub group: Option<ThreadGroup>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub group: Option<Option<ThreadGroup>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_overrides: Option<ThreadToolOverrides>,
-    #[serde(default)]
-    pub last_visited_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_visited_at: Option<Option<crate::IsoDateTime>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
     pub opens: Option<Option<OrchestrationV2ThreadOpens>>,
-    #[serde(default)]
-    pub title_regeneration: Option<OrchestrationV2AppThreadTitleRegeneration>,
-    #[serde(default)]
-    pub last_title_regeneration: Option<OrchestrationV2ThreadShellLastTitleRegeneration>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub title_regeneration: Option<Option<OrchestrationV2AppThreadTitleRegeneration>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
+    pub last_title_regeneration: Option<Option<OrchestrationV2ThreadShellLastTitleRegeneration>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -3984,7 +4317,11 @@ pub struct OrchestrationV2ThreadStreamItemTextDeltaTurnItem {
 pub struct OrchestrationV2ThreadVisit {
     #[serde(default)]
     pub last_visited_at: Option<crate::IsoDateTime>,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_ext::tri_state"
+    )]
     pub opens: Option<Option<OrchestrationV2ThreadOpens>>,
 }
 
@@ -3997,27 +4334,27 @@ pub struct OrchestrationV2ToolCapabilities {
     pub emits_tool_output: bool,
     pub supports_mcp_tools: bool,
     pub supports_dynamic_tool_callbacks: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_background_wait: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2TurnCapabilities {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_native_goals: Option<bool>,
     pub exposes_native_turn_id: bool,
     pub emits_turn_started: bool,
     pub emits_turn_completed: bool,
     pub supports_interrupt: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_native_resume: Option<bool>,
     pub supports_active_steering: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_steering_interrupts_tools: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_steering_accepts_attachments: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_steering_during_compaction: Option<bool>,
     pub supports_steering_by_interrupt_restart: bool,
     pub supports_queued_messages: bool,
@@ -4062,13 +4399,13 @@ OrchestrationV2TurnItem, "type" {
 pub struct OrchestrationV2TurnItemApprovalRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4086,17 +4423,17 @@ pub struct OrchestrationV2TurnItemApprovalRequest {
     pub updated_at: crate::IsoDateTime,
     pub request_id: RuntimeRequestId,
     pub request_kind: ProviderRequestKind,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub full_access_override: Option<ProviderApprovalFullAccessOverride>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub push_hooks: Option<ProviderApprovalPushHooks>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub options: Option<Vec<ProviderApprovalOption>>,
 }
 
@@ -4105,13 +4442,13 @@ pub struct OrchestrationV2TurnItemApprovalRequest {
 pub struct OrchestrationV2TurnItemAssistantMessage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4127,15 +4464,15 @@ pub struct OrchestrationV2TurnItemAssistantMessage {
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub phase: Option<OrchestrationV2TurnItemAssistantMessagePhase>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delivery: Option<String>,
     pub message_id: MessageId,
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_omitted: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachments: Option<Vec<ChatAttachment>>,
     pub streaming: bool,
 }
@@ -4153,13 +4490,13 @@ OrchestrationV2TurnItemAssistantMessagePhase {
 pub struct OrchestrationV2TurnItemCheckpoint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4189,13 +4526,13 @@ pub struct OrchestrationV2TurnItemCheckpoint {
 pub struct OrchestrationV2TurnItemCommandExecution {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4212,17 +4549,17 @@ pub struct OrchestrationV2TurnItemCommandExecution {
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
     pub input: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_omitted: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_indicates_failure: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit_code: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub monitor: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completion_wake: Option<String>,
 }
 
@@ -4231,13 +4568,13 @@ pub struct OrchestrationV2TurnItemCommandExecution {
 pub struct OrchestrationV2TurnItemCompaction {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4254,11 +4591,11 @@ pub struct OrchestrationV2TurnItemCompaction {
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
     pub driver: Option<ProviderDriverKind>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before_token_count: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after_token_count: Option<i64>,
 }
 
@@ -4267,13 +4604,13 @@ pub struct OrchestrationV2TurnItemCompaction {
 pub struct OrchestrationV2TurnItemDynamicTool {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4290,12 +4627,12 @@ pub struct OrchestrationV2TurnItemDynamicTool {
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
     pub tool_name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub viewed_image_path: Option<String>,
     pub input: serde_json::Value,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<serde_json::Value>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_omitted: Option<bool>,
 }
 
@@ -4304,13 +4641,13 @@ pub struct OrchestrationV2TurnItemDynamicTool {
 pub struct OrchestrationV2TurnItemError {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4327,7 +4664,7 @@ pub struct OrchestrationV2TurnItemError {
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
     pub failure: OrchestrationV2ProviderFailure,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retry: Option<OrchestrationV2ProviderRetry>,
 }
 
@@ -4336,13 +4673,13 @@ pub struct OrchestrationV2TurnItemError {
 pub struct OrchestrationV2TurnItemFeedbackRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4369,13 +4706,13 @@ pub struct OrchestrationV2TurnItemFeedbackRequest {
 pub struct OrchestrationV2TurnItemFileChange {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4392,17 +4729,17 @@ pub struct OrchestrationV2TurnItemFileChange {
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
     pub file_name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub additions: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deletions: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diff_str: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub old_str: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub new_str: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changes: Option<Vec<OrchestrationV2FileChangeDetail>>,
 }
 
@@ -4411,13 +4748,13 @@ pub struct OrchestrationV2TurnItemFileChange {
 pub struct OrchestrationV2TurnItemFileSearch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4433,9 +4770,9 @@ pub struct OrchestrationV2TurnItemFileSearch {
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub results: Option<Vec<OrchestrationV2FileSearchResult>>,
 }
 
@@ -4444,19 +4781,19 @@ pub struct OrchestrationV2TurnItemFileSearch {
 pub struct OrchestrationV2TurnItemFork {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
     pub run_id: Option<RunId>,
     pub node_id: Option<NodeId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_thread_id: Option<ProviderThreadId>,
     pub provider_turn_id: Option<ProviderTurnId>,
     pub native_item_ref: Option<OrchestrationV2ProviderRef>,
@@ -4490,7 +4827,7 @@ pub struct OrchestrationV2TurnItemForkSourceNode {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2TurnItemForkSourceProviderThread {
     pub provider_thread_id: ProviderThreadId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_turn_id: Option<ProviderTurnId>,
 }
 
@@ -4506,13 +4843,13 @@ pub struct OrchestrationV2TurnItemForkSourceRun {
 pub struct OrchestrationV2TurnItemHandoff {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4533,12 +4870,12 @@ pub struct OrchestrationV2TurnItemHandoff {
     pub to_provider_thread_id: ProviderThreadId,
     pub from_provider_instance_ids: Vec<ProviderInstanceId>,
     pub to_provider_instance_id: ProviderInstanceId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_model_selections: Option<Vec<ModelSelection>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_model: Option<String>,
     pub strategy: OrchestrationV2TurnItemHandoffStrategy,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
 }
 
@@ -4547,13 +4884,13 @@ pub struct OrchestrationV2TurnItemHandoff {
 pub struct OrchestrationV2TurnItemHandoffRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4569,18 +4906,18 @@ pub struct OrchestrationV2TurnItemHandoffRequest {
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment_id: Option<EnvironmentId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<ProjectId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub continuation_prompt: Option<String>,
     pub handoff_status: OrchestrationV2HandoffRequestStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepted_environment_id: Option<EnvironmentId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepted_label: Option<String>,
 }
 
@@ -4599,13 +4936,13 @@ OrchestrationV2TurnItemHandoffStrategy {
 pub struct OrchestrationV2TurnItemLinkRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4621,25 +4958,25 @@ pub struct OrchestrationV2TurnItemLinkRequest {
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
     pub reason: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment_id: Option<EnvironmentId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub requested_access: Option<AuthMcpClientAccess>,
     pub link_status: OrchestrationV2LinkRequestStatus,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_environment_id: Option<EnvironmentId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_label: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_access: Option<AuthMcpClientAccess>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure: Option<String>,
 }
 
@@ -4648,13 +4985,13 @@ pub struct OrchestrationV2TurnItemLinkRequest {
 pub struct OrchestrationV2TurnItemNotification {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4671,13 +5008,13 @@ pub struct OrchestrationV2TurnItemNotification {
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
     pub source: OrchestrationV2NotificationSource,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_run_id: Option<RunId>,
     pub outcome: OrchestrationV2NotificationSourceMonitorPullRequestSectionOutcome,
     pub summary: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail_truncated: Option<bool>,
 }
 
@@ -4696,13 +5033,13 @@ pub struct OrchestrationV2TurnItemNotificationDeferredWork {
 pub struct OrchestrationV2TurnItemProposedPlan {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4728,13 +5065,13 @@ pub struct OrchestrationV2TurnItemProposedPlan {
 pub struct OrchestrationV2TurnItemReasoning {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4761,13 +5098,13 @@ pub struct OrchestrationV2TurnItemReasoning {
 pub struct OrchestrationV2TurnItemRunInterruptRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4793,13 +5130,13 @@ pub struct OrchestrationV2TurnItemRunInterruptRequest {
 pub struct OrchestrationV2TurnItemRunInterruptResult {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4823,13 +5160,13 @@ pub struct OrchestrationV2TurnItemRunInterruptResult {
 pub struct OrchestrationV2TurnItemSecretRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4847,13 +5184,13 @@ pub struct OrchestrationV2TurnItemSecretRequest {
     pub updated_at: crate::IsoDateTime,
     pub label: String,
     pub reason: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placeholder: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delivery: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fields: Option<Vec<OrchestrationV2SecretRequestField>>,
     pub secret_status: OrchestrationV2SecretRequestStatus,
 }
@@ -4876,13 +5213,13 @@ OrchestrationV2TurnItemStatus {
 pub struct OrchestrationV2TurnItemSubagent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4903,10 +5240,10 @@ pub struct OrchestrationV2TurnItemSubagent {
     pub driver: ProviderDriverKind,
     pub provider_instance_id: ProviderInstanceId,
     pub child_thread_id: Option<ThreadId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remote_child: Option<OrchestrationV2RemoteTaskChild>,
     pub prompt: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<String>,
     pub result: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4927,13 +5264,13 @@ OrchestrationV2TurnItemSubagentOrigin {
 pub struct OrchestrationV2TurnItemSystemNotice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -4950,9 +5287,9 @@ pub struct OrchestrationV2TurnItemSystemNotice {
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
     pub message: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<OrchestrationV2TurnItemSystemNoticeLevel>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_sign_in: Option<OrchestrationV2TurnItemSystemNoticeMcpSignIn>,
 }
 
@@ -4977,13 +5314,13 @@ pub struct OrchestrationV2TurnItemSystemNoticeMcpSignIn {
 pub struct OrchestrationV2TurnItemThreadCreated {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -5010,13 +5347,13 @@ pub struct OrchestrationV2TurnItemThreadCreated {
 pub struct OrchestrationV2TurnItemTodoList {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -5034,7 +5371,7 @@ pub struct OrchestrationV2TurnItemTodoList {
     pub updated_at: crate::IsoDateTime,
     pub plan_id: PlanId,
     pub steps: Vec<OrchestrationV2PlanStep>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub explanation: Option<String>,
 }
 
@@ -5043,13 +5380,13 @@ pub struct OrchestrationV2TurnItemTodoList {
 pub struct OrchestrationV2TurnItemUserInputRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -5067,9 +5404,9 @@ pub struct OrchestrationV2TurnItemUserInputRequest {
     pub updated_at: crate::IsoDateTime,
     pub request_id: RuntimeRequestId,
     pub questions: Vec<OrchestrationV2UserInputQuestion>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub question_answer: Option<UserInputAttachmentAnswerPayload>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub response_mode: Option<String>,
 }
 
@@ -5078,13 +5415,13 @@ pub struct OrchestrationV2TurnItemUserInputRequest {
 pub struct OrchestrationV2TurnItemUserMessage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -5103,26 +5440,26 @@ pub struct OrchestrationV2TurnItemUserMessage {
     pub created_by: OrchestrationV2Actor,
     pub creation_source: OrchestrationV2CreationSource,
     pub message_id: MessageId,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scheduled_task_id: Option<ScheduledTaskId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sender_thread_id: Option<ThreadId>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_sender: Option<OrchestrationV2LinkedSender>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idle_compaction: Option<OrchestrationV2IdleCompaction>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workflow_script: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fresh_context: Option<bool>,
     pub input_intent: OrchestrationV2UserMessageInputIntent,
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_omitted: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context: Option<OrchestrationMessageContext>,
     pub attachments: Vec<ChatAttachment>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_switch: Option<OrchestrationV2ModelSwitch>,
 }
 
@@ -5131,13 +5468,13 @@ pub struct OrchestrationV2TurnItemUserMessage {
 pub struct OrchestrationV2TurnItemWebSearch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deferred_work: Option<OrchestrationV2TurnItemNotificationDeferredWork>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_non_execution_kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_surface: Option<ToolActivitySurface>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_icon: Option<ToolActivityIcon>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_source: Option<ToolActivitySource>,
     pub id: TurnItemId,
     pub thread_id: ThreadId,
@@ -5153,9 +5490,9 @@ pub struct OrchestrationV2TurnItemWebSearch {
     pub started_at: Option<crate::IsoDateTime>,
     pub completed_at: Option<crate::IsoDateTime>,
     pub updated_at: crate::IsoDateTime,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub patterns: Option<Vec<String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub results: Option<Vec<OrchestrationV2WebSearchResult>>,
 }
 
@@ -5166,15 +5503,15 @@ pub struct OrchestrationV2UserInputQuestion {
     pub header: String,
     pub question: String,
     pub options: Vec<OrchestrationV2UserInputQuestionOptionsItem>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub multi_select: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_selections: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_custom_answer: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial_answer: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub required: Option<bool>,
 }
 
@@ -5183,9 +5520,9 @@ pub struct OrchestrationV2UserInputQuestion {
 pub struct OrchestrationV2UserInputQuestionOptionsItem {
     pub label: String,
     pub description: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preview: Option<String>,
 }
 
@@ -5201,11 +5538,11 @@ OrchestrationV2UserMessageInputIntent {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2WebSearchResult {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snippet: Option<String>,
 }
 
@@ -5214,38 +5551,38 @@ pub struct OrchestrationV2WebSearchResult {
 pub struct OrchestrationV2WorkflowAgent {
     pub index: i64,
     pub label: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub child_thread_id: Option<ThreadId>,
     pub state: OrchestrationV2WorkflowAgentState,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub phase_index: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub phase_title: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effort: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attempt: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total_tokens: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_calls: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_ms: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queued_at: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub started_at: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completed_at: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
 }
 
@@ -5277,11 +5614,11 @@ pub struct OrchestrationV2WorkflowPhase {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrchestrationV2WorkflowRunHandles {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcript_dir: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_path: Option<String>,
 }
 

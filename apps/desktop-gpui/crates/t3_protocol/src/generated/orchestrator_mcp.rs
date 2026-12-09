@@ -9,7 +9,7 @@ pub struct OrchestratorMcpCapabilitiesResult {
     pub parent_thread_id: Option<ThreadId>,
     pub inherited_provider_instance_id: Option<ProviderInstanceId>,
     pub inherited_model: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inherited_options: Option<Vec<ProviderOptionSelection>>,
     pub runtime_mode: RuntimeMode,
     pub interaction_mode: ProviderInteractionMode,
@@ -35,7 +35,7 @@ pub struct OrchestratorMcpCapabilitiesResultFeatures {
 pub struct OrchestratorMcpModelOption {
     pub id: String,
     pub values: Vec<ProviderOptionSelectionValue>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default: Option<ProviderOptionSelectionValue>,
 }
 
@@ -46,9 +46,9 @@ pub struct OrchestratorMcpProviderCapability {
     pub driver_kind: ProviderDriverKind,
     pub display_name: Option<String>,
     pub models: Vec<OrchestratorMcpProviderCapabilityModelsItem>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub omitted_models: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime_modes: Option<Vec<RuntimeMode>>,
     pub can_run_child_task: bool,
     pub can_run_cross_provider_child_task: bool,
@@ -59,10 +59,10 @@ pub struct OrchestratorMcpProviderCapability {
 #[serde(rename_all = "camelCase")]
 pub struct OrchestratorMcpProviderCapabilityModelsItem {
     pub id: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub options: Option<Vec<OrchestratorMcpModelOption>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub favorite: Option<bool>,
 }

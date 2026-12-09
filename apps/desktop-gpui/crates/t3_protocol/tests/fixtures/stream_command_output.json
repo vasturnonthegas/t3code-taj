@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "replace",
+    "text": "",
+    "truncated": false,
+    "running": true
+  },
+  {
+    "kind": "replace",
+    "text": "{\"stdout\":\"line 1\\n行 2 🚀\",\"stderr\":\"é warning\",\"interrupted\":false,\"requestId\":\"keep-me\"}\n",
+    "truncated": false,
+    "running": false
+  }
+]

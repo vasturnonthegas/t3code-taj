@@ -1,0 +1,17 @@
+{
+  "type": "thread.create",
+  "commandId": "rec-showcase-create",
+  "threadId": "rec-showcase",
+  "projectId": "rec-project",
+  "title": "Recorded showcase",
+  "createdBy": "user",
+  "creationSource": "web",
+  "modelSelection": {
+    "instanceId": "devReplay",
+    "model": "showcase"
+  },
+  "runtimeMode": "approval-required",
+  "interactionMode": "default",
+  "branch": null,
+  "worktreePath": null
+}

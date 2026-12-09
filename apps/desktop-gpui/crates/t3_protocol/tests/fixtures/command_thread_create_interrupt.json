@@ -1,0 +1,17 @@
+{
+  "type": "thread.create",
+  "commandId": "rec-interrupt-create",
+  "threadId": "rec-interrupt",
+  "projectId": "rec-project",
+  "title": "Recorded interrupt",
+  "createdBy": "user",
+  "creationSource": "web",
+  "modelSelection": {
+    "instanceId": "devReplay",
+    "model": "bench-stream"
+  },
+  "runtimeMode": "approval-required",
+  "interactionMode": "default",
+  "branch": null,
+  "worktreePath": null
+}
