@@ -1,0 +1,21 @@
+{
+  "_tag": "Success",
+  "value": {
+    "id": "rec-project",
+    "title": "Recorded",
+    "workspaceRoot": "/workspace/t3code/.t3/home-p1/project",
+    "repositoryIdentity": null,
+    "faviconPath": null,
+    "projectIcon": null,
+    "defaultModelSelection": null,
+    "defaultThreadEnvMode": null,
+    "autoPull": false,
+    "scripts": [],
+    "trackedFolders": [],
+    "pinnedAt": null,
+    "archivedAt": null,
+    "createdAt": "2026-12-09T08:58:16.073Z",
+    "updatedAt": "2026-12-09T08:58:16.073Z",
+    "deletedAt": null
+  }
+}

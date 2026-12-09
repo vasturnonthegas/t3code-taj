@@ -1,0 +1,17 @@
+{
+  "type": "thread.create",
+  "commandId": "rec-approval-create",
+  "threadId": "rec-approval",
+  "projectId": "rec-project",
+  "title": "Recorded approval",
+  "createdBy": "user",
+  "creationSource": "web",
+  "modelSelection": {
+    "instanceId": "devReplay",
+    "model": "approval"
+  },
+  "runtimeMode": "approval-required",
+  "interactionMode": "default",
+  "branch": null,
+  "worktreePath": null
+}

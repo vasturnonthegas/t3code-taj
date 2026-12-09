@@ -1,0 +1,13 @@
+{
+  "type": "message.dispatch",
+  "commandId": "rec-interrupt-send",
+  "threadId": "rec-interrupt",
+  "messageId": "rec-interrupt-msg",
+  "text": "go",
+  "attachments": [],
+  "dispatchMode": {
+    "type": "start_immediately"
+  },
+  "createdBy": "user",
+  "creationSource": "web"
+}

@@ -1,0 +1,1332 @@
+[
+  {
+    "kind": "snapshot",
+    "snapshotSequence": 100,
+    "projection": {
+      "thread": {
+        "createdBy": "user",
+        "creationSource": "web",
+        "id": "rec-command_output",
+        "projectId": "rec-project",
+        "title": "Recorded command_output",
+        "providerInstanceId": "devReplay",
+        "modelSelection": {
+          "instanceId": "devReplay",
+          "model": "command-output"
+        },
+        "runtimeMode": "approval-required",
+        "interactionMode": "default",
+        "branch": null,
+        "worktreePath": null,
+        "pullRequests": [],
+        "activeProviderThreadId": null,
+        "lineage": {
+          "parentThreadId": null,
+          "relationshipToParent": null,
+          "rootThreadId": "rec-command_output"
+        },
+        "forkedFrom": null,
+        "createdAt": "2026-12-09T09:00:19.641Z",
+        "updatedAt": "2026-12-09T09:00:19.641Z",
+        "archivedAt": null,
+        "settledOverride": null,
+        "settledAt": null,
+        "snoozedUntil": null,
+        "snoozedAt": null,
+        "lastVisitedAt": null,
+        "deletedAt": null
+      },
+      "runs": [],
+      "attempts": [],
+      "nodes": [],
+      "subagents": [],
+      "providerSessions": [],
+      "providerThreads": [],
+      "providerTurns": [],
+      "runtimeRequests": [],
+      "messages": [],
+      "plans": [],
+      "turnItems": [],
+      "checkpointScopes": [],
+      "checkpoints": [],
+      "contextHandoffs": [],
+      "contextTransfers": [],
+      "visibleTurnItems": [],
+      "updatedAt": "2026-12-09T09:00:19.641Z"
+    }
+  },
+  {
+    "kind": "synchronized"
+  },
+  {
+    "kind": "event",
+    "sequence": 101,
+    "event": {
+      "id": "event:thread:rec-command_output:command:rec-command_output-send:af223ffd-f6bc-4f83-a3e8-d8c33d3355c8",
+      "threadId": "rec-command_output",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:19.814Z",
+      "type": "thread.metadata-updated",
+      "payload": {
+        "createdBy": "user",
+        "creationSource": "web",
+        "id": "rec-command_output",
+        "projectId": "rec-project",
+        "title": "Recorded command_output",
+        "providerInstanceId": "devReplay",
+        "modelSelection": {
+          "instanceId": "devReplay",
+          "model": "command-output"
+        },
+        "runtimeMode": "approval-required",
+        "interactionMode": "default",
+        "branch": null,
+        "worktreePath": null,
+        "pullRequests": [],
+        "activeProviderThreadId": null,
+        "lineage": {
+          "parentThreadId": null,
+          "relationshipToParent": null,
+          "rootThreadId": "rec-command_output"
+        },
+        "forkedFrom": null,
+        "createdAt": "2026-12-09T09:00:19.641Z",
+        "updatedAt": "2026-12-09T09:00:19.641Z",
+        "archivedAt": null,
+        "settledOverride": null,
+        "settledAt": null,
+        "snoozedUntil": null,
+        "snoozedAt": null,
+        "lastVisitedAt": "2026-12-09T09:00:19.813Z",
+        "deletedAt": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 102,
+    "event": {
+      "id": "event:thread:rec-command_output:command:rec-command_output-send:07a5cd57-0a40-40c4-ad14-1ce1839e8fee",
+      "threadId": "rec-command_output",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:19.831Z",
+      "type": "provider-thread.updated",
+      "payload": {
+        "id": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "driver": "acpRegistry",
+        "providerInstanceId": "devReplay",
+        "providerSessionId": "provider-session:provider-instance:devReplay:thread:rec-command_output:ab11d74a-1e20-4b67-a7c9-fa8e9a89f796",
+        "appThreadId": "rec-command_output",
+        "ownerNodeId": null,
+        "nativeThreadRef": null,
+        "nativeConversationHeadRef": null,
+        "status": "not_loaded",
+        "firstRunOrdinal": 1,
+        "lastRunOrdinal": 1,
+        "handoffIds": [],
+        "forkedFrom": null,
+        "pendingBackgroundTasks": [],
+        "contextUsage": null,
+        "nativeMetadata": null,
+        "goal": null,
+        "createdAt": "2026-12-09T09:00:19.831Z",
+        "updatedAt": "2026-12-09T09:00:19.831Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 103,
+    "event": {
+      "id": "event:thread:rec-command_output:command:rec-command_output-send:bbfc91bd-c3d9-4564-bd19-bd4c0b4bc020",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:19.831Z",
+      "type": "run.created",
+      "payload": {
+        "id": "run:thread:rec-command_output:ordinal:1",
+        "threadId": "rec-command_output",
+        "ordinal": 1,
+        "providerInstanceId": "devReplay",
+        "modelSelection": {
+          "instanceId": "devReplay",
+          "model": "command-output"
+        },
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "userMessageId": "rec-command_output-msg",
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "activeAttemptId": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "status": "starting",
+        "queuePosition": null,
+        "requestedAt": "2026-12-09T09:00:19.831Z",
+        "startedAt": null,
+        "completedAt": null,
+        "checkpointId": null,
+        "contextHandoffId": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 104,
+    "event": {
+      "id": "event:thread:rec-command_output:command:rec-command_output-send:b2730abe-2014-4ae5-bd3d-ef3a1ce5baad",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:19.831Z",
+      "type": "run-attempt.created",
+      "payload": {
+        "id": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "attemptOrdinal": 1,
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "providerInstanceId": "devReplay",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": null,
+        "reason": "initial",
+        "status": "pending",
+        "startedAt": null,
+        "completedAt": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 105,
+    "event": {
+      "id": "event:thread:rec-command_output:command:rec-command_output-send:2ee74cd7-9b26-4497-8373-6daa55406f66",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:19.831Z",
+      "type": "node.updated",
+      "payload": {
+        "id": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "parentNodeId": null,
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "kind": "root_turn",
+        "status": "pending",
+        "countsForRun": true,
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": null,
+        "nativeItemRef": null,
+        "runtimeRequestId": null,
+        "checkpointScopeId": "checkpoint-scope:thread:rec-command_output:name:root",
+        "startedAt": null,
+        "completedAt": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 106,
+    "event": {
+      "id": "event:thread:rec-command_output:command:rec-command_output-send:90cee21c-644a-474c-bfe6-3f2fc977c253",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:19.831Z",
+      "type": "checkpoint-scope.created",
+      "payload": {
+        "id": "checkpoint-scope:thread:rec-command_output:name:root",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "parentScopeId": null,
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "kind": "root_run",
+        "ordinalWithinParent": 0,
+        "advancesAppRunCount": true,
+        "cwd": "/workspace/t3code/.t3/home-p1/project",
+        "createdAt": "2026-12-09T09:00:19.831Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 107,
+    "event": {
+      "id": "event:thread:rec-command_output:command:rec-command_output-send:adde0266-9398-47ed-b3f1-3590dfab0894",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:19.831Z",
+      "type": "message.updated",
+      "payload": {
+        "createdBy": "user",
+        "creationSource": "web",
+        "id": "rec-command_output-msg",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "role": "user",
+        "text": "go",
+        "attachments": [],
+        "streaming": false,
+        "createdAt": "2026-12-09T09:00:19.831Z",
+        "updatedAt": "2026-12-09T09:00:19.831Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 108,
+    "event": {
+      "id": "event:thread:rec-command_output:command:rec-command_output-send:db3deaa0-6761-4e7f-b8a2-6838be43c0d8",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:19.831Z",
+      "type": "turn-item.updated",
+      "payload": {
+        "id": "turn-item:message:rec-command_output-msg",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": null,
+        "nativeItemRef": null,
+        "parentItemId": null,
+        "ordinal": 1000001,
+        "status": "completed",
+        "title": null,
+        "startedAt": "2026-12-09T09:00:19.831Z",
+        "completedAt": "2026-12-09T09:00:19.831Z",
+        "updatedAt": "2026-12-09T09:00:19.831Z",
+        "createdBy": "user",
+        "creationSource": "web",
+        "type": "user_message",
+        "messageId": "rec-command_output-msg",
+        "inputIntent": "turn_start",
+        "text": "go",
+        "attachments": []
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 113,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:f79c0283-fbb0-435b-8ab9-5d2839037dda",
+      "threadId": "rec-command_output",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.238Z",
+      "type": "provider-session.attached",
+      "payload": {
+        "id": "provider-session:provider-instance:devReplay:thread:rec-command_output:ab11d74a-1e20-4b67-a7c9-fa8e9a89f796",
+        "driver": "acpRegistry",
+        "providerInstanceId": "devReplay",
+        "status": "ready",
+        "cwd": "/workspace/t3code/.t3/home-p1/project",
+        "model": "command-output",
+        "capabilities": {
+          "sessions": {
+            "supportsMultipleProviderThreadsPerSession": false,
+            "supportsModelSwitchInSession": true,
+            "supportsProviderSwitchingViaHandoff": true,
+            "supportsRuntimeModeSwitchInSession": false,
+            "pendingRequestsSurviveRestart": false
+          },
+          "threads": {
+            "canCreateEmptyThread": true,
+            "canReadThreadSnapshot": true,
+            "canRollbackThread": true,
+            "canForkThread": false,
+            "canForkFromTurn": false,
+            "canForkFromSubagentThread": false,
+            "exposesNativeThreadId": true
+          },
+          "turns": {
+            "exposesNativeTurnId": false,
+            "emitsTurnStarted": true,
+            "emitsTurnCompleted": true,
+            "supportsInterrupt": true,
+            "supportsNativeResume": false,
+            "supportsActiveSteering": false,
+            "supportsSteeringByInterruptRestart": true,
+            "supportsQueuedMessages": true,
+            "terminalStatusQuality": "strong"
+          },
+          "streaming": {
+            "streamsAssistantText": true,
+            "streamsReasoning": true,
+            "streamsToolOutput": true,
+            "streamsPlanText": false,
+            "emitsMessageCompleted": true
+          },
+          "tools": {
+            "exposesToolItemIds": true,
+            "emitsToolStarted": true,
+            "emitsToolCompleted": true,
+            "emitsToolOutput": true,
+            "supportsMcpTools": true,
+            "supportsDynamicToolCallbacks": false
+          },
+          "approvals": {
+            "supportsCommandApproval": true,
+            "supportsFileReadApproval": true,
+            "supportsFileChangeApproval": true,
+            "supportsApplyPatchApproval": false,
+            "approvalsHaveNativeRequestIds": false,
+            "approvalCallbacksAreLiveOnly": true,
+            "approvalsCanOriginateFromSubagents": false
+          },
+          "planning": {
+            "emitsPlanUpdated": true,
+            "emitsTodoList": true,
+            "emitsProposedPlan": false,
+            "supportsStructuredQuestions": true,
+            "planDeltasHaveItemIds": false
+          },
+          "subagents": {
+            "supportsSubagents": false,
+            "exposesSubagentThreadIds": false,
+            "emitsSubagentLifecycle": false,
+            "canWaitForSubagents": false,
+            "canCloseSubagents": false,
+            "canForkSubagentThread": false
+          },
+          "context": {
+            "acceptsSystemContext": false,
+            "acceptsDeveloperContext": false,
+            "acceptsSyntheticUserContext": true,
+            "canGenerateSummaries": true,
+            "canConsumeHandoffSummaries": true,
+            "supportsDeltaHandoff": true,
+            "supportsFullThreadHandoff": true,
+            "maxRecommendedHandoffChars": null
+          },
+          "checkpointing": {
+            "appCanCheckpointFilesystem": true,
+            "supportsNestedCheckpointScopes": true,
+            "providerCanRollbackConversation": false,
+            "providerRollbackReturnsSnapshot": true,
+            "providerCanReadConversationSnapshot": true
+          },
+          "identity": {
+            "nativeThreadIds": "strong",
+            "nativeTurnIds": "weak",
+            "nativeItemIds": "weak",
+            "nativeRequestIds": "weak"
+          },
+          "runtimePolicy": {
+            "enforcement": "client-boundary"
+          }
+        },
+        "extensionStatuses": [],
+        "createdAt": "2026-12-09T09:00:20.228Z",
+        "updatedAt": "2026-12-09T09:00:20.228Z",
+        "lastError": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 114,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:7be3a86e-a584-40e3-9e19-eeaa0729cf87",
+      "threadId": "rec-command_output",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.331Z",
+      "type": "provider-session.updated",
+      "payload": {
+        "id": "provider-session:provider-instance:devReplay:thread:rec-command_output:ab11d74a-1e20-4b67-a7c9-fa8e9a89f796",
+        "driver": "acpRegistry",
+        "providerInstanceId": "devReplay",
+        "status": "ready",
+        "cwd": "/workspace/t3code/.t3/home-p1/project",
+        "model": "command-output",
+        "capabilities": {
+          "sessions": {
+            "supportsMultipleProviderThreadsPerSession": false,
+            "supportsModelSwitchInSession": true,
+            "supportsProviderSwitchingViaHandoff": true,
+            "supportsRuntimeModeSwitchInSession": false,
+            "pendingRequestsSurviveRestart": false
+          },
+          "threads": {
+            "canCreateEmptyThread": true,
+            "canReadThreadSnapshot": true,
+            "canRollbackThread": true,
+            "canForkThread": false,
+            "canForkFromTurn": false,
+            "canForkFromSubagentThread": false,
+            "exposesNativeThreadId": true
+          },
+          "turns": {
+            "exposesNativeTurnId": false,
+            "emitsTurnStarted": true,
+            "emitsTurnCompleted": true,
+            "supportsInterrupt": true,
+            "supportsNativeResume": false,
+            "supportsActiveSteering": false,
+            "supportsSteeringByInterruptRestart": true,
+            "supportsQueuedMessages": true,
+            "terminalStatusQuality": "strong"
+          },
+          "streaming": {
+            "streamsAssistantText": true,
+            "streamsReasoning": true,
+            "streamsToolOutput": true,
+            "streamsPlanText": false,
+            "emitsMessageCompleted": true
+          },
+          "tools": {
+            "exposesToolItemIds": true,
+            "emitsToolStarted": true,
+            "emitsToolCompleted": true,
+            "emitsToolOutput": true,
+            "supportsMcpTools": true,
+            "supportsDynamicToolCallbacks": false
+          },
+          "approvals": {
+            "supportsCommandApproval": true,
+            "supportsFileReadApproval": true,
+            "supportsFileChangeApproval": true,
+            "supportsApplyPatchApproval": false,
+            "approvalsHaveNativeRequestIds": false,
+            "approvalCallbacksAreLiveOnly": true,
+            "approvalsCanOriginateFromSubagents": false
+          },
+          "planning": {
+            "emitsPlanUpdated": true,
+            "emitsTodoList": true,
+            "emitsProposedPlan": false,
+            "supportsStructuredQuestions": true,
+            "planDeltasHaveItemIds": false
+          },
+          "subagents": {
+            "supportsSubagents": false,
+            "exposesSubagentThreadIds": false,
+            "emitsSubagentLifecycle": false,
+            "canWaitForSubagents": false,
+            "canCloseSubagents": false,
+            "canForkSubagentThread": false
+          },
+          "context": {
+            "acceptsSystemContext": false,
+            "acceptsDeveloperContext": false,
+            "acceptsSyntheticUserContext": true,
+            "canGenerateSummaries": true,
+            "canConsumeHandoffSummaries": true,
+            "supportsDeltaHandoff": true,
+            "supportsFullThreadHandoff": true,
+            "maxRecommendedHandoffChars": null
+          },
+          "checkpointing": {
+            "appCanCheckpointFilesystem": true,
+            "supportsNestedCheckpointScopes": true,
+            "providerCanRollbackConversation": false,
+            "providerRollbackReturnsSnapshot": true,
+            "providerCanReadConversationSnapshot": true
+          },
+          "identity": {
+            "nativeThreadIds": "strong",
+            "nativeTurnIds": "weak",
+            "nativeItemIds": "weak",
+            "nativeRequestIds": "weak"
+          },
+          "runtimePolicy": {
+            "enforcement": "client-boundary"
+          }
+        },
+        "extensionStatuses": [],
+        "createdAt": "2026-12-09T09:00:20.228Z",
+        "updatedAt": "2026-12-09T09:00:20.228Z",
+        "lastError": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 115,
+    "event": {
+      "id": "event:thread:rec-command_output:c0884a19-4d1d-46df-b6ad-bd26e4af8fe9",
+      "threadId": "rec-command_output",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.331Z",
+      "type": "provider-thread.updated",
+      "payload": {
+        "id": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "driver": "acpRegistry",
+        "providerInstanceId": "devReplay",
+        "providerSessionId": "provider-session:provider-instance:devReplay:thread:rec-command_output:ab11d74a-1e20-4b67-a7c9-fa8e9a89f796",
+        "appThreadId": "rec-command_output",
+        "ownerNodeId": null,
+        "nativeThreadRef": {
+          "driver": "acpRegistry",
+          "nativeId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d",
+          "strength": "strong"
+        },
+        "nativeConversationHeadRef": null,
+        "status": "active",
+        "firstRunOrdinal": 1,
+        "lastRunOrdinal": 1,
+        "handoffIds": [],
+        "forkedFrom": null,
+        "pendingBackgroundTasks": [],
+        "contextUsage": null,
+        "nativeMetadata": {
+          "itemIdentityVersion": 2
+        },
+        "goal": null,
+        "createdAt": "2026-12-09T09:00:19.831Z",
+        "updatedAt": "2026-12-09T09:00:20.331Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 116,
+    "event": {
+      "id": "event:thread:rec-command_output:ae571162-221b-43fa-b276-002147becf99",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.331Z",
+      "type": "run.updated",
+      "payload": {
+        "id": "run:thread:rec-command_output:ordinal:1",
+        "threadId": "rec-command_output",
+        "ordinal": 1,
+        "providerInstanceId": "devReplay",
+        "modelSelection": {
+          "instanceId": "devReplay",
+          "model": "command-output"
+        },
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "userMessageId": "rec-command_output-msg",
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "activeAttemptId": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "status": "running",
+        "queuePosition": null,
+        "requestedAt": "2026-12-09T09:00:19.831Z",
+        "startedAt": "2026-12-09T09:00:20.331Z",
+        "completedAt": null,
+        "checkpointId": null,
+        "contextHandoffId": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 117,
+    "event": {
+      "id": "event:thread:rec-command_output:79bcd741-a239-4695-82a5-0525bf744e9b",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.331Z",
+      "type": "run-attempt.updated",
+      "payload": {
+        "id": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "nativeThreadId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "attemptOrdinal": 1,
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "providerInstanceId": "devReplay",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": null,
+        "reason": "initial",
+        "status": "running",
+        "startedAt": "2026-12-09T09:00:20.331Z",
+        "completedAt": null,
+        "startedModes": {
+          "runtimeMode": "approval-required",
+          "interactionMode": "default"
+        }
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 118,
+    "event": {
+      "id": "event:thread:rec-command_output:6d8eb373-b7b8-479c-a706-a43a53a0cbc2",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.331Z",
+      "type": "node.updated",
+      "payload": {
+        "id": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "parentNodeId": null,
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "kind": "root_turn",
+        "status": "running",
+        "countsForRun": true,
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": null,
+        "nativeItemRef": null,
+        "runtimeRequestId": null,
+        "checkpointScopeId": "checkpoint-scope:thread:rec-command_output:name:root",
+        "startedAt": "2026-12-09T09:00:20.331Z",
+        "completedAt": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 119,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:700316c1-9a72-4aa0-896e-f275fd6cf971",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.562Z",
+      "type": "provider-turn.updated",
+      "payload": {
+        "id": "provider-turn:provider:acpRegistry:native-turn:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "runAttemptId": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "nativeTurnRef": {
+          "driver": "acpRegistry",
+          "nativeId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d:turn:1",
+          "strength": "weak"
+        },
+        "ordinal": 1,
+        "status": "running",
+        "startedAt": "2026-12-09T09:00:20.560Z",
+        "completedAt": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 120,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:484245e4-8699-4f6f-8a0f-c4b2ba9c5a4f",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.573Z",
+      "type": "provider-thread.updated",
+      "payload": {
+        "id": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "driver": "acpRegistry",
+        "providerInstanceId": "devReplay",
+        "providerSessionId": "provider-session:provider-instance:devReplay:thread:rec-command_output:ab11d74a-1e20-4b67-a7c9-fa8e9a89f796",
+        "appThreadId": "rec-command_output",
+        "ownerNodeId": null,
+        "nativeThreadRef": {
+          "driver": "acpRegistry",
+          "nativeId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d",
+          "strength": "strong"
+        },
+        "nativeConversationHeadRef": null,
+        "status": "active",
+        "firstRunOrdinal": 1,
+        "lastRunOrdinal": 1,
+        "handoffIds": [],
+        "forkedFrom": null,
+        "pendingBackgroundTasks": [],
+        "contextUsage": null,
+        "nativeMetadata": {
+          "itemIdentityVersion": 2
+        },
+        "goal": null,
+        "createdAt": "2026-12-09T09:00:19.831Z",
+        "updatedAt": "2026-12-09T09:00:20.560Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 121,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:51503b40-2461-4ccf-ae89-b133a0eeaa06",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.826Z",
+      "type": "node.updated",
+      "payload": {
+        "id": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "parentNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "kind": "tool_call",
+        "status": "running",
+        "countsForRun": true,
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": "provider-turn:provider:acpRegistry:native-turn:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1",
+        "nativeItemRef": {
+          "driver": "acpRegistry",
+          "nativeId": "952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+          "strength": "strong"
+        },
+        "runtimeRequestId": null,
+        "checkpointScopeId": null,
+        "startedAt": "2026-12-09T09:00:20.818Z",
+        "completedAt": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 122,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:40a96c37-2c97-40c5-9d6b-942d91c3d207",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:20.832Z",
+      "type": "turn-item.updated",
+      "payload": {
+        "id": "turn-item:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": "provider-turn:provider:acpRegistry:native-turn:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1",
+        "nativeItemRef": {
+          "driver": "acpRegistry",
+          "nativeId": "952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+          "strength": "strong"
+        },
+        "parentItemId": null,
+        "ordinal": 1000002,
+        "status": "running",
+        "title": "Ran command",
+        "startedAt": "2026-12-09T09:00:20.818Z",
+        "completedAt": null,
+        "updatedAt": "2026-12-09T09:00:20.818Z",
+        "type": "command_execution",
+        "input": "node -e 'process.stdout.write(JSON.stringify({stdout:\"line 1\\n行 2 🚀\",stderr:\"é warning\",interrupted:false,requestId:\"keep-me\"})+\"\\n\")'"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 123,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:15396153-415c-4178-a2c8-385f10d24965",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.124Z",
+      "type": "node.updated",
+      "payload": {
+        "id": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "parentNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "kind": "tool_call",
+        "status": "completed",
+        "countsForRun": true,
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": "provider-turn:provider:acpRegistry:native-turn:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1",
+        "nativeItemRef": {
+          "driver": "acpRegistry",
+          "nativeId": "952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+          "strength": "strong"
+        },
+        "runtimeRequestId": null,
+        "checkpointScopeId": null,
+        "startedAt": "2026-12-09T09:00:20.818Z",
+        "completedAt": "2026-12-09T09:00:21.121Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 124,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:6b213e80-e0bb-4f04-8a5d-8f84c5fde1f4",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.130Z",
+      "type": "turn-item.updated",
+      "payload": {
+        "id": "turn-item:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Atool%3A952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": "provider-turn:provider:acpRegistry:native-turn:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1",
+        "nativeItemRef": {
+          "driver": "acpRegistry",
+          "nativeId": "952c4463-d5e8-4a18-9a70-4b6e5b1b58d9-command-output-json",
+          "strength": "strong"
+        },
+        "parentItemId": null,
+        "ordinal": 1000002,
+        "status": "completed",
+        "title": "Ran command",
+        "startedAt": "2026-12-09T09:00:20.818Z",
+        "completedAt": "2026-12-09T09:00:21.121Z",
+        "updatedAt": "2026-12-09T09:00:21.121Z",
+        "type": "command_execution",
+        "input": "node -e 'process.stdout.write(JSON.stringify({stdout:\"line 1\\n行 2 🚀\",stderr:\"é warning\",interrupted:false,requestId:\"keep-me\"})+\"\\n\")'",
+        "outputOmitted": true
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 125,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:e1041d95-f2b6-4753-a34f-5c4640868968",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.190Z",
+      "type": "node.updated",
+      "payload": {
+        "id": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "parentNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "kind": "assistant_message",
+        "status": "completed",
+        "countsForRun": false,
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": "provider-turn:provider:acpRegistry:native-turn:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1",
+        "nativeItemRef": {
+          "driver": "acpRegistry",
+          "nativeId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d:turn:1:assistant:0",
+          "strength": "weak"
+        },
+        "runtimeRequestId": null,
+        "checkpointScopeId": null,
+        "startedAt": "2026-12-09T09:00:21.156Z",
+        "completedAt": "2026-12-09T09:00:21.188Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 126,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:16bd9506-a8d1-482f-aff0-c0e4ad8c23bd",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.192Z",
+      "type": "message.updated",
+      "payload": {
+        "createdBy": "agent",
+        "creationSource": "provider",
+        "id": "message:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+        "role": "assistant",
+        "text": "The command printed one JSON line.",
+        "attachments": [],
+        "streaming": false,
+        "createdAt": "2026-12-09T09:00:21.156Z",
+        "updatedAt": "2026-12-09T09:00:21.188Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 127,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:f5ac29fa-52fb-4375-b33b-e332e2e49341",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.197Z",
+      "type": "turn-item.updated",
+      "payload": {
+        "id": "turn-item:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": "provider-turn:provider:acpRegistry:native-turn:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1",
+        "nativeItemRef": {
+          "driver": "acpRegistry",
+          "nativeId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d:turn:1:assistant:0",
+          "strength": "weak"
+        },
+        "parentItemId": null,
+        "ordinal": 1000003,
+        "status": "completed",
+        "title": null,
+        "startedAt": "2026-12-09T09:00:21.156Z",
+        "completedAt": "2026-12-09T09:00:21.188Z",
+        "updatedAt": "2026-12-09T09:00:21.188Z",
+        "type": "assistant_message",
+        "messageId": "message:provider:acpRegistry:native-item:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1%3Aassistant%3A0",
+        "text": "The command printed one JSON line.",
+        "streaming": false
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 128,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:9783c7bf-eec8-413a-9e3e-7f18f9144f23",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.205Z",
+      "type": "provider-turn.updated",
+      "payload": {
+        "id": "provider-turn:provider:acpRegistry:native-turn:provider-instance%3AdevReplay%3Aebb1c802-0ac0-4302-84a3-80f82ff8059d%3Aturn%3A1",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "runAttemptId": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "nativeTurnRef": {
+          "driver": "acpRegistry",
+          "nativeId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d:turn:1",
+          "strength": "weak"
+        },
+        "ordinal": 1,
+        "status": "completed",
+        "startedAt": "2026-12-09T09:00:20.560Z",
+        "completedAt": "2026-12-09T09:00:21.188Z",
+        "turnTokenUsage": {
+          "usageScope": "main_agent",
+          "hasSubagents": false,
+          "usageStatus": "unavailable"
+        }
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 129,
+    "event": {
+      "id": "event:thread:rec-command_output:provider-session:provider-session%3Aprovider-instance%3AdevReplay%3Athread%3Arec-command_output%3Aab11d74a-1e20-4b67-a7c9-fa8e9a89f796:bebf228f-78b0-4fb4-aa18-ec22cf335b97",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.210Z",
+      "type": "provider-thread.updated",
+      "payload": {
+        "id": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "driver": "acpRegistry",
+        "providerInstanceId": "devReplay",
+        "providerSessionId": "provider-session:provider-instance:devReplay:thread:rec-command_output:ab11d74a-1e20-4b67-a7c9-fa8e9a89f796",
+        "appThreadId": "rec-command_output",
+        "ownerNodeId": null,
+        "nativeThreadRef": {
+          "driver": "acpRegistry",
+          "nativeId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d",
+          "strength": "strong"
+        },
+        "nativeConversationHeadRef": null,
+        "status": "active",
+        "firstRunOrdinal": 1,
+        "lastRunOrdinal": 1,
+        "handoffIds": [],
+        "forkedFrom": null,
+        "pendingBackgroundTasks": [],
+        "contextUsage": null,
+        "nativeMetadata": {
+          "itemIdentityVersion": 2
+        },
+        "goal": null,
+        "createdAt": "2026-12-09T09:00:19.831Z",
+        "updatedAt": "2026-12-09T09:00:21.188Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 130,
+    "event": {
+      "id": "event:thread:rec-command_output:1bbb02e3-e5e2-453b-8c2a-7753d7b380c8",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.220Z",
+      "type": "run-attempt.updated",
+      "payload": {
+        "id": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "nativeThreadId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "attemptOrdinal": 1,
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "providerInstanceId": "devReplay",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": null,
+        "reason": "initial",
+        "status": "completed",
+        "startedAt": "2026-12-09T09:00:20.331Z",
+        "completedAt": "2026-12-09T09:00:21.220Z",
+        "startedModes": {
+          "runtimeMode": "approval-required",
+          "interactionMode": "default"
+        }
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 131,
+    "event": {
+      "id": "event:thread:rec-command_output:4f1a9253-055a-48c7-950f-c558f6b88f1d",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.220Z",
+      "type": "run.updated",
+      "payload": {
+        "id": "run:thread:rec-command_output:ordinal:1",
+        "threadId": "rec-command_output",
+        "ordinal": 1,
+        "providerInstanceId": "devReplay",
+        "modelSelection": {
+          "instanceId": "devReplay",
+          "model": "command-output"
+        },
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "userMessageId": "rec-command_output-msg",
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "activeAttemptId": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "status": "completed",
+        "queuePosition": null,
+        "requestedAt": "2026-12-09T09:00:19.831Z",
+        "startedAt": "2026-12-09T09:00:20.331Z",
+        "completedAt": "2026-12-09T09:00:21.220Z",
+        "checkpointId": null,
+        "contextHandoffId": null
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 132,
+    "event": {
+      "id": "event:thread:rec-command_output:63e73d15-037f-4786-b479-d18855d8a5f5",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.220Z",
+      "type": "node.updated",
+      "payload": {
+        "id": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "parentNodeId": null,
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "kind": "root_turn",
+        "status": "completed",
+        "countsForRun": true,
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": null,
+        "nativeItemRef": null,
+        "runtimeRequestId": null,
+        "checkpointScopeId": "checkpoint-scope:thread:rec-command_output:name:root",
+        "startedAt": "2026-12-09T09:00:20.331Z",
+        "completedAt": "2026-12-09T09:00:21.220Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 133,
+    "event": {
+      "id": "event:thread:rec-command_output:e9d54de2-bba1-4848-b659-fae0230f58b9",
+      "threadId": "rec-command_output",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.220Z",
+      "type": "provider-thread.updated",
+      "payload": {
+        "id": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "driver": "acpRegistry",
+        "providerInstanceId": "devReplay",
+        "providerSessionId": "provider-session:provider-instance:devReplay:thread:rec-command_output:ab11d74a-1e20-4b67-a7c9-fa8e9a89f796",
+        "appThreadId": "rec-command_output",
+        "ownerNodeId": null,
+        "nativeThreadRef": {
+          "driver": "acpRegistry",
+          "nativeId": "ebb1c802-0ac0-4302-84a3-80f82ff8059d",
+          "strength": "strong"
+        },
+        "nativeConversationHeadRef": null,
+        "status": "idle",
+        "firstRunOrdinal": 1,
+        "lastRunOrdinal": 1,
+        "handoffIds": [],
+        "forkedFrom": null,
+        "pendingBackgroundTasks": [],
+        "contextUsage": null,
+        "nativeMetadata": {
+          "itemIdentityVersion": 2
+        },
+        "goal": null,
+        "createdAt": "2026-12-09T09:00:19.831Z",
+        "updatedAt": "2026-12-09T09:00:21.220Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 134,
+    "event": {
+      "id": "event:thread:rec-command_output:command:command%3Aeffect%3Acheckpoint.capture%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1:3f64fc7d-df70-4530-8e63-59def7126248",
+      "threadId": "rec-command_output",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.253Z",
+      "type": "checkpoint.captured",
+      "payload": {
+        "id": "checkpoint:scope:checkpoint-scope%3Athread%3Arec-command_output%3Aname%3Aroot:name:0",
+        "threadId": "rec-command_output",
+        "scopeId": "checkpoint-scope:thread:rec-command_output:name:root",
+        "runId": null,
+        "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "parentCheckpointId": null,
+        "ordinalWithinScope": 0,
+        "appRunOrdinal": null,
+        "ref": "refs/t3/orchestration-v2/checkpoints/ZTg3NzAxZjg3MGJiN2Y4ZWFkZWNiNjA2MzVjZTNkMDU/ordinal/0",
+        "status": "missing",
+        "files": [],
+        "capturedAt": "2026-12-09T09:00:19.831Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 135,
+    "event": {
+      "id": "event:thread:rec-command_output:command:command%3Aeffect%3Acheckpoint.capture%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1:7b590c60-8a7e-46f7-9da1-4fca2d4cf976",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.253Z",
+      "type": "checkpoint.captured",
+      "payload": {
+        "id": "checkpoint:scope:checkpoint-scope%3Athread%3Arec-command_output%3Aname%3Aroot:name:1",
+        "threadId": "rec-command_output",
+        "scopeId": "checkpoint-scope:thread:rec-command_output:name:root",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "parentCheckpointId": "checkpoint:scope:checkpoint-scope%3Athread%3Arec-command_output%3Aname%3Aroot:name:0",
+        "ordinalWithinScope": 1,
+        "appRunOrdinal": 1,
+        "ref": "refs/t3/orchestration-v2/checkpoints/ZTg3NzAxZjg3MGJiN2Y4ZWFkZWNiNjA2MzVjZTNkMDU/ordinal/1",
+        "status": "missing",
+        "files": [],
+        "capturedAt": "2026-12-09T09:00:21.253Z"
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 136,
+    "event": {
+      "id": "event:thread:rec-command_output:command:command%3Aeffect%3Acheckpoint.capture%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1:1296de15-dde2-44c5-8003-284ca6576505",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "driver": "acpRegistry",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.253Z",
+      "type": "turn-item.updated",
+      "payload": {
+        "id": "turn-item:provider:acpRegistry:native-item:checkpoint%3Acheckpoint%3Ascope%3Acheckpoint-scope%253Athread%253Arec-command_output%253Aname%253Aroot%3Aname%3A1",
+        "threadId": "rec-command_output",
+        "runId": "run:thread:rec-command_output:ordinal:1",
+        "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "providerTurnId": null,
+        "nativeItemRef": null,
+        "parentItemId": null,
+        "ordinal": 1000004,
+        "status": "completed",
+        "title": null,
+        "startedAt": "2026-12-09T09:00:21.253Z",
+        "completedAt": "2026-12-09T09:00:21.253Z",
+        "updatedAt": "2026-12-09T09:00:21.253Z",
+        "type": "checkpoint",
+        "checkpointId": "checkpoint:scope:checkpoint-scope%3Athread%3Arec-command_output%3Aname%3Aroot:name:1",
+        "scopeId": "checkpoint-scope:thread:rec-command_output:name:root",
+        "files": []
+      }
+    }
+  },
+  {
+    "kind": "event",
+    "sequence": 137,
+    "event": {
+      "id": "event:thread:rec-command_output:command:command%3Aeffect%3Acheckpoint.capture%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1:f23e7fa6-ab4b-4850-be3c-da5e369c7154",
+      "threadId": "rec-command_output",
+      "runId": "run:thread:rec-command_output:ordinal:1",
+      "nodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+      "providerInstanceId": "devReplay",
+      "occurredAt": "2026-12-09T09:00:21.253Z",
+      "type": "run.updated",
+      "payload": {
+        "id": "run:thread:rec-command_output:ordinal:1",
+        "threadId": "rec-command_output",
+        "ordinal": 1,
+        "providerInstanceId": "devReplay",
+        "modelSelection": {
+          "instanceId": "devReplay",
+          "model": "command-output"
+        },
+        "providerThreadId": "provider-thread:provider:acpRegistry:native-thread:pending%3Arun%3Athread%3Arec-command_output%3Aordinal%3A1",
+        "userMessageId": "rec-command_output-msg",
+        "rootNodeId": "node:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:root",
+        "activeAttemptId": "run-attempt:run:run%3Athread%3Arec-command_output%3Aordinal%3A1:attempt:1",
+        "status": "completed",
+        "queuePosition": null,
+        "requestedAt": "2026-12-09T09:00:19.831Z",
+        "startedAt": "2026-12-09T09:00:20.331Z",
+        "completedAt": "2026-12-09T09:00:21.220Z",
+        "checkpointId": "checkpoint:scope:checkpoint-scope%3Athread%3Arec-command_output%3Aname%3Aroot:name:1",
+        "contextHandoffId": null
+      }
+    }
+  }
+]
