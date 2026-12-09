@@ -10,7 +10,7 @@ use t3_orchestrator::{OrchestratorEvent, OrchestratorView};
 use t3_settings::{Page, SettingsView};
 use t3_shell::window_state::WindowTracker;
 use t3_state::{AppState, ConnectionStatus, Route};
-use t3_terminal::TerminalDrawer;
+use t3_terminal::{DrawerEvent, TerminalDrawer};
 use t3_threads::ThreadSidebar;
 use t3_ui::layout::AppLayout;
 use t3_ui::metrics::TEXT_SM;
@@ -130,6 +130,19 @@ impl RootView {
             })
             .into();
         let terminal = cx.new(|cx| TerminalDrawer::new(state.clone(), empty.clone(), cx));
+        cx.subscribe_in(
+            &terminal,
+            window,
+            |this, _, event, window, cx| match event {
+                DrawerEvent::ReturnFocus => {
+                    if matches!(this.state.read(cx).route, Route::Thread(_)) {
+                        let composer = this.chat.read(cx).composer.clone();
+                        composer.update(cx, |composer, cx| composer.focus(window, cx));
+                    }
+                }
+            },
+        )
+        .detach();
         let layout = cx.new(|cx| {
             let mut layout = AppLayout::new(sidebar.into(), terminal.clone().into(), window, cx);
             layout.set_right_panel(Some(diff.clone().into()), cx);

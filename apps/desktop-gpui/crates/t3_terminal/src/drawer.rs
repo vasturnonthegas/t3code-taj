@@ -8,8 +8,9 @@ use std::collections::HashMap;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyView, App, Context, DragMoveEvent, Entity, Focusable as _, FontWeight, Global, IntoElement,
-    MouseButton, Pixels, Render, Role, SharedString, Task, WeakEntity, Window, actions, div, px,
+    AnyView, App, Context, DragMoveEvent, Entity, EventEmitter, Focusable as _, FontWeight, Global,
+    IntoElement, MouseButton, Pixels, Render, Role, SharedString, Task, WeakEntity, Window,
+    actions, div, px,
 };
 use serde_json::{Value, json};
 use t3_client::Client;
@@ -99,6 +100,13 @@ impl Render for ResizeGhost {
         div()
     }
 }
+
+pub enum DrawerEvent {
+    /// The drawer hid while its terminal had the keyboard; the host should focus the chat.
+    ReturnFocus,
+}
+
+impl EventEmitter<DrawerEvent> for TerminalDrawer {}
 
 /// Hosts the main view with the current thread's terminal drawer below it.
 pub struct TerminalDrawer {
@@ -379,19 +387,32 @@ impl TerminalDrawer {
     }
 
     fn set_open(&mut self, thread: &str, open: bool, cx: &mut Context<Self>) {
-        self.threads.entry(thread.to_string()).or_default().open = open;
-        if open {
-            if self.threads[thread].tabs.is_empty() {
-                let id = self.next_terminal_id(thread, cx);
-                let first = self
-                    .server_terminals
-                    .get(thread)
-                    .and_then(|ids| ids.first().cloned())
-                    .unwrap_or(id);
-                self.add_tab(thread, first, true, cx);
-                self.adopt_server_terminals(thread, cx);
-            }
-            self.focus_pending = true;
+        if !open {
+            self.hide(thread, cx);
+            return;
+        }
+        self.threads.entry(thread.to_string()).or_default().open = true;
+        if self.threads[thread].tabs.is_empty() {
+            let id = self.next_terminal_id(thread, cx);
+            let first = self
+                .server_terminals
+                .get(thread)
+                .and_then(|ids| ids.first().cloned())
+                .unwrap_or(id);
+            self.add_tab(thread, first, true, cx);
+            self.adopt_server_terminals(thread, cx);
+        }
+        self.focus_pending = true;
+        cx.notify();
+    }
+
+    /// Hiding the drawer that has the keyboard hands it back to the host
+    /// ([`DrawerEvent::ReturnFocus`]); otherwise keystrokes would go nowhere.
+    fn hide(&mut self, thread: &str, cx: &mut Context<Self>) {
+        let terminals = self.threads.entry(thread.to_string()).or_default();
+        terminals.open = false;
+        if std::mem::take(&mut terminals.focused) {
+            cx.emit(DrawerEvent::ReturnFocus);
         }
         cx.notify();
     }
@@ -422,10 +443,10 @@ impl TerminalDrawer {
         if let Some(ids) = self.server_terminals.get_mut(&thread) {
             ids.retain(|id| *id != closed_id);
         }
-        let terminals = self.threads.entry(thread).or_default();
+        let terminals = self.threads.entry(thread.clone()).or_default();
         if terminals.tabs.is_empty() {
-            terminals.open = false;
             terminals.active = 0;
+            self.hide(&thread, cx);
         } else {
             if terminals.active > index || terminals.active >= terminals.tabs.len() {
                 terminals.active = terminals.active.saturating_sub(1);
@@ -574,8 +595,9 @@ impl TerminalDrawer {
             self.focus_pending = false;
             let focus = view.read(cx).focus_handle(cx);
             window.focus(&focus, cx);
-        } else if let Some(view) = &view {
-            // Recorded every frame: focus events only reach active windows.
+        }
+        // Recorded every frame: focus events only reach active windows.
+        if let Some(view) = &view {
             let focused = view.read(cx).focus_handle(cx).is_focused(window);
             if let Some(terminals) = self.threads.get_mut(thread) {
                 terminals.focused = focused;

@@ -13,7 +13,8 @@ pub mod vt;
 use gpui_kit::{App, KeyBinding};
 
 pub use drawer::{
-    CloseTerminal, NewTerminal, NextTerminal, PreviousTerminal, TOGGLE_KEYS, TerminalDrawer, Toggle,
+    CloseTerminal, DrawerEvent, NewTerminal, NextTerminal, PreviousTerminal, TOGGLE_KEYS,
+    TerminalDrawer, Toggle,
 };
 pub use view::TerminalView;
 
