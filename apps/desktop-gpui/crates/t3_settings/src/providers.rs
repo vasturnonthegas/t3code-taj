@@ -83,7 +83,7 @@ impl Provider {
     /// The account line: email, else label, plus the account type when known.
     pub fn account(&self) -> Option<String> {
         let who = self.account_email.clone().or(self.account_label.clone());
-        match (who, &self.account_type) {
+        match (who, self.account_type.as_deref().map(humanize).as_ref()) {
             (Some(who), Some(kind)) => Some(format!("{who} · {kind}")),
             (Some(who), None) => Some(who),
             (None, Some(kind)) => Some(kind.clone()),
@@ -108,6 +108,23 @@ impl Provider {
             .or_else(|| self.models.iter().find(|m| m.is_default))
             .or(self.models.first())
     }
+}
+
+/// `customEndpoint` / `oauth-personal` become "Custom endpoint" / "Oauth personal".
+fn humanize(raw: &str) -> String {
+    let mut out = String::new();
+    for (i, c) in raw.chars().enumerate() {
+        match c {
+            '-' | '_' => out.push(' '),
+            c if c.is_uppercase() && i > 0 => {
+                out.push(' ');
+                out.extend(c.to_lowercase());
+            }
+            c if i == 0 => out.extend(c.to_uppercase()),
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 pub fn parse(config: &Value) -> Vec<Provider> {
@@ -155,6 +172,8 @@ mod tests {
         assert_eq!(providers.len(), 1);
         let p = &providers[0];
         assert_eq!(p.account().as_deref(), Some("me@example.com · Max"));
+        assert_eq!(humanize("customEndpoint"), "Custom endpoint");
+        assert_eq!(humanize("oauth-personal"), "Oauth personal");
         assert!(p.can_host_orchestrator());
         assert_eq!(p.default_model(&json!({})).unwrap().slug, "sonnet");
         let settings = json!({"defaultModelSelection": {"instanceId": "claude", "model": "opus"}});

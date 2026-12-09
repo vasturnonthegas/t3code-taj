@@ -11,6 +11,7 @@ pub mod fields;
 mod pages;
 pub mod providers;
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -62,8 +63,12 @@ pub struct SettingsView {
     settings: Option<Value>,
     /// The settings as the server last confirmed them; failed writes roll back to these.
     confirmed: Option<Value>,
-    /// This view's copy of the server config (providers), live while the page is open.
-    config: Option<Value>,
+    /// The settings last seen in `AppState::server_config`, to notice server pushes.
+    seen_settings: Option<Value>,
+    /// Provider `enabled` flags written but not yet reported back by the server.
+    enabled_overlay: HashMap<String, bool>,
+    /// Settings is on screen and connected; entering it re-reads the settings.
+    visible: bool,
     load: Load,
     error: Option<String>,
     in_flight: usize,
@@ -74,7 +79,6 @@ pub struct SettingsView {
     create_error: Option<String>,
     worker_picker_open: bool,
     appearance_file: Option<PathBuf>,
-    live: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -101,7 +105,9 @@ impl SettingsView {
             query: String::new(),
             settings: None,
             confirmed: None,
-            config: None,
+            seen_settings: None,
+            enabled_overlay: HashMap::new(),
+            visible: false,
             load: Load::Idle,
             error: None,
             in_flight: 0,
@@ -112,7 +118,6 @@ impl SettingsView {
             create_error: None,
             worker_picker_open: false,
             appearance_file: appearance::path(),
-            live: None,
             _subscriptions: subscriptions,
         };
         this.sync(cx);
@@ -163,18 +168,6 @@ impl SettingsView {
         }
     }
 
-    /// Replaces this view's server config (providers), as a `subscribeServerConfig` snapshot does.
-    pub fn apply_config(&mut self, config: Value, cx: &mut Context<Self>) {
-        if self.in_flight == 0
-            && let Some(settings) = config.get("settings").filter(|s| s.is_object())
-        {
-            self.settings = Some(settings.clone());
-            self.confirmed = Some(settings.clone());
-        }
-        self.config = Some(config);
-        cx.notify();
-    }
-
     pub fn orchestrator_phase(&self) -> OrchestratorPhase {
         if self.creating {
             return OrchestratorPhase::Creating;
@@ -194,68 +187,54 @@ impl SettingsView {
     }
 
     fn config(&self, cx: &App) -> Option<Value> {
-        self.config
-            .clone()
-            .or_else(|| self.state.read(cx).server_config.clone())
+        self.state.read(cx).server_config.clone()
     }
 
     fn providers(&self, cx: &App) -> Vec<providers::Provider> {
-        self.config(cx)
-            .map(|config| providers::parse(&config))
-            .unwrap_or_default()
+        let mut list = self
+            .state
+            .read(cx)
+            .server_config
+            .as_ref()
+            .map(providers::parse)
+            .unwrap_or_default();
+        for provider in &mut list {
+            if let Some(&enabled) = self.enabled_overlay.get(&provider.instance_id) {
+                provider.enabled = enabled;
+            }
+        }
+        list
     }
 
-    /// Keeps a live config stream open only while Settings is on screen and connected.
+    /// Follows `AppState`: re-reads settings on entering the page and takes server pushes.
     fn sync(&mut self, cx: &mut Context<Self>) {
         let app = self.state.read(cx);
-        let wanted = app.route == Route::Settings && app.connection == ConnectionStatus::Connected;
-        if !wanted {
-            self.live = None;
-            return;
+        let visible = app.route == Route::Settings && app.connection == ConnectionStatus::Connected;
+        let config = app.server_config.as_ref();
+        let pushed = config
+            .and_then(|c| c.get("settings"))
+            .filter(|s| s.is_object())
+            .cloned();
+        let reported: HashMap<String, bool> = config
+            .map(providers::parse)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|p| (p.instance_id, p.enabled))
+            .collect();
+        self.enabled_overlay
+            .retain(|id, enabled| reported.get(id) != Some(enabled));
+        if visible && !self.visible {
+            self.fetch(cx);
         }
-        if self.live.is_some() {
-            return;
+        self.visible = visible;
+        if pushed != self.seen_settings {
+            self.seen_settings = pushed.clone();
+            if let Some(settings) = pushed.filter(|_| self.in_flight == 0) {
+                self.apply_settings(settings, cx);
+            }
         }
-        let Some(client) = app.client().cloned() else {
-            return;
-        };
-        self.fetch(cx);
-        let subscription = client.subscribe_server_config();
-        self.live = Some(cx.spawn(async move |this, cx| {
-            while let Some(item) = subscription.next_item().await {
-                let Ok(item) = item else { continue };
-                if this
-                    .update(cx, |this, cx| this.on_config_item(item, cx))
-                    .is_err()
-                {
-                    break;
-                }
-            }
-        }));
-    }
-
-    fn on_config_item(&mut self, item: Value, cx: &mut Context<Self>) {
-        match item.get("type").and_then(Value::as_str) {
-            Some("snapshot") => {
-                if let Some(config) = item.get("config") {
-                    self.apply_config(config.clone(), cx);
-                }
-            }
-            Some("providerStatuses") => {
-                if let (Some(config), Some(list)) =
-                    (self.config.as_mut(), item.pointer("/payload/providers"))
-                {
-                    config["providers"] = list.clone();
-                    cx.notify();
-                }
-            }
-            Some("settingsUpdated") if self.in_flight == 0 => {
-                if let Some(settings) = item.pointer("/payload/settings") {
-                    self.apply_settings(settings.clone(), cx);
-                }
-            }
-            Some("settingsPatched") if self.in_flight == 0 => self.fetch(cx),
-            _ => {}
+        if visible {
+            cx.notify();
         }
     }
 
@@ -396,10 +375,8 @@ impl SettingsView {
             return;
         };
         let mutation = providers::set_enabled_mutation(settings, provider, enabled);
-        if self.config.is_none() {
-            self.config = self.state.read(cx).server_config.clone();
-        }
-        set_provider_flag(self.config.as_mut(), &provider.instance_id, enabled);
+        self.enabled_overlay
+            .insert(provider.instance_id.clone(), enabled);
         let failure = format!(
             "Could not {} {}",
             if enabled { "enable" } else { "disable" },
@@ -407,7 +384,7 @@ impl SettingsView {
         );
         let instance_id = provider.instance_id.clone();
         let undo: RollBack = Box::new(move |this: &mut Self| {
-            set_provider_flag(this.config.as_mut(), &instance_id, !enabled);
+            this.enabled_overlay.remove(&instance_id);
         });
         self.write(vec![], Some(mutation), failure, Some(undo), cx);
     }
@@ -482,17 +459,6 @@ impl SettingsView {
 }
 
 type RollBack = Box<dyn FnOnce(&mut SettingsView)>;
-
-fn set_provider_flag(config: Option<&mut Value>, instance_id: &str, enabled: bool) {
-    let rows = config
-        .and_then(|config| config.get_mut("providers"))
-        .and_then(Value::as_array_mut);
-    for row in rows.into_iter().flatten() {
-        if row.get("instanceId").and_then(Value::as_str) == Some(instance_id) {
-            row["enabled"] = Value::Bool(enabled);
-        }
-    }
-}
 
 fn describe(error: &Error) -> String {
     match error {

@@ -52,10 +52,11 @@ fn open(cx: &mut TestAppContext) -> (Entity<AppState>, Entity<SettingsView>, Any
         Root::new(settings, window, cx)
     });
     let view = view.unwrap();
-    view.update(cx, |view, cx| {
-        view.apply_settings(settings_json(), cx);
-        view.apply_config(config_json(), cx);
+    state.update(cx, |state, cx| {
+        state.server_config = Some(config_json());
+        cx.notify();
     });
+    view.update(cx, |view, cx| view.apply_settings(settings_json(), cx));
     (state, view, handle.into())
 }
 
@@ -305,4 +306,19 @@ fn providers_list_and_detail(cx: &mut TestAppContext) {
     frame(cx, handle, |window, _| {
         assert!(window.try_find("settings.providers.row.claude").is_some());
     });
+}
+
+/// Settings the server pushes into `AppState::server_config` replace the view's copy.
+#[gpui_kit::test]
+fn server_push_replaces_settings(cx: &mut TestAppContext) {
+    let (state, view, _) = open(cx);
+    let mut pushed = settings_json();
+    pushed["snoozeLimitedThreads"] = json!(true);
+    state.update(cx, |state, cx| {
+        let mut config = config_json();
+        config["settings"] = pushed;
+        state.server_config = Some(config);
+        cx.notify();
+    });
+    assert_eq!(setting(cx, &view, "snoozeLimitedThreads"), json!(true));
 }

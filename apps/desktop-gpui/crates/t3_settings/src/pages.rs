@@ -474,7 +474,9 @@ fn switch(
         .flex()
         .items_center()
         .when(on, |this| this.justify_end())
-        .bg(if on { p.accent } else { p.input })
+        .border_1()
+        .border_color(if on { p.accent } else { p.border })
+        .bg(if on { p.accent } else { p.muted })
         .child(
             div()
                 .size(px(16.))
@@ -514,6 +516,11 @@ fn driver_label(driver: &str) -> String {
         "cursor" => "Cursor".into(),
         "opencode" => "OpenCode".into(),
         "devReplay" => "Replay".into(),
+        "antigravity" => "Antigravity".into(),
+        "kiro" => "Kiro".into(),
+        "muse" => "Muse Code".into(),
+        "pi" => "Pi".into(),
+        "grok" => "Grok".into(),
         other => other.to_owned(),
     }
 }
@@ -757,7 +764,7 @@ fn provider_detail(
                 })
                 .when_some(docs, |card, url| {
                     card.child(
-                        div().child(
+                        div().flex().flex_row().child(
                             ToolbarButton::new("settings.providers.docs", "Open setup guide")
                                 .icon(IconName::ExternalLink)
                                 .style(ToolbarButtonStyle::Outline)
@@ -985,9 +992,6 @@ fn create_card(
             format!("settings.orchestrator.host.{id}"),
             host.display_name.clone(),
         )
-        .when(selected.as_deref() == Some(id.as_str()), |row| {
-            row.icon(IconName::CircleCheck)
-        })
         .detail(format!(
             "{} \u{b7} {}",
             account_line(host),
@@ -1070,7 +1074,7 @@ fn create_card(
                 .child("Full access is preselected: steering Full-access sessions and running worktree setup scripts need it."),
         )
         .child(
-            div().child(
+            div().flex().flex_row().child(
                 ToolbarButton::new(
                     "settings.orchestrator.create",
                     if creating {
