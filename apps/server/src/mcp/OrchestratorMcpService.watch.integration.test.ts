@@ -265,6 +265,10 @@ it.live(
         Layer.mock(ProjectService.ProjectService)({
           getById: (id) => Effect.succeedSome(project(id)),
           workspaceScanDirectory: Effect.succeed,
+          snapshot: Effect.succeed({
+            projects: [project(app), project(scratch)],
+            updatedAt: "2026-12-09T00:00:00.000Z",
+          }),
         }),
         Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
           namedProjectsRoot: "/work",
