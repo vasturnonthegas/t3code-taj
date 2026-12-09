@@ -676,6 +676,14 @@ export const OrchestratorMcpWatchFlag = Schema.Boolean.annotate({
     "Wake this thread when the new thread finishes, fails or needs input. End your turn after; do not poll.",
 });
 
+/** Spread into `t3_thread_launch`'s parameters and result, which its toolkit defines. */
+export const OrchestratorMcpThreadLaunchWatchInput = Schema.Struct({
+  watch: Schema.optional(OrchestratorMcpWatchFlag),
+});
+export const OrchestratorMcpThreadLaunchWatchResult = Schema.Struct({
+  watching: Schema.optional(Schema.Boolean),
+});
+
 export const OrchestratorMcpThreadWatchInput = Schema.Struct({
   environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId,

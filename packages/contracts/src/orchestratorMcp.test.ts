@@ -6,6 +6,8 @@ import {
   OrchestratorMcpCapabilitiesResult,
   OrchestratorMcpProviderCapability,
   OrchestratorMcpScheduleTaskInput,
+  OrchestratorMcpThreadLaunchWatchInput,
+  OrchestratorMcpThreadLaunchWatchResult,
   OrchestratorMcpThreadListInput,
   OrchestratorMcpThreadListItem,
   OrchestratorMcpThreadWatchInput,
@@ -105,6 +107,9 @@ describe("global orchestrator tool contracts", () => {
       watcherThreadId: "orchestrator",
       watching: false,
     });
+    roundTrips(OrchestratorMcpThreadLaunchWatchInput, { watch: true });
+    roundTrips(OrchestratorMcpThreadLaunchWatchInput, {});
+    roundTrips(OrchestratorMcpThreadLaunchWatchResult, { watching: true });
     roundTrips(OrchestratorMcpScheduleTaskInput, {
       prompt: "Check CI",
       schedule: { type: "interval", everyMs: 1_800_000 },
