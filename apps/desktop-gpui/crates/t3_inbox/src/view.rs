@@ -608,9 +608,10 @@ impl InboxView {
                                 .font_weight(FontWeight::MEDIUM)
                                 .child(option.label.clone()),
                         )
-                        .when(!option.description.is_empty(), |this| {
-                            this.child(muted(option.description.clone(), cx))
-                        }),
+                        .when(
+                            !option.description.is_empty() && option.description != option.label,
+                            |this| this.child(muted(option.description.clone(), cx)),
+                        ),
                 )
                 .test_support()
         });
