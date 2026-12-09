@@ -25,6 +25,9 @@ const BUNDLE_ID: &str = "dev.vasturnonthegas.tern";
 
 /// Every crate's `init`, in dependency order.
 pub(crate) fn init_crates(cx: &mut App) {
+    // App shortcuts go first: gpui breaks ties for the later binding, so a focused view's own
+    // keys (the terminal's cmd-n / cmd-w, like web's `terminalFocus`) win over app ones.
+    keymap::bind(cx);
     t3_ui::init(cx);
     t3_shell::init(cx);
     t3_threads::init(cx);
@@ -119,7 +122,6 @@ fn main() {
         if let Some(theme) = theme {
             t3_ui::set_theme_mode(theme, cx);
         }
-        keymap::bind(cx);
         shell::register_actions(cx);
         t3_shell::set_router(shell::route, cx);
 
