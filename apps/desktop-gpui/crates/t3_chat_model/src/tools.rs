@@ -511,8 +511,7 @@ pub fn format_search_tool_label(data: Option<&Map<String, Value>>) -> Option<Str
     let glob = first_input_string(input, &SEARCH_GLOB_KEYS);
     let target = first_input_string(input, &SEARCH_TARGET_KEYS).and_then(|path| {
         path.split(['/', '\\'])
-            .filter(|part| !part.is_empty() && *part != ".")
-            .last()
+            .rfind(|part| !part.is_empty() && *part != ".")
     });
     match (query, glob, target) {
         (Some(query), _, Some(target)) => Some(format!("Searched {query} in {target}")),
@@ -598,7 +597,7 @@ fn group_thousands(value: i64) -> String {
     let digits = value.unsigned_abs().to_string();
     let mut out = String::new();
     for (index, c) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index) % 3 == 0 {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);

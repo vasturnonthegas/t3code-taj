@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use t3_chat_model::{
     ApplyOutcome, ChatMessage, CheckpointSummary, EntryKind, EntryOpts, LatestRun, PendingRequests,
-    ProposedPlan, Row, RowContext, RowKind, ThreadProjection, TimelineEntry, ToolCallVisibility,
-    WorkEntry, apply_stream_item, derive_entries, derive_rows, pending_requests,
+    ProposedPlan, Row, RowContext, RowKind, RowsCache, ThreadProjection, TimelineEntry,
+    ToolCallVisibility, WorkEntry, apply_stream_item, derive_entries, derive_rows,
+    pending_requests,
 };
 use t3_protocol::{OrchestrationV2ThreadStreamItem as StreamItem, RunId};
 
@@ -416,6 +417,7 @@ fn rows_match_the_web_pipeline() {
                 .expect("json");
         let stream = golden["stream"].as_array().expect("stream");
         let mut state = ThreadProjection::default();
+        let mut cache = RowsCache::default();
         let mut applied = 0;
         for checkpoint in golden["checkpoints"].as_array().expect("checkpoints") {
             let label = checkpoint["label"].as_str().unwrap_or_default();
@@ -431,7 +433,14 @@ fn rows_match_the_web_pipeline() {
             }
             let projection = state.data.as_ref().expect("snapshot loaded");
             let entries = derive_entries(projection, &EntryOpts::default());
-            let rows = derive_rows(&entries, &row_context(&checkpoint["context"]));
+            let context = row_context(&checkpoint["context"]);
+            let rows = derive_rows(&entries, &context);
+            cache.update(&entries, &context);
+            if cache.rows().iter().map(|row| &**row).ne(rows.iter()) {
+                failures.push(format!(
+                    "{name} [{label}] RowsCache rows differ from derive_rows"
+                ));
+            }
             let actual = json!({
                 "outcomes": outcomes,
                 "sequence": state.last_sequence,

@@ -80,12 +80,12 @@ pub enum RowKind {
         expanded_tool_group: bool,
     },
     WorkLive {
-        entry: WorkEntry,
+        entry: Box<WorkEntry>,
         entries: Vec<WorkEntry>,
         group_id: String,
         expanded: bool,
         active: bool,
-        thought: Option<WorkEntry>,
+        thought: Option<Box<WorkEntry>>,
     },
     Working {
         /// A running compaction owns the working row.
@@ -1634,7 +1634,7 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
                     },
                     anchor.created_at.clone(),
                     RowKind::WorkLive {
-                        entry: shown.clone(),
+                        entry: Box::new(shown.clone()),
                         entries: visible_active
                             .iter()
                             .filter_map(|e| work(e).cloned())
@@ -1642,7 +1642,7 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
                         expanded: ctx.expanded_work_group_ids.contains(&group_id),
                         group_id,
                         active: keeps_live,
-                        thought: latest_thought.and_then(|e| work(e).cloned()),
+                        thought: latest_thought.and_then(|e| work(e).cloned()).map(Box::new),
                     },
                 )
             }),
@@ -1989,7 +1989,7 @@ pub fn derive_rows(all_entries: &[Entry], ctx: &RowContext) -> Vec<Row> {
                         format!("work-live:{}", entry.id),
                         created.clone(),
                         RowKind::WorkLive {
-                            entry: latest_active.clone(),
+                            entry: Box::new(latest_active.clone()),
                             entries: visible.clone(),
                             group_id: group_id.clone(),
                             expanded,
@@ -2414,9 +2414,12 @@ fn own_user_message(row: Option<&Row>) -> Option<&ChatMessage> {
     }
 }
 
+/// Per row: continues the work log, and for own messages (grouped next, grouped previous, continues steer).
+type GroupFlags = (bool, Option<(bool, bool, bool)>);
+
 /// Marks consecutive work rows and adjacent own messages so they draw as one block.
 fn finish_grouping(rows: Vec<Row>) -> Vec<Row> {
-    let flags: Vec<(bool, Option<(bool, bool, bool)>)> = (0..rows.len())
+    let flags: Vec<GroupFlags> = (0..rows.len())
         .map(|index| {
             let row = Some(&rows[index]);
             let next = rows.get(index + 1);

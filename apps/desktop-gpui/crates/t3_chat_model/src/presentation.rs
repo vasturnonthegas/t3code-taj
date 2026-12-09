@@ -261,12 +261,11 @@ fn is_read_action(entry: &WorkEntry) -> bool {
     }
     let data = tool_data(entry);
     let name = tool_name(entry, data.as_ref());
-    if let Some(tool) = resolve_t3_mcp_tool(name.as_deref(), tool_input(entry, data.as_ref())) {
-        if PR_ACTIONS.contains(&tool.summary_action.as_str())
-            || matches!(tool.icon.as_str(), "browser" | "device")
-        {
-            return false;
-        }
+    if let Some(tool) = resolve_t3_mcp_tool(name.as_deref(), tool_input(entry, data.as_ref()))
+        && (PR_ACTIONS.contains(&tool.summary_action.as_str())
+            || matches!(tool.icon.as_str(), "browser" | "device"))
+    {
+        return false;
     }
     if entry.viewed_image_path.is_some() {
         return true;

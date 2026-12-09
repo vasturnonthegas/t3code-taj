@@ -234,17 +234,26 @@ mod tests {
     }
 
     #[test]
-    fn short_sign_off_keeps_the_answer_before_it() {
-        let answer = "A".repeat(200);
+    fn sign_off_after_housekeeping_keeps_the_answer_before_it() {
+        let summary = "Closed #25391, #24213, and #16016 as fixed, plus #16252 since it no longer occurs, each with a reason comment; #25623 was already closed, and #25632 is now updated with main merged in at 0a511f7.";
         let entries = [
-            reply("answer", &answer),
             FoldReply::Work { tool_name: None },
-            reply("done", "Done."),
+            reply("assistant-summary", summary),
+            FoldReply::Work {
+                tool_name: Some("mcp__t3-code__watch_pull_request"),
+            },
+            reply("assistant-final", "Watching #25632."),
         ];
         assert_eq!(
             retained_reply_ids(&entries),
-            HashSet::from(["answer".to_owned()])
+            HashSet::from(["assistant-summary".to_owned()])
         );
+        let after_real_work = [
+            reply("assistant-summary", summary),
+            FoldReply::Work { tool_name: None },
+            reply("assistant-final", "Watching #25632."),
+        ];
+        assert!(retained_reply_ids(&after_real_work).is_empty());
     }
 
     #[test]

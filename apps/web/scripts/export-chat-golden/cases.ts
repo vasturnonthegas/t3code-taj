@@ -299,6 +299,8 @@ export function CASES(crateDir: string): ChatCase[] {
     sendToUser,
   ]);
 
+  const ported = portedCases(command, toolTemplate);
+
   return [
     {
       name: "plain_chat",
@@ -416,6 +418,251 @@ export function CASES(crateDir: string): ChatCase[] {
       description: "Unknown turn item and event types are skipped, not errors.",
       stream: unknown,
       checkpoints: [{ after: unknown.length, label: "after unknown items" }],
+    },
+    ...ported,
+  ];
+}
+
+/**
+ * Scenarios from `MessagesTimeline.logic.test.ts` and `session-logic.test.ts`, built on the
+ * recorded command turn: steer, compaction, failure, answered question, viewed image and a
+ * superseded attempt.
+ */
+function portedCases(command: ReadonlyArray<Wire>, toolTemplate: Wire): ChatCase[] {
+  const byType = (type: string) => lastItem(command, type);
+  const commandDone = byType("command_execution");
+  const commandItem: Wire = commandDone.event.payload;
+  const userItem: Wire = byType("user_message").event.payload;
+  const runId: string = commandItem.runId;
+  const done: string = commandItem.completedAt;
+  const replyIndex = indexOfSequence(command, 126);
+  const turnFields = (ordinal: number, offset: number, status = "completed"): Wire => ({
+    threadId: commandItem.threadId,
+    runId,
+    nodeId: commandItem.nodeId,
+    providerThreadId: commandItem.providerThreadId,
+    providerTurnId: commandItem.providerTurnId,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal,
+    status,
+    title: null,
+    startedAt: at(done, offset),
+    completedAt: status === "completed" ? at(done, offset + 200) : null,
+    updatedAt: at(done, status === "completed" ? offset + 200 : offset),
+  });
+  const item = (payload: Wire) => turnItemEvent(commandDone, payload);
+  const event = (type: string, payload: Wire, tag: string) => {
+    const built = eventOf(commandDone, type, payload);
+    built.event.id = `${built.event.id}:${tag}`;
+    built.event.occurredAt = at(done, 50);
+    return built;
+  };
+
+  /** The command turn with `extra` spliced in before the reply; later items move past them. */
+  const commandWith = (
+    extra: ReadonlyArray<Wire>,
+    tail: (item: Wire) => Wire | null = (item) => item,
+  ): Wire[] =>
+    sequenced([
+      ...command.slice(0, replyIndex),
+      ...extra,
+      ...command.slice(replyIndex).flatMap((original) => {
+        const next = tail(clone(original));
+        if (next === null) return [];
+        if (next.kind === "event" && next.event.type === "turn-item.updated") {
+          next.event.payload.ordinal += 100;
+        }
+        return [next];
+      }),
+    ]);
+
+  const steer = commandWith([
+    item({
+      ...clone(userItem),
+      ...turnFields(1_000_003, 50),
+      id: "turn-item:steer",
+      messageId: "steer-msg",
+      inputIntent: "steer",
+      text: "Also run the tests",
+    }),
+    item({
+      ...clone(commandItem),
+      ...turnFields(1_000_004, 100),
+      id: `${commandItem.id}:tests`,
+      nodeId: commandItem.nodeId,
+    }),
+  ]);
+
+  const compactionItem = (status: string) =>
+    item({
+      ...turnFields(1_000_003, 50, status),
+      id: "turn-item:compaction",
+      type: "compaction",
+      driver: null,
+      ...(status === "completed" ? { beforeTokenCount: 182_000, afterTokenCount: 41_000 } : {}),
+    });
+  const compaction = commandWith([compactionItem("running"), compactionItem("completed")]);
+
+  const failedStatus = (original: Wire): Wire | null => {
+    if (original.kind !== "event") return original;
+    const { type, payload } = original.event;
+    if (type === "message.updated") return null;
+    if (type === "turn-item.updated" && payload.type === "assistant_message") return null;
+    if (type === "run.updated" || type === "run-attempt.updated") {
+      if (payload.status === "completed") payload.status = "failed";
+    }
+    return original;
+  };
+  const failed = commandWith(
+    [
+      item({
+        ...turnFields(1_000_003, 50),
+        id: "turn-item:error",
+        type: "error",
+        failure: {
+          class: "provider_error",
+          message: "Upstream overloaded",
+          code: "overloaded",
+          retryable: true,
+        },
+      }),
+    ],
+    failedStatus,
+  );
+
+  const question = commandWith([
+    item({
+      ...turnFields(1_000_003, 50),
+      id: "turn-item:question",
+      type: "user_input_request",
+      requestId: "request:scope",
+      questions: [
+        {
+          id: "scope",
+          header: "Scope",
+          question: "Which files should change?",
+          options: [
+            { label: "All", description: "Every file" },
+            { label: "Source", description: "Only src" },
+          ],
+        },
+      ],
+      questionAnswer: {
+        requestId: "request:scope",
+        answers: { scope: "All" },
+        attachmentsByQuestionId: {},
+      },
+    }),
+  ]);
+
+  const toolBase = clone(toolTemplate.event.payload);
+  delete toolBase.outputOmitted;
+  const viewedImage = commandWith([
+    item({
+      ...toolBase,
+      ...turnFields(1_000_003, 50),
+      id: "turn-item:view-image",
+      toolName: "Read",
+      input: { file_path: "/repo/screenshots/home.png" },
+      viewedImagePath: "/repo/screenshots/home.png",
+    }),
+  ]);
+
+  const attemptRunning: Wire = command[indexOfSequence(command, 117)]!.event.payload;
+  const rootNode: Wire = command[indexOfSequence(command, 118)]!.event.payload;
+  const secondRoot = `${rootNode.id}:attempt-2`;
+  const secondAttempt = `${attemptRunning.id}:2`;
+  const runRunning: Wire = command[indexOfSequence(command, 116)]!.event.payload;
+  const reply: Wire = byType("assistant_message").event.payload;
+  const superseded = sequenced([
+    ...command.slice(0, indexOfSequence(command, 125) + 1),
+    event("run-attempt.updated", { ...clone(attemptRunning), status: "superseded" }, "a1"),
+    event(
+      "run-attempt.created",
+      {
+        ...clone(attemptRunning),
+        id: secondAttempt,
+        attemptOrdinal: 2,
+        rootNodeId: secondRoot,
+        reason: "steering_restart",
+        status: "running",
+        startedAt: at(done, 60),
+      },
+      "a2",
+    ),
+    event(
+      "node.updated",
+      { ...clone(rootNode), id: secondRoot, rootNodeId: secondRoot, startedAt: at(done, 60) },
+      "n2",
+    ),
+    event("run.updated", { ...clone(runRunning), activeAttemptId: secondAttempt }, "r2"),
+    item({
+      ...clone(reply),
+      ...turnFields(1_000_103, 80, "running"),
+      id: `${reply.id}:attempt-2`,
+      nodeId: secondRoot,
+      providerTurnId: null,
+      streaming: true,
+      text: "Restarting with the steer",
+    }),
+  ]);
+  const firstAttempt: string = attemptRunning.id;
+
+  const settledAndExpanded = (stream: ReadonlyArray<Wire>) => [
+    { after: stream.length, label: "settled" },
+    { after: stream.length, label: "turn expanded", context: { expandedRunIds: [runId] } },
+  ];
+  return [
+    {
+      name: "steer",
+      description:
+        "A steer mid-turn splits the settled turn's work (MessagesTimeline steer cases).",
+      stream: steer,
+      checkpoints: settledAndExpanded(steer),
+    },
+    {
+      name: "context_compaction",
+      description: "A running then finished context compaction with token counts.",
+      stream: compaction,
+      checkpoints: [
+        { after: replyIndex + 1, label: "compacting", context: { isWorking: true } },
+        ...settledAndExpanded(compaction),
+      ],
+    },
+    {
+      name: "failed_turn",
+      description: "A provider error ends the turn as failed (failed turn transcript cases).",
+      stream: failed,
+      checkpoints: settledAndExpanded(failed),
+    },
+    {
+      name: "answered_question",
+      description: "An answered question keeps its own row outside the turn fold.",
+      stream: question,
+      checkpoints: settledAndExpanded(question),
+    },
+    {
+      name: "viewed_image",
+      description: "An image the agent viewed shows outside its collapsed tool group.",
+      stream: viewedImage,
+      checkpoints: [
+        ...settledAndExpanded(viewedImage),
+        { after: viewedImage.length, label: "zen", context: { toolCallVisibility: "zen" } },
+      ],
+    },
+    {
+      name: "superseded_attempt",
+      description: "Output of a superseded attempt folds within the still-running run.",
+      stream: superseded,
+      checkpoints: [
+        { after: superseded.length, label: "second attempt running" },
+        {
+          after: superseded.length,
+          label: "superseded attempt expanded",
+          context: { expandedAttemptIds: [firstAttempt] },
+        },
+      ],
     },
   ];
 }
