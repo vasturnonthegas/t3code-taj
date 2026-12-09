@@ -40,6 +40,8 @@ pub struct InboxView {
     focused: Option<String>,
     questions: HashMap<String, QuestionState>,
     inputs: HashMap<(String, String), (Entity<InputState>, Subscription)>,
+    /// Shows this thread's requests instead of the routed thread's.
+    pin: Option<ThreadId>,
 }
 
 impl InboxView {
@@ -80,7 +82,13 @@ impl InboxView {
             focused: None,
             questions: HashMap::new(),
             inputs: HashMap::new(),
+            pin: None,
         }
+    }
+
+    pub fn pinned(mut self, thread: ThreadId) -> Self {
+        self.pin = Some(thread);
+        self
     }
 
     pub fn state(&self) -> &Entity<AppState> {
@@ -97,6 +105,9 @@ impl InboxView {
     }
 
     fn route_thread(&self, cx: &App) -> Option<ThreadId> {
+        if let Some(pin) = &self.pin {
+            return Some(pin.clone());
+        }
         match &self.state.read(cx).route {
             Route::Thread(id) => Some(id.clone()),
             _ => None,

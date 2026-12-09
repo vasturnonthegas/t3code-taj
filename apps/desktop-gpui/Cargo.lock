@@ -7189,6 +7189,7 @@ name = "t3_app"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-channel",
  "gpui-kit",
  "serde_json",
  "t3_chat",
@@ -7383,9 +7384,20 @@ dependencies = [
 name = "t3_shell"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
+ "dirs 6.0.0",
  "gpui-kit",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "serde",
+ "serde_json",
+ "t3_inbox",
  "t3_state",
- "t3_ui",
+ "t3_threads",
+ "tempfile",
+ "tracing",
+ "url",
 ]
 
 [[package]]

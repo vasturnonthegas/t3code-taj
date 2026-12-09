@@ -10,9 +10,27 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+t3_inbox.workspace = true
 t3_state.workspace = true
-t3_ui.workspace = true
+t3_threads.workspace = true
 gpui-kit.workspace = true
+async-channel.workspace = true
+dirs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSApplication",
+  "NSResponder",
+  "NSDockTile",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
+tempfile = "3"

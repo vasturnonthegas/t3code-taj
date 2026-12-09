@@ -3,7 +3,8 @@
 //!
 //! `ChatView` follows `AppState::route`: a thread route opens that thread's stream in the
 //! timeline, any other route closes it. [`ChatView::pinned`] instead shows one thread while the
-//! route is a given route (the orchestrator view embeds its thread this way).
+//! route is a given route (the orchestrator view embeds its thread this way), and
+//! [`ChatView::fixed`] always shows one thread (thread pop-out windows).
 
 mod chrome;
 
@@ -41,7 +42,8 @@ pub struct ChatView {
     rename_error: Option<SharedString>,
     /// Banner keys dismissed this session; a changed error or provider status shows again.
     dismissed: HashSet<String>,
-    pin: Option<(ThreadId, Route)>,
+    /// The thread to show, and the route it shows on (`None`: every route).
+    pin: Option<(ThreadId, Option<Route>)>,
 }
 
 impl ChatView {
@@ -57,12 +59,22 @@ impl ChatView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        Self::build(state, Some((thread, route)), window, cx)
+        Self::build(state, Some((thread, Some(route))), window, cx)
+    }
+
+    /// Always shows `thread`, whatever the route.
+    pub fn fixed(
+        state: Entity<AppState>,
+        thread: ThreadId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self::build(state, Some((thread, None)), window, cx)
     }
 
     fn build(
         state: Entity<AppState>,
-        pin: Option<(ThreadId, Route)>,
+        pin: Option<(ThreadId, Option<Route>)>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -76,7 +88,13 @@ impl ChatView {
         };
         let mut this = Self {
             timeline,
-            inbox: cx.new(|cx| InboxView::new(state.clone(), window, cx)),
+            inbox: cx.new(|cx| {
+                let inbox = InboxView::new(state.clone(), window, cx);
+                match &pin {
+                    Some((thread, _)) => inbox.pinned(thread.clone()),
+                    None => inbox,
+                }
+            }),
             composer: cx.new(|cx| ComposerView::with_target(state.clone(), target, window, cx)),
             state,
             rename: None,
@@ -91,7 +109,8 @@ impl ChatView {
     fn route_thread(&self, cx: &App) -> Option<ThreadId> {
         let route = &self.state.read(cx).route;
         match (&self.pin, route) {
-            (Some((thread, pinned)), route) => (route == pinned).then(|| thread.clone()),
+            (Some((thread, Some(pinned))), route) => (route == pinned).then(|| thread.clone()),
+            (Some((thread, None)), _) => Some(thread.clone()),
             (None, Route::Thread(id)) => Some(id.clone()),
             (None, _) => None,
         }
