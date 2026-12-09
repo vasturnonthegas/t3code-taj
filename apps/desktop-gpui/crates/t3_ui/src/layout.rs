@@ -1,8 +1,8 @@
 //! App frame: title bar, resizable sidebar | main | optional resizable right panel, status bar.
 //!
 //! Sizes live in memory on the `AppLayout` entity; collapsing keeps the width for re-expansion.
-//! Slot views render through `AnyView::cached`, so dragging a divider re-lays out the frame
-//! without re-rendering slot content whose bounds did not change.
+//! Slots are not `AnyView::cached`: in gpui-pre 0.3.16 a reused cached view replays hitboxes but
+//! not its AccessKit nodes, so its subtree vanishes from the accessibility tree (and the driver).
 
 use crate::blocks::IconButton;
 use crate::ids;
@@ -13,8 +13,8 @@ use gpui_kit::component::{IconName, TitleBar};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyView, App, Context, DragMoveEvent, FocusHandle, FontWeight, KeyBinding, Pixels, Role,
-    SharedString, StyleRefinement, Subscription, TitlebarOptions, Window, WindowOptions, actions,
-    div, point, px, size,
+    SharedString, Subscription, TitlebarOptions, Window, WindowOptions, actions, div, point, px,
+    size,
 };
 
 actions!(tern_layout, [ToggleSidebar, ToggleRightPanel]);
@@ -224,12 +224,16 @@ impl AppLayout {
             .items_center()
             .pl(TRAFFIC_LIGHT_INSET)
             .pr_2()
-            .when(self.sidebar_open, |this| {
-                this.w(self.sidebar_width)
-                    .justify_end()
-                    .bg(p.sidebar)
-                    .border_r_1()
-                    .border_color(p.sidebar_border)
+            .map(|this| {
+                if self.sidebar_open {
+                    this.w(self.sidebar_width)
+                        .justify_end()
+                        .bg(p.sidebar)
+                        .border_r_1()
+                        .border_color(p.sidebar_border)
+                } else {
+                    this.border_b_1().border_color(p.border)
+                }
             })
             .child(toggle_sidebar);
 
@@ -309,7 +313,7 @@ impl AppLayout {
         width: Pixels,
         cx: &mut Context<Self>,
     ) -> gpui_kit::Stateful<gpui_kit::Div> {
-        let hover = cx.palette().focus.opacity(0.35);
+        let hover = cx.palette().focus.opacity(0.7);
         div()
             .id(id)
             .accessibility_id(id)
@@ -320,16 +324,17 @@ impl AppLayout {
             .top_0()
             .bottom_0()
             .w(HANDLE_WIDTH)
+            .flex()
+            .justify_center()
             .cursor_col_resize()
-            .hover(move |style| style.bg(hover))
+            .group(id)
+            .child(
+                div()
+                    .w(px(2.))
+                    .h_full()
+                    .group_hover(id, move |style| style.bg(hover)),
+            )
     }
-}
-
-fn slot(view: &AnyView) -> impl IntoElement {
-    let mut style = StyleRefinement::default();
-    style.size.width = Some(gpui_kit::relative(1.).into());
-    style.size.height = Some(gpui_kit::relative(1.).into());
-    view.clone().cached(style)
 }
 
 impl Render for AppLayout {
@@ -372,7 +377,7 @@ impl Render for AppLayout {
                     .text_color(p.sidebar_foreground)
                     .border_r_1()
                     .border_color(p.sidebar_border)
-                    .child(slot(&self.sidebar))
+                    .child(self.sidebar.clone())
                     .test_support(),
             );
         }
@@ -388,7 +393,7 @@ impl Render for AppLayout {
                 .h_full()
                 .overflow_hidden()
                 .bg(p.canvas)
-                .child(slot(&self.main))
+                .child(self.main.clone())
                 .test_support(),
         );
 
@@ -406,7 +411,7 @@ impl Render for AppLayout {
                     .bg(p.canvas)
                     .border_l_1()
                     .border_color(p.border)
-                    .child(slot(panel))
+                    .child(panel.clone())
                     .test_support(),
             );
         }
@@ -467,7 +472,7 @@ impl Render for AppLayout {
                         .border_t_1()
                         .border_color(p.border)
                         .bg(p.canvas)
-                        .child(slot(&status))
+                        .child(status)
                         .test_support(),
                 )
             })

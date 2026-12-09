@@ -9,7 +9,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::kbd::Kbd as KitKbd;
 use gpui_kit::component::spinner::Spinner as KitSpinner;
 use gpui_kit::component::tooltip::Tooltip;
-use gpui_kit::component::{Disableable as _, Icon, IconName, Sizable as _};
+use gpui_kit::component::{Disableable as _, Icon, IconName, Selectable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, AnyView, App, ClickEvent, FontWeight, Hsla, Keystroke, Role, SharedString, Window,
@@ -89,7 +89,7 @@ pub struct IconButton {
     icon: Icon,
     label: SharedString,
     keys: Option<&'static str>,
-    selected: bool,
+    selected: Option<bool>,
     disabled: bool,
     on_click: Option<ClickHandler>,
 }
@@ -105,7 +105,7 @@ impl IconButton {
             icon: icon.into(),
             label: label.into(),
             keys: None,
-            selected: false,
+            selected: None,
             disabled: false,
             on_click: None,
         }
@@ -117,8 +117,9 @@ impl IconButton {
         self
     }
 
+    /// Make this a toggle button (exposed as such to accessibility) in the given state.
     pub fn selected(mut self, selected: bool) -> Self {
-        self.selected = selected;
+        self.selected = Some(selected);
         self
     }
 
@@ -148,7 +149,9 @@ impl RenderOnce for IconButton {
             .icon(self.icon)
             .ghost()
             .small()
-            .toggled(self.selected)
+            .when_some(self.selected, |button, selected| {
+                button.toggled(selected).selected(selected)
+            })
             .disabled(self.disabled)
             .tooltip(tooltip_text)
             .when_some(self.on_click, |button, handler| {
@@ -173,7 +176,7 @@ pub struct ToolbarButton {
     label: SharedString,
     icon: Option<Icon>,
     style: ToolbarButtonStyle,
-    selected: bool,
+    selected: Option<bool>,
     disabled: bool,
     loading: bool,
     on_click: Option<ClickHandler>,
@@ -186,7 +189,7 @@ impl ToolbarButton {
             label: label.into(),
             icon: None,
             style: ToolbarButtonStyle::default(),
-            selected: false,
+            selected: None,
             disabled: false,
             loading: false,
             on_click: None,
@@ -203,8 +206,9 @@ impl ToolbarButton {
         self
     }
 
+    /// Make this a toggle button (exposed as such to accessibility) in the given state.
     pub fn selected(mut self, selected: bool) -> Self {
-        self.selected = selected;
+        self.selected = Some(selected);
         self
     }
 
@@ -233,7 +237,9 @@ impl RenderOnce for ToolbarButton {
             .accessibility_id(self.id)
             .label(self.label)
             .small()
-            .toggled(self.selected)
+            .when_some(self.selected, |button, selected| {
+                button.toggled(selected).selected(selected)
+            })
             .disabled(self.disabled)
             .loading(self.loading)
             .when_some(self.icon, Button::icon);

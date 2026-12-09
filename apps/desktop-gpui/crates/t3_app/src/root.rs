@@ -132,9 +132,9 @@ impl RootView {
         let layout = self.layout.read(cx);
         json!({
             "sidebarOpen": layout.sidebar_open(),
-            "sidebarWidth": f32::from(layout.sidebar_width()),
+            "sidebarWidth": f32::from(layout.sidebar_width()) as u32,
             "rightPanelOpen": layout.right_panel_open(),
-            "rightPanelWidth": f32::from(layout.right_panel_width()),
+            "rightPanelWidth": f32::from(layout.right_panel_width()) as u32,
             "themeMode": t3_ui::theme_mode(cx).label(),
             "dark": cx.palette().is_dark,
         })

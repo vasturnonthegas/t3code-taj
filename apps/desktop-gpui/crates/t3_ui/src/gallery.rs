@@ -194,7 +194,7 @@ impl Gallery {
                         *tone,
                         *label,
                     ))
-                    .child(caption(*label))
+                    .child(caption(label))
             })))
             .child(
                 row()
