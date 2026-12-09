@@ -44,6 +44,8 @@ const EXTRA_OWNERS = [
   ],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
+// The GPUI desktop client is its own Cargo workspace with its own CI job.
+const GPUI = /^apps\/desktop-gpui\//;
 
 // These tests read other packages without declaring dependencies.
 const TEST_ONLY_DEPS = {
@@ -127,6 +129,7 @@ function ownersOf(file, packages) {
   // A manifest can change dependencies or versions other packages read.
   if (path.posix.basename(file) === "package.json") return null;
   if (RUNS_EVERYTHING.some((pattern) => pattern.test(file))) return null;
+  if (GPUI.test(file)) return extra;
   // scripts/build-desktop-artifact.test.ts reads the crates' sources.
   if (RUST.test(file)) return ["@t3tools/scripts", ...extra];
 
@@ -142,9 +145,11 @@ function decide(files, packages, full) {
   let affected = new Set();
   let everything = full || files === null;
   let rust = false;
+  let gpui = false;
 
   for (const file of files ?? []) {
     if (RUST.test(file)) rust = true;
+    if (GPUI.test(file)) gpui = true;
     const owners = ownersOf(file, packages);
     if (owners === null) {
       everything = true;
@@ -197,6 +202,7 @@ function decide(files, packages, full) {
       test_web: has("@t3tools/web"),
       test_server: has("t3"),
       rust: everything || rust,
+      gpui: everything || gpui,
       release_smoke: scriptsChanged,
       mobile_native: files === null || files.some((file) => MOBILE_NATIVE.test(file)),
     },

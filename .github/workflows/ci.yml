@@ -33,6 +33,7 @@ jobs:
       test_web: ${{ steps.detect.outputs.test_web }}
       test_server: ${{ steps.detect.outputs.test_server }}
       rust: ${{ steps.detect.outputs.rust }}
+      gpui: ${{ steps.detect.outputs.gpui }}
       release_smoke: ${{ steps.detect.outputs.release_smoke }}
       mobile_native: ${{ steps.detect.outputs.mobile_native }}
     steps:
@@ -666,6 +667,52 @@ jobs:
             cargo test --locked --manifest-path "native/$crate/Cargo.toml"
           done
 
+  # The GPUI desktop client (apps/desktop-gpui) is its own Cargo workspace; only its paths set this gate.
+  gpui:
+    name: GPUI
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.gpui != 'false' }}
+    runs-on: blacksmith-6vcpu-macos-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/desktop-gpui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      # GPUI needs Rust 1.100 (it uses str::trim_prefix).
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/desktop-gpui/target
+          key: gpui-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop-gpui/Cargo.lock') }}
+          restore-keys: gpui-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets --features t3_app/drive -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --workspace
+
   mobile_native_static_analysis:
     name: Mobile Native Static Analysis
     needs: changes
@@ -740,6 +787,7 @@ jobs:
         test_web,
         test_server,
         rust,
+        gpui,
         mobile_native_static_analysis,
         release_smoke,
       ]

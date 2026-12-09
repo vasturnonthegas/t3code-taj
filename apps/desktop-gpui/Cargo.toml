@@ -1,0 +1,86 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+# Workspace crates. Lanes add a new crate under crates/ and reference it by path from their own
+# crate only; the integrator hoists it here.
+t3_chat = { path = "crates/t3_chat" }
+t3_chat_model = { path = "crates/t3_chat_model" }
+t3_chat_rows = { path = "crates/t3_chat_rows" }
+t3_client = { path = "crates/t3_client" }
+t3_composer = { path = "crates/t3_composer" }
+t3_diff = { path = "crates/t3_diff" }
+t3_drive = { path = "crates/t3_drive" }
+t3_inbox = { path = "crates/t3_inbox" }
+t3_orchestrator = { path = "crates/t3_orchestrator" }
+t3_protocol = { path = "crates/t3_protocol" }
+t3_server = { path = "crates/t3_server" }
+t3_settings = { path = "crates/t3_settings" }
+t3_shell = { path = "crates/t3_shell" }
+t3_state = { path = "crates/t3_state" }
+t3_terminal = { path = "crates/t3_terminal" }
+t3_threads = { path = "crates/t3_threads" }
+t3_timeline = { path = "crates/t3_timeline" }
+t3_ui = { path = "crates/t3_ui" }
+
+# External dependencies. Lanes may only use what is listed here; ask the integrator for more.
+# GPUI comes from gpui-kit (gpui-pre =0.3.16, zed@344bcda). Never depend on Zed's GPL crates.
+gpui-kit = { version = "=0.13.0" }
+anyhow = "1"
+async-channel = "2"
+base64 = "0.23"
+dirs = "6"
+futures = "0.3"
+hex = "0.4"
+hmac = "0.13"
+image = { version = "0.25", default-features = false, features = ["png"] }
+libc = "0.2"
+objc2 = "0.6"
+rand = "0.10"
+raw-window-handle = "0.6"
+reqwest = { version = "0.13", default-features = false, features = ["json", "form", "native-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+tokio = { version = "1", features = [
+  "rt-multi-thread",
+  "macros",
+  "net",
+  "process",
+  "io-util",
+  "sync",
+  "time",
+  "fs",
+] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = [
+  "connect",
+  "handshake",
+  "native-tls",
+] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = true

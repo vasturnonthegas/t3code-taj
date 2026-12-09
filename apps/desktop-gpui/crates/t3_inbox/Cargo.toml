@@ -1,0 +1,20 @@
+[package]
+name = "t3_inbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+t3_chat_model.workspace = true
+t3_protocol.workspace = true
+t3_state.workspace = true
+t3_ui.workspace = true
+gpui-kit.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }

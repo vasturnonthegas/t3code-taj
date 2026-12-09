@@ -68,6 +68,19 @@ Restart `vp run dev --share` and open its printed pairing URL once per browser p
 - `apps/web` uses real Chromium (`*.browser.test.{ts,tsx}`) for DOM/React tests (no jsdom) and Node for `*.test.ts`.
 - Typechecking uses `effect-tsgo tsrs --noEmit` (`@effect/tsgo`), not `typescript` (except `apps/marketing` for Astro). On Windows, open the workspace through WSL for VS Code's `.vscode/tsdk/tsgo`.
 
+## GPUI desktop client (Tern)
+
+`apps/desktop-gpui` is its own Cargo workspace and needs Rust 1.100 (`rust-toolchain.toml`); older toolchains fail inside GPUI. Run cargo from that directory, not with `--manifest-path` from the repo root, so its config applies.
+
+```sh
+cd apps/desktop-gpui
+cargo build                         # binary: target/debug/tern
+cargo build --features t3_app/drive # adds the in-app automation driver for t3-drive
+cargo test
+```
+
+Never point a dev or test build at `~/.t3`; give the sidecar server a scratch home. Automation (`T3_DRIVE_DIR`, `t3-drive`) is described in `apps/desktop-gpui/README.md`.
+
 ## Desktop artifacts
 
 Unsigned local builds write to `release/`:

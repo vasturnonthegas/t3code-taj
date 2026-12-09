@@ -51,3 +51,6 @@ node_modules/
 .pnpm-store/
 
 /packages/ssh/.ssh-launcher-test-*/
+
+# GPUI desktop client (Tern) build output and local QA state
+apps/desktop-gpui/target/

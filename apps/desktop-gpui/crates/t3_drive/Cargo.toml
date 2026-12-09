@@ -1,0 +1,23 @@
+[package]
+name = "t3_drive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Un-gates `Window::render_to_image` via GPUI test-support. Enabled by `t3_app/drive`.
+enabled = ["gpui-kit/test-support"]
+
+[lints]
+workspace = true
+
+[dependencies]
+gpui-kit.workspace = true
+anyhow.workspace = true
+async-channel.workspace = true
+image.workspace = true
+objc2.workspace = true
+raw-window-handle.workspace = true
+serde_json.workspace = true
