@@ -119,18 +119,26 @@ fn serve(stream: UnixStream, sender: &async_channel::Sender<Message>) -> std::io
 mod tests {
     use super::*;
 
-    fn short_tempdir() -> tempfile::TempDir {
+    /// A short dir that may hold a socket, or `None` where sockets are forbidden (agent sandbox).
+    fn socket_dir() -> Option<tempfile::TempDir> {
         // Unix socket paths are limited to ~104 bytes on macOS; `$TMPDIR` can be long.
-        tempfile::Builder::new()
+        let dir = tempfile::Builder::new()
             .prefix("tern")
             .tempdir_in("/tmp")
             .or_else(|_| tempfile::tempdir())
-            .unwrap()
+            .unwrap();
+        match UnixListener::bind(dir.path().join("probe.sock")) {
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                eprintln!("skipped: unix sockets are not permitted here");
+                None
+            }
+            _ => Some(dir),
+        }
     }
 
     #[test]
     fn second_launch_forwards_to_the_first() {
-        let dir = short_tempdir();
+        let Some(dir) = socket_dir() else { return };
         let Claim::Primary(messages) = claim(dir.path(), &[]) else {
             panic!("first launch should be primary");
         };
@@ -148,7 +156,7 @@ mod tests {
 
     #[test]
     fn takes_over_a_stale_socket() {
-        let dir = short_tempdir();
+        let Some(dir) = socket_dir() else { return };
         drop(UnixListener::bind(socket_path(dir.path())).unwrap());
         assert!(socket_path(dir.path()).exists());
         assert!(matches!(claim(dir.path(), &[]), Claim::Primary(_)));

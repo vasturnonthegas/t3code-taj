@@ -17,5 +17,23 @@ pub fn set_badge(count: usize) {
         .setBadgeLabel(label.as_deref());
 }
 
+/// The label the dock icon shows now (`None` when clear or off the main thread).
+#[cfg(target_os = "macos")]
+pub fn badge_label() -> Option<String> {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::NSApplication;
+
+    let main_thread = MainThreadMarker::new()?;
+    NSApplication::sharedApplication(main_thread)
+        .dockTile()
+        .badgeLabel()
+        .map(|label| label.to_string())
+}
+
 #[cfg(not(target_os = "macos"))]
 pub fn set_badge(_count: usize) {}
+
+#[cfg(not(target_os = "macos"))]
+pub fn badge_label() -> Option<String> {
+    None
+}

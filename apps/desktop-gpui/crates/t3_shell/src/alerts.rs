@@ -237,6 +237,7 @@ impl Alerts {
     pub fn to_json(&self, cx: &App) -> Value {
         json!({
             "badge": self.badge,
+            "dockLabel": self.platform.then(crate::dock::badge_label).flatten(),
             "needsYou": self.store.read(cx).count(cx),
             "notifications": self.enabled,
             "alerts": self.history.iter().map(|alert| json!({

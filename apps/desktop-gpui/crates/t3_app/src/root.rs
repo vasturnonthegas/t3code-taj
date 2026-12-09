@@ -200,6 +200,11 @@ impl RootView {
             .update(cx, |composer, cx| composer.focus(window, cx));
     }
 
+    #[cfg(test)]
+    pub fn new_composer_text(&self, cx: &App) -> String {
+        self.new_composer.read(cx).text(cx)
+    }
+
     /// Layout and theme facts for `t3-drive state` (`/app/layout/...`).
     pub fn layout_json(&self, cx: &App) -> Value {
         let layout = self.layout.read(cx);

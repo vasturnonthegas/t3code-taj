@@ -119,6 +119,7 @@ pub fn open_main(
             cx.global_mut::<Shell>().opening_main = false;
             match opened {
                 Ok((window, root)) => {
+                    tracing::info!("main window open");
                     cx.global_mut::<Shell>().main = Some((window, root.clone()));
                     on_open(window, root, cx);
                     let pending = std::mem::take(&mut cx.global_mut::<Shell>().after_main);
@@ -146,7 +147,12 @@ pub fn activate(window: AnyWindowHandle, cx: &mut App) {
 }
 
 /// Handles a `tern://` link (or a clicked notification): shows it in the main window.
+/// Deferred: callers may be inside that window's own update (a key or menu action).
 pub fn route(link: Link, cx: &mut App) {
+    cx.defer(move |cx| route_now(link, cx));
+}
+
+fn route_now(link: Link, cx: &mut App) {
     tracing::info!(?link, "route link");
     cx.global_mut::<Shell>().last_link = Some(format!("{link:?}"));
     let Some((window, root)) = main_window(cx) else {
@@ -385,5 +391,145 @@ impl Render for ThreadWindow {
             .child(div().flex_1().min_h_0().child(self.chat.clone()))
             .test_support();
         window_actions(root)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_kit::TestAppContext;
+    use serde_json::json;
+    use t3_state::apply_shell_item;
+
+    const THREAD: &str = "thr-1";
+
+    fn boot(cx: &mut TestAppContext) -> Entity<AppState> {
+        cx.update(|cx| {
+            crate::init_crates(cx);
+            crate::keymap::bind(cx);
+            register_actions(cx);
+            t3_shell::set_router(route, cx);
+        });
+        let state = cx.update(t3_state::new_app_state);
+        state.update(cx, |state, cx| {
+            let snapshot = json!({"kind": "snapshot", "snapshot": {
+                "snapshotSequence": 1, "archivedThreads": [],
+                "projects": [{"id": "p1", "title": "Demo", "workspaceRoot": "/tmp/demo"}],
+                "threads": [{
+                    "id": THREAD, "projectId": "p1", "title": "Fix the build", "status": "idle",
+                    "latestRunId": null, "pendingRuntimeRequest": null,
+                    "hasActionableProposedPlan": false, "interactionMode": "default",
+                    "createdAt": "2026-12-09T10:00:00.000Z", "updatedAt": "2026-12-09T10:00:00.000Z",
+                    "latestUserMessageAt": null, "lineage": {"rootThreadId": THREAD},
+                    "archivedAt": null, "settledOverride": null, "settledAt": null, "deletedAt": null,
+                }],
+            }});
+            apply_shell_item(&mut state.projects, &mut state.threads, &snapshot);
+            cx.notify();
+        });
+        let alerts = cx.new(|cx| Alerts::new(state.clone(), false, cx));
+        cx.update(|cx| {
+            cx.set_global(Shell::new(
+                state.clone(),
+                alerts,
+                true,
+                false,
+                "test".into(),
+            ));
+            open_main(cx, |_, _, _| {});
+        });
+        cx.run_until_parked();
+        state
+    }
+
+    fn route_of(cx: &mut TestAppContext, state: &Entity<AppState>) -> Route {
+        cx.update(|cx| state.read(cx).route.clone())
+    }
+
+    #[gpui_kit::test]
+    fn links_route_the_main_window(cx: &mut TestAppContext) {
+        let state = boot(cx);
+        assert!(cx.update(|cx| main_window(cx).is_some()));
+        cx.update(|cx| t3_shell::open_url(&format!("tern://thread/{THREAD}"), cx));
+        cx.run_until_parked();
+        assert_eq!(route_of(cx, &state), Route::Thread(ThreadId(THREAD.into())));
+        cx.update(|cx| t3_shell::open_url("tern://orchestrator", cx));
+        cx.run_until_parked();
+        assert_eq!(route_of(cx, &state), Route::Orchestrator);
+        cx.update(|cx| t3_shell::open_url("tern://settings/about", cx));
+        cx.run_until_parked();
+        assert_eq!(route_of(cx, &state), Route::Settings);
+        cx.update(|cx| cx.dispatch_action(&NewThread));
+        cx.run_until_parked();
+        assert_eq!(route_of(cx, &state), Route::Empty);
+    }
+
+    #[gpui_kit::test]
+    fn a_closed_main_window_reopens_for_a_link(cx: &mut TestAppContext) {
+        let state = boot(cx);
+        let (window, _) = cx.update(|cx| main_window(cx)).unwrap();
+        cx.update_window(window, |_, window, _| window.remove_window())
+            .unwrap();
+        cx.run_until_parked();
+        assert!(cx.update(|cx| main_window(cx).is_none()));
+        cx.update(|cx| t3_shell::open_url(&format!("tern://thread/{THREAD}"), cx));
+        cx.run_until_parked();
+        assert!(cx.update(|cx| main_window(cx).is_some()));
+        assert_eq!(route_of(cx, &state), Route::Thread(ThreadId(THREAD.into())));
+    }
+
+    #[gpui_kit::test]
+    fn pop_out_shows_its_thread_whatever_the_route(cx: &mut TestAppContext) {
+        let state = boot(cx);
+        cx.update(|cx| {
+            cx.dispatch_action(&t3_threads::OpenInNewWindow {
+                thread_id: THREAD.into(),
+            })
+        });
+        cx.run_until_parked();
+        let popouts = cx.update(|cx| shell(cx).popouts.clone());
+        assert_eq!(popouts.len(), 1);
+        assert_eq!(route_of(cx, &state), Route::Empty);
+        let (_, window) = popouts[0].clone();
+        cx.update_window(window, |view, window, cx| {
+            window.draw(cx).clear(cx);
+            let popout = view
+                .downcast::<gpui_kit::base::Root>()
+                .ok()
+                .and_then(|root| root.read(cx).view().clone().downcast::<ThreadWindow>().ok())
+                .expect("pop-out root view");
+            let popout = popout.read(cx);
+            assert_eq!(popout.title.as_ref(), "Fix the build");
+            let open = popout.chat.read(cx).timeline.read(cx).thread().cloned();
+            assert_eq!(open, Some(ThreadId(THREAD.into())));
+        })
+        .unwrap();
+        // Asking again focuses the same window.
+        cx.update(|cx| {
+            cx.dispatch_action(&t3_threads::OpenInNewWindow {
+                thread_id: THREAD.into(),
+            })
+        });
+        cx.run_until_parked();
+        assert_eq!(cx.update(|cx| shell(cx).popouts.len()), 1);
+    }
+
+    #[gpui_kit::test]
+    fn paste_as_plain_text_pastes_text_and_keeps_the_clipboard(cx: &mut TestAppContext) {
+        boot(cx);
+        cx.update(|cx| cx.dispatch_action(&NewThread));
+        cx.run_until_parked();
+        let (window, root) = cx.update(|cx| main_window(cx)).unwrap();
+        let original = ClipboardItem::new_string_with_json_metadata("pasted words".into(), "rich");
+        cx.update(|cx| cx.write_to_clipboard(original.clone()));
+        cx.update_window(window, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            window.dispatch_keystroke(gpui_kit::Keystroke::parse("cmd-shift-v").unwrap(), cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+        let text = cx.update(|cx| root.read(cx).new_composer_text(cx));
+        assert_eq!(text, "pasted words");
+        assert_eq!(cx.update(|cx| cx.read_from_clipboard()), Some(original));
     }
 }
