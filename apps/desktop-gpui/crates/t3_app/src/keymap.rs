@@ -248,11 +248,13 @@ mod tests {
             let keys = cx.update(|cx| normalized(shortcut.keys, cx));
             let shadows: Vec<_> = live
                 .iter()
-                // The focused terminal owns cmd-n/cmd-w/cmd-shift-[ like web's `terminalFocus` defaults.
+                // Deliberate overrides, as in web's defaults: the focused terminal owns cmd-n/cmd-w/
+                // cmd-shift-[ (`terminalFocus`), the open model menu owns cmd-1..9 (`modelPickerOpen`).
                 .filter(|(k, a, c)| {
                     *k == keys
                         && a != shortcut.action
-                        && c.as_deref().is_some_and(|c| c != "Terminal")
+                        && c.as_deref()
+                            .is_some_and(|c| c != "Terminal" && !c.starts_with("ComposerModelMenu"))
                 })
                 .collect();
             assert!(
