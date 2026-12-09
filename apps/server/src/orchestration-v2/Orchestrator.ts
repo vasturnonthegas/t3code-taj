@@ -722,6 +722,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "thread.auto-settle.set":
     case "thread.pin":
     case "thread.unpin":
+    case "thread.watch.set":
     case "thread.pin.reorder":
     case "thread.active.reorder":
     case "thread.tag.set":

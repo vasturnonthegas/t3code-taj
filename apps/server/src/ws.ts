@@ -3676,6 +3676,13 @@ export const layerWsRpc = (
             Effect.andThen(threadHandoff.cancel(input)),
             Effect.as({}),
           ),
+        // Placeholder until the global orchestrator service handles this.
+        [WS_METHODS.orchestratorEnsure]: () =>
+          Effect.fail(
+            new OrchestrationDispatchCommandError({
+              message: "This server cannot create an orchestrator yet.",
+            }),
+          ),
         [WS_METHODS.serverGetSettings]: (_input) =>
           Effect.map(serverSettings.getSettings, (settings) =>
             ServerSettings.redactServerSettingsForClient(settings, settingsClient),
