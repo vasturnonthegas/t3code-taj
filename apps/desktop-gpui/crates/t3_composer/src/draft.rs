@@ -130,7 +130,7 @@ pub enum ClientCommand {
 }
 
 pub fn client_command(text: &str) -> Option<ClientCommand> {
-    let mut words = text.trim().split_whitespace();
+    let mut words = text.split_whitespace();
     match (words.next(), words.next()) {
         (Some(command), None) if command.eq_ignore_ascii_case("/model") => {
             Some(ClientCommand::Model)

@@ -283,7 +283,8 @@ mod tests {
     #[test]
     fn dispatch_mode_table() {
         // (running, alternate, default, can_steer) -> mode; mirrors the TS rules row for row.
-        let rows: &[(bool, bool, Option<A>, Option<bool>, M)] = &[
+        type Row = (bool, bool, Option<A>, Option<bool>, M);
+        let rows: &[Row] = &[
             (false, false, None, None, M::Auto),
             (false, true, Some(A::Queue), Some(false), M::Auto),
             (true, false, None, None, M::Steer),

@@ -11,7 +11,6 @@ workspace = true
 
 [dependencies]
 t3_state.workspace = true
-t3_ui.workspace = true
 gpui-kit.workspace = true
 serde_json.workspace = true
 uuid.workspace = true
@@ -19,5 +18,8 @@ uuid.workspace = true
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
 t3_client.workspace = true
+t3_ui.workspace = true
+futures.workspace = true
 tokio.workspace = true
+tokio-tungstenite.workspace = true
 reqwest.workspace = true
