@@ -267,3 +267,22 @@ fn switching_threads_remembers_a_released_position(cx: &mut TestAppContext) {
     let restored = harness.view.read_with(cx, |view, _| view.position());
     assert_eq!(restored, Some(saved));
 }
+
+#[gpui_kit::test]
+fn reopening_onto_rows_that_now_fit_follows_again(cx: &mut TestAppContext) {
+    let harness = Harness::new(cx, 60);
+    harness.wheel(cx, 500.);
+    let saved = harness.view.read_with(cx, |view, _| view.position());
+    let row: usize = saved.expect("released position").row[1..].parse().unwrap();
+    harness.view.update(cx, |view, cx| {
+        view.open(Some(ThreadId("t2".into())), cx);
+        view.open(Some(ThreadId("t1".into())), cx);
+        view.apply_stream_item(&snapshot(row..row + 2), cx);
+    });
+    harness.frame(cx);
+    cx.executor().advance_clock(PILL_DELAY);
+    cx.run_until_parked();
+    harness.frame(cx);
+    assert_eq!(harness.follow(cx), Follow::Following);
+    assert!(!harness.view.read_with(cx, |view, _| view.pill_visible()));
+}

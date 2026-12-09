@@ -1,7 +1,7 @@
 //! T1: model rows drawn through the timeline (R7 §6 C4/C5 acceptance): every golden fixture
-//! renders at widths 320–1600, approvals are actionable, a user message copies its source, wake
-//! rows keep their ids, a final reply offers copy, a 500-row thread lays out only what is visible, and open entries survive
-//! 1,000 appended rows.
+//! renders at widths 320–1600, approvals are actionable, a user message copies its source, a
+//! final reply offers copy, wake rows keep their ids, a 500-row thread lays out only what is
+//! visible, and open entries survive 1,000 appended rows.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
