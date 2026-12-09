@@ -38,6 +38,8 @@ import {
   OrchestratorMcpThreadSendResult,
   OrchestratorMcpThreadWaitInput,
   OrchestratorMcpThreadWaitResult,
+  OrchestratorMcpThreadWatchInput,
+  OrchestratorMcpThreadWatchResult,
   ThreadMetadataMcpUpdateInput,
   ThreadMetadataMcpUpdateResult,
   TrimmedNonEmptyString,
@@ -316,6 +318,21 @@ const ThreadWaitTool = Tool.make("t3_thread_wait", {
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true);
 
+const ThreadWatchTool = Tool.make("t3_thread_watch", {
+  description:
+    "Wake this thread when another top-level thread finishes, fails or needs input, for threads the user names. `watching:false` stops. Grants no control of it. After watching, end your turn; do not poll.",
+  // Wakes cross no environment link, so a watch is always of a thread here.
+  parameters: Schema.Struct(Struct.omit(OrchestratorMcpThreadWatchInput.fields, ["environmentId"])),
+  success: OrchestratorMcpThreadWatchResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies,
+})
+  .annotate(Tool.Title, "Watch a T3 thread")
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 const ThreadInterruptTool = Tool.make("t3_thread_interrupt", {
   description:
     "Interrupt a top-level thread's running turn. No `runId`: newest running turn. No effect when idle. For a delegate, use `task_cancel`.",
@@ -414,6 +431,7 @@ export const OrchestratorToolkit = Toolkit.make(
   ThreadUpdateTool,
   ThreadSendTool,
   ThreadWaitTool,
+  ThreadWatchTool,
   ThreadInterruptTool,
   ThreadForceStopTool,
   EnvironmentLinksTool,
