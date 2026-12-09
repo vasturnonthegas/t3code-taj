@@ -222,6 +222,14 @@ const handlers = {
       return yield* service.waitForThread(scope, input);
     }),
   ),
+  // Changes only whom the watched thread wakes, so it needs no write access to that thread.
+  t3_thread_watch: McpToolAccess.actsAsCaller((input) =>
+    Effect.gen(function* () {
+      const scope = yield* McpInvocationContext.McpInvocationContext;
+      const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+      return yield* service.watchThread(scope, input);
+    }),
+  ),
   t3_thread_handoff: McpToolAccess.writesThreads(
     () => [],
     (input) =>

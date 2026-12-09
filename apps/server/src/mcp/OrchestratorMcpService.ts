@@ -9,6 +9,7 @@ import {
   NodeId,
   ORCHESTRATOR_MCP_RUNNING_TASK_NEXT,
   TurnItemId,
+  type OrchestrationV2AppThread,
   type OrchestrationV2ForceStopThreadResult,
   type OrchestrationV2Run,
   type OrchestrationV2Subagent,
@@ -54,6 +55,8 @@ import {
   type OrchestratorMcpThreadTimelineItem,
   type OrchestratorMcpThreadWaitInput,
   type OrchestratorMcpThreadWaitResult,
+  type OrchestratorMcpThreadWatchInput,
+  type OrchestratorMcpThreadWatchResult,
   type ProviderInteractionMode,
   type ProviderOptionDescriptor,
   type ProviderOptionSelection,
@@ -74,6 +77,7 @@ import { getProviderOptionCurrentValue, withLegacyUltracodeEffort } from "@t3too
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { formatThreadLink } from "@t3tools/shared/threadLinks";
 import { threadPullRequestUpdatedAtMs } from "@t3tools/shared/threadPullRequests";
 import {
@@ -125,6 +129,8 @@ import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import { userFacingDispatchErrorMessage } from "../orchestration-v2/UserFacingErrors.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import { resolveWorkerModelSelection } from "../orchestrator/GlobalOrchestratorService.ts";
+import { ORCHESTRATOR_PLAYBOOK } from "./toolkits/orchestrator/playbook.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import {
@@ -146,6 +152,7 @@ import {
 } from "./delegatedTaskModes.ts";
 import {
   assertTargetWithinLimits,
+  dispatchFailure,
   isLiveCallerShell,
   readableDelegatedTaskId,
   threadNotFound,
@@ -263,6 +270,10 @@ export interface OrchestratorMcpServiceShape {
     scope: McpInvocationScope,
     input: OrchestratorMcpThreadWaitInput,
   ) => Effect.Effect<OrchestratorMcpThreadWaitResult, OrchestratorMcpFailure>;
+  readonly watchThread: (
+    scope: McpInvocationScope,
+    input: OrchestratorMcpThreadWatchInput,
+  ) => Effect.Effect<OrchestratorMcpThreadWatchResult, OrchestratorMcpFailure>;
   readonly interruptThread: (
     scope: McpInvocationScope,
     input: OrchestratorMcpThreadInterruptInput,
@@ -341,6 +352,25 @@ function scheduledTaskSummary(task: ScheduledTask, mayRun: boolean): Orchestrato
       : { webhookSignature: task.webhook.hasSecret ? "set" : "none" }),
     ...(task.blockedByPolicy === undefined ? {} : { blockedByPolicy: task.blockedByPolicy }),
   };
+}
+
+/** The account an instance signs in with, which a phrase like "my work Claude" names. */
+function providerAccount(provider: ServerProvider) {
+  const { label, email, type } = provider.auth;
+  return label === undefined && email === undefined && type === undefined
+    ? {}
+    : {
+        account: {
+          ...(label === undefined ? {} : { label }),
+          ...(email === undefined ? {} : { email }),
+          ...(type === undefined ? {} : { type }),
+        },
+      };
+}
+
+function providerUsage(provider: ServerProvider, nowMs: number) {
+  const exhausted = exhaustedUsageWindow(provider, nowMs);
+  return { limited: exhausted !== undefined, resetsAt: exhausted?.resetsAt ?? null };
 }
 
 /**
@@ -1079,6 +1109,17 @@ const LIVE_LISTED_THREAD_STATUSES: ReadonlySet<OrchestratorMcpThreadListItem["st
   "running",
   "waiting",
 ]);
+
+const isWatchedBy = (
+  thread: Pick<OrchestrationV2AppThread, "watchers">,
+  watcherThreadId: ThreadId,
+) => (thread.watchers ?? []).some((watcher) => watcher.threadId === watcherThreadId);
+
+/** Questions and approvals only the user answers; not tool calls the client runs. */
+const awaitsUser = (shell: OrchestrationV2ThreadShell) =>
+  shell.pendingRuntimeRequest !== null &&
+  shell.pendingRuntimeRequest.kind !== "dynamic_tool_call" &&
+  shell.pendingRuntimeRequest.kind !== "auth_refresh";
 
 function listItemFromShell(
   scope: McpInvocationScope,
@@ -2507,6 +2548,63 @@ const make = Effect.gen(function* () {
     };
   });
 
+  const launchWatchedScheduleThread = Effect.fn(
+    "OrchestratorMcpService.launchWatchedScheduleThread",
+  )(function* (
+    scope: McpInvocationScope,
+    input: {
+      readonly watcherThreadId: ThreadId;
+      readonly requestKey: string;
+      readonly projectId: ProjectId;
+      readonly title: string;
+      readonly modelSelection: ModelSelection;
+      readonly limits: {
+        readonly runtimeMode: RuntimeMode;
+        readonly interactionMode: ProviderInteractionMode;
+      };
+    },
+  ) {
+    // A retry with the same key replays this launch and the watch.
+    const commandId = stableCommandId({
+      scope,
+      requestKey: input.requestKey,
+      operation: "schedule-task-thread",
+    });
+    const { threadId } = yield* threadLaunch
+      .launch({
+        commandId,
+        projectId: input.projectId,
+        title: input.title,
+        titleRenamed: true,
+        modelSelection: input.modelSelection,
+        runtimeMode: input.limits.runtimeMode,
+        interactionMode: input.limits.interactionMode,
+        workspaceStrategy: yield* scheduledTaskWorkspaceStrategy(false, input.projectId),
+        createdBy: "agent",
+        creationSource: "mcp",
+      })
+      .pipe(
+        Effect.mapError((error) =>
+          failure(
+            error._tag === "ThreadManagementProviderInstanceDisabledError"
+              ? "invalid_request"
+              : "orchestration_error",
+            `Could not create the scheduled task's thread: ${error.message}`,
+          ),
+        ),
+      );
+    yield* threadManagement
+      .dispatch({
+        type: "thread.watch.set",
+        commandId: CommandId.make(`${commandId}:watch`),
+        threadId,
+        watcherThreadId: input.watcherThreadId,
+        watching: true,
+      })
+      .pipe(Effect.mapError(dispatchFailure));
+    return threadId;
+  });
+
   const scheduledTaskRunModes = Effect.fn("OrchestratorMcpService.scheduledTaskRunModes")(
     function* (task: ScheduledTask) {
       const modes = [{ runtimeMode: task.runtimeMode, interactionMode: task.interactionMode }];
@@ -2617,11 +2715,43 @@ const make = Effect.gen(function* () {
             : "bindToCurrentThread binds to this thread, which belongs to a different project.",
         );
       }
+      if (input.watch === true && parent === undefined) {
+        return yield* failure(
+          "invalid_request",
+          "watch wakes the calling thread. This MCP client is not running inside a T3 thread.",
+        );
+      }
+      const settings = yield* serverSettings.getSettings.pipe(
+        Effect.mapError(() => failure("orchestration_error", "Unable to read server settings.")),
+      );
+      const isOrchestrator =
+        parent !== undefined && parent.thread.id === settings.orchestrator.threadId;
       const modelSelection =
-        parent?.thread.modelSelection ?? (yield* projectDefaultModelSelection(project));
+        (isOrchestrator
+          ? resolveWorkerModelSelection({
+              settings,
+              projectId,
+              project,
+              providers: yield* loadProviders,
+              now: yield* Clock.currentTimeMillis,
+            })
+          : parent?.thread.modelSelection) ?? (yield* projectDefaultModelSelection(project));
       const derivedTitle = promptTitle(input.prompt);
       const title =
         firstLineTitle(input.title) ?? (derivedTitle.length > 0 ? derivedTitle : "Scheduled task");
+      // Runs bound here already report here. Otherwise every run goes to one watched thread,
+      // since a watch needs a thread to exist before the first run starts.
+      const watchedThreadId =
+        input.watch === true && !bindToCurrentThread && parent !== undefined
+          ? yield* launchWatchedScheduleThread(scope, {
+              watcherThreadId: parent.thread.id,
+              requestKey: yield* requestKey(input.clientRequestId),
+              projectId,
+              title,
+              modelSelection,
+              limits,
+            })
+          : null;
       // Scope the idempotency key by provider session so two callers
       // reusing the same clientRequestId cannot collide on one task row.
       const commandId =
@@ -2638,13 +2768,16 @@ const make = Effect.gen(function* () {
         enabled: input.enabled ?? true,
         schedule: input.schedule,
         projectId,
-        threadId: bindToCurrentThread && parent !== undefined ? parent.thread.id : null,
+        threadId: bindToCurrentThread && parent !== undefined ? parent.thread.id : watchedThreadId,
         threadMode: input.freshSession
           ? "fresh_session"
-          : bindToCurrentThread
+          : bindToCurrentThread || watchedThreadId !== null
             ? "continue"
             : "new_thread",
-        workspaceStrategy: yield* scheduledTaskWorkspaceStrategy(bindToCurrentThread, projectId),
+        workspaceStrategy: yield* scheduledTaskWorkspaceStrategy(
+          bindToCurrentThread || watchedThreadId !== null,
+          projectId,
+        ),
         modelSelection,
         runtimeMode: limits.runtimeMode,
         interactionMode: limits.interactionMode,
@@ -3031,6 +3164,27 @@ const make = Effect.gen(function* () {
       const inherited = parent?.thread.modelSelection;
       const searchTerms =
         input.search?.normalize("NFD").toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+      const nowMs = yield* Clock.currentTimeMillis;
+      const orchestratorThreadId = settings.orchestrator.threadId;
+      const isOrchestrator = parent !== undefined && parent.thread.id === orchestratorThreadId;
+      const targetProjectId = input.projectId ?? parent?.thread.projectId;
+      const enabledForTarget = (provider: ServerProvider) =>
+        provider.enabled &&
+        (targetProjectId === undefined ||
+          resolveProjectProviderInstanceEnabled(settings, targetProjectId, provider.instanceId));
+      // What a launch there runs when it names no model: see t3_thread_launch.
+      const projectModelSelection =
+        targetProjectId === undefined || (input.projectId === undefined && !isOrchestrator)
+          ? undefined
+          : parent !== undefined && !isOrchestrator
+            ? parent.thread.modelSelection
+            : resolveWorkerModelSelection({
+                settings,
+                projectId: targetProjectId,
+                project: yield* requireProject(targetProjectId),
+                providers,
+                now: nowMs,
+              });
       return {
         parentThreadId: parent?.thread.id ?? null,
         inheritedProviderInstanceId: inherited?.instanceId ?? null,
@@ -3088,6 +3242,12 @@ const make = Effect.gen(function* () {
             canRunChildTask: constraints.length === 0,
             canRunCrossProviderChildTask: constraints.length === 0,
             constraints: [...constraints],
+            ...providerAccount(provider),
+            status: provider.status,
+            enabledForProject: enabledForTarget(provider),
+            ...(provider.usageLimits === undefined
+              ? {}
+              : { usage: providerUsage(provider, nowMs) }),
           };
         }),
         features: {
@@ -3100,6 +3260,11 @@ const make = Effect.gen(function* () {
           scheduledTasks: true,
           maxBatchThreads: 20,
         },
+        ...(projectModelSelection === undefined
+          ? {}
+          : { projectId: targetProjectId ?? null, projectModelSelection }),
+        ...(orchestratorThreadId === null ? {} : { orchestratorThreadId }),
+        ...(isOrchestrator ? { playbook: ORCHESTRATOR_PLAYBOOK } : {}),
       };
     }),
     delegateTask: Effect.fn("OrchestratorMcpService.delegateTask")(function* (callerScope, input) {
@@ -3761,14 +3926,24 @@ const make = Effect.gen(function* () {
     ),
     listThreads: Effect.fn("OrchestratorMcpService.listThreads")(function* (scope, input) {
       const { parent } = yield* loadCaller(scope, []);
-      const projectId = input.allProjects
+      if ((input.watching !== undefined || input.needsOwner === true) && parent === undefined) {
+        return yield* failure(
+          "invalid_request",
+          "`watching` and `needsOwner` list a thread's watches. This MCP client is not running inside a T3 thread.",
+        );
+      }
+      // Watches span projects, so a watch listing names none to cover them all.
+      const allProjects =
+        input.allProjects ??
+        (input.projectId === undefined && (input.watching === true || input.needsOwner === true));
+      const projectId = allProjects
         ? null
         : yield* resolveProjectTarget(
             parent,
             input.projectId,
             "Pass projectId, or allProjects: true for every project. This MCP client is not running inside a T3 thread.",
           );
-      if (!input.allProjects && input.projectId !== undefined) {
+      if (!allProjects && input.projectId !== undefined) {
         yield* requireProject(input.projectId);
       }
       const listFailure = (error: unknown) =>
@@ -3816,6 +3991,29 @@ const make = Effect.gen(function* () {
             input.snoozed !== true ||
             (thread.snoozedUntil != null && DateTime.toEpochMillis(thread.snoozedUntil) > nowMs),
         );
+      // Watchers live on each watched thread's row, so a watch listing reads those rows.
+      const watchedAmong = (threadIds: ReadonlyArray<ThreadId>) =>
+        parent === undefined
+          ? Effect.succeed(new Set<ThreadId>())
+          : Effect.forEach(
+              threadIds,
+              (threadId) =>
+                threadManagement.getThreadRecords(threadId, []).pipe(
+                  Effect.map(({ thread }) => isWatchedBy(thread, parent.thread.id)),
+                  // Deleted since it was listed.
+                  Effect.orElseSucceed(() => false),
+                ),
+              { concurrency: 8 },
+            ).pipe(
+              Effect.map((watched) => new Set(threadIds.filter((_, index) => watched[index]))),
+            );
+      const watchFilter = input.needsOwner === true ? true : input.watching;
+      const watched =
+        watchFilter === undefined ? null : yield* watchedAmong(candidates.map(({ id }) => id));
+      const listed =
+        watched === null
+          ? candidates
+          : candidates.filter((thread) => watched.has(thread.id) === watchFilter);
       // Shells are the costly part, so build them only for the threads the page needs.
       const shellsOf = (threads: ReadonlyArray<{ readonly id: ThreadId }>) =>
         threads.length === 0
@@ -3833,24 +4031,29 @@ const make = Effect.gen(function* () {
       const limit = input.limit ?? DEFAULT_THREAD_LIST_LIMIT;
       let page: ReadonlyArray<OrchestrationV2ThreadShell>;
       let total: number;
-      if (statuses === null && input.snoozed === undefined) {
-        total = candidates.length;
-        page = yield* shellsOf(candidates.slice(cursor, cursor + limit));
+      if (statuses === null && input.snoozed === undefined && input.needsOwner !== true) {
+        total = listed.length;
+        page = yield* shellsOf(listed.slice(cursor, cursor + limit));
       } else {
-        // Status and snooze state are derived from the shell.
-        const filtered = (yield* shellsOf(candidates))
+        // Status, snooze state and pending requests are derived from the shell.
+        const filtered = (yield* shellsOf(listed))
           .filter((thread) => statuses === null || statuses.has(threadStatus(thread)))
           .filter(
             (thread) => input.snoozed === undefined || isSnoozed(thread, nowMs) === input.snoozed,
-          );
+          )
+          .filter((thread) => input.needsOwner !== true || awaitsUser(thread));
         total = filtered.length;
         page = filtered.slice(cursor, cursor + limit);
       }
       const nextCursor = cursor + limit < total ? cursor + limit : null;
+      const pageWatched = watched ?? (yield* watchedAmong(page.map(({ id }) => id)));
       return {
         projectId,
         currentThreadId: parent?.thread.id ?? null,
-        threads: page.map((shell) => listItemFromShell(scope, shell, nowMs)),
+        threads: page.map((shell) => ({
+          ...listItemFromShell(scope, shell, nowMs),
+          ...(pageWatched.has(shell.id) ? { watchedByCaller: true } : {}),
+        })),
         nextCursor,
         total,
       } satisfies OrchestratorMcpThreadListResult;
@@ -4083,11 +4286,18 @@ const make = Effect.gen(function* () {
             .getThreadRecords(input.threadId, ["runtimeRequests"])
             .pipe(Effect.mapError(threadManagementFailure))).runtimeRequests
         : [];
+      // A watch wakes its watcher on questions and approvals too.
+      const watchedByCaller =
+        result.timedOut &&
+        status !== "waiting" &&
+        parent !== undefined &&
+        isWatchedBy(target.thread, parent.thread.id);
       const wakesCaller =
-        ownedTask &&
-        !childRequests.some(
-          (request) => request.status === "pending" && request.responseCapability.type === "live",
-        );
+        watchedByCaller ||
+        (ownedTask &&
+          !childRequests.some(
+            (request) => request.status === "pending" && request.responseCapability.type === "live",
+          ));
       return {
         threadId: input.threadId,
         runId: result.run?.id ?? null,
@@ -4101,6 +4311,24 @@ const make = Effect.gen(function* () {
             }),
         ...(result.run?.output === undefined ? {} : { output: result.run.output.value }),
       } satisfies OrchestratorMcpThreadWaitResult;
+    }),
+    watchThread: Effect.fn("OrchestratorMcpService.watchThread")(function* (scope, input) {
+      const { parent } = yield* loadThreadCaller(scope, "t3_thread_watch");
+      yield* loadTargetThread(scope, input.threadId);
+      yield* threadManagement
+        .dispatch({
+          type: "thread.watch.set",
+          commandId: CommandId.make(`mcp:watch:${yield* random.uuidV4()}`),
+          threadId: input.threadId,
+          watcherThreadId: parent.thread.id,
+          watching: input.watching,
+        })
+        .pipe(Effect.mapError(dispatchFailure));
+      return {
+        threadId: input.threadId,
+        watcherThreadId: parent.thread.id,
+        watching: input.watching,
+      } satisfies OrchestratorMcpThreadWatchResult;
     }),
     interruptThread: Effect.fn("OrchestratorMcpService.interruptThread")(function* (scope, input) {
       const { parent, limits, target } = yield* loadScopedThread(scope, input.threadId, ["runs"]);

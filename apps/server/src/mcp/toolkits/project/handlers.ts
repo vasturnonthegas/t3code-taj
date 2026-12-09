@@ -53,7 +53,9 @@ import * as OrchestrationMcp from "../../OrchestratorMcpService.ts";
 import { firstLineTitle } from "../../firstLineTitle.ts";
 import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as SpawnGroup from "../../spawnGroup.ts";
+import { resolveWorkerModelSelection } from "../../../orchestrator/GlobalOrchestratorService.ts";
 import {
+  dispatchFailure,
   loadCaller,
   newCommandId,
   readCaller,
@@ -255,6 +257,12 @@ const launchesThread = McpToolAccess.startsThreads(
       const threadId = ThreadId.make(commandId);
       const messageId = MessageId.make(commandId);
       const attachments = input.attachments ?? [];
+      if (input.watch === true && caller === undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "watch wakes the calling thread. This MCP client is not running inside a T3 thread.",
+        });
       if (input.generateTitle === true && !input.message?.trim() && attachments.length === 0)
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
@@ -455,9 +463,43 @@ const launchesThread = McpToolAccess.startsThreads(
       // project's effective defaults, as the composer does. Its mode stays
       // within the ceiling it was approved with.
       const projectDefaults = caller === undefined ? projectSettings : undefined;
+      // The orchestrator's workers run the worker model, never the orchestrator's own.
+      const workerModel =
+        launchedModel === undefined &&
+        validatedModelSelection === undefined &&
+        caller !== undefined &&
+        project !== undefined
+          ? yield* ServerSettings.ServerSettingsService.pipe(
+              Effect.flatMap((settings) => settings.getSettings),
+              Effect.mapError(unavailable),
+              Effect.flatMap((settings) =>
+                settings.orchestrator.threadId !== caller.id
+                  ? Effect.undefined
+                  : Effect.gen(function* () {
+                      const selection = resolveWorkerModelSelection({
+                        settings,
+                        projectId,
+                        project,
+                        providers: yield* ProviderRegistry.ProviderRegistry.pipe(
+                          Effect.flatMap((registry) => registry.getProviders),
+                        ),
+                        now: DateTime.toEpochMillis(yield* DateTime.now),
+                      });
+                      if (selection === null)
+                        return yield* new OrchestratorMcpFailure({
+                          code: "invalid_request",
+                          message:
+                            "Pass modelSelection: no worker model or project default is set. orchestrator_capabilities lists providers and models.",
+                        });
+                      return selection;
+                    }),
+              ),
+            )
+          : undefined;
       const modelSelection =
         launchedModel ??
         validatedModelSelection ??
+        workerModel ??
         caller?.modelSelection ??
         (projectDefaults
           ? resolveNewThreadModelSelection({
@@ -553,6 +595,24 @@ const launchesThread = McpToolAccess.startsThreads(
       );
       const thread = result.projection.thread;
       const run = result.projection.runs.find((run) => run.userMessageId === messageId);
+      const watching = input.watch === true && caller !== undefined;
+      if (watching)
+        yield* context.threads
+          .dispatch({
+            type: "thread.watch.set",
+            commandId: CommandId.make(`${commandId}:watch`),
+            threadId: thread.id,
+            watcherThreadId: caller.id,
+            watching: true,
+          })
+          .pipe(Effect.mapError(dispatchFailure));
+      // A run that ended before the watch began wakes no one, so its end is reported here.
+      const status =
+        watching && run !== undefined
+          ? ((yield* context.threads
+              .getThreadRecords(thread.id, ["runs"], { runIds: [run.id] })
+              .pipe(Effect.mapError(unavailable))).runs[0]?.status ?? run.status)
+          : (run?.status ?? null);
       // A retry leaves the thread's group to the user. One that raced the first call only
       // shows as resumed.
       if (caller !== undefined && !replaying && !result.resumed)
@@ -565,7 +625,8 @@ const launchesThread = McpToolAccess.startsThreads(
         projectId: thread.projectId,
         modelSelection: thread.modelSelection,
         runId: run?.id ?? null,
-        status: run?.status ?? null,
+        status,
+        ...(watching ? { watching: true } : {}),
       };
     }),
   // The launched thread carries the caller's link, if it has one.
