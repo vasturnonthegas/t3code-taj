@@ -476,12 +476,16 @@ fn switch(
         .when(on, |this| this.justify_end())
         .border_1()
         .border_color(if on { p.accent } else { p.border })
-        .bg(if on { p.accent } else { p.muted })
+        .bg(if on { p.accent } else { p.input })
         .child(
             div()
                 .size(px(16.))
                 .rounded_full()
-                .bg(if on { p.accent_foreground } else { p.canvas })
+                .bg(if on {
+                    p.accent_foreground
+                } else {
+                    p.text_muted
+                })
                 .shadow_sm(),
         )
         .on_click(move |event, window, cx| {
@@ -988,20 +992,65 @@ fn create_card(
     let host_rows = hosts.iter().map(|host| {
         let id = host.instance_id.clone();
         let pick = id.clone();
-        ListRow::new(
-            format!("settings.orchestrator.host.{id}"),
-            host.display_name.clone(),
-        )
-        .detail(format!(
-            "{} \u{b7} {}",
-            account_line(host),
-            status_label(host)
-        ))
-        .active(selected.as_deref() == Some(id.as_str()))
-        .on_click(cx.listener(move |this, _, _, cx| {
-            this.host = Some(pick.clone());
-            cx.notify();
-        }))
+        let on = selected.as_deref() == Some(id.as_str());
+        let row_id = SharedString::from(format!("settings.orchestrator.host.{id}"));
+        div()
+            .id(row_id.clone())
+            .accessibility_id(row_id)
+            .role(Role::RadioButton)
+            .aria_label(host.display_name.clone())
+            .aria_toggled(if on { Toggled::True } else { Toggled::False })
+            .px_3()
+            .py_2()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_3()
+            .rounded(CONTROL_RADIUS)
+            .border_1()
+            .border_color(if on { p.accent } else { p.border })
+            .when(on, |row| row.bg(p.accent_surface))
+            .cursor_pointer()
+            .hover(|style| style.border_color(p.accent))
+            .child(
+                div()
+                    .size(px(14.))
+                    .flex_shrink_0()
+                    .rounded_full()
+                    .border_1()
+                    .border_color(if on { p.accent } else { p.text_muted })
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .when(on, |dot| {
+                        dot.child(div().size(px(6.)).rounded_full().bg(p.accent))
+                    }),
+            )
+            .child(
+                div()
+                    .flex_shrink_0()
+                    .text_size(TEXT_MD)
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(host.display_name.clone()),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(TEXT_SM)
+                    .text_color(p.text_muted)
+                    .child(format!(
+                        "{} \u{b7} {}",
+                        account_line(host),
+                        status_label(host)
+                    )),
+            )
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.host = Some(pick.clone());
+                cx.notify();
+            }))
+            .test_support()
     });
     let modes = crate::fields::RUNTIME_CHOICES.iter().map(|choice| {
         let on = view.runtime_mode == choice.value;
@@ -1062,7 +1111,7 @@ fn create_card(
                         .child("Enable a Claude or Codex provider instance to host the orchestrator."),
                 )
             } else {
-                card.child(div().flex().flex_col().gap_0p5().children(host_rows))
+                card.child(div().flex().flex_col().gap_1().children(host_rows))
             }
         })
         .child(label("Permissions"))
@@ -1204,6 +1253,18 @@ fn about_page(view: &SettingsView, cx: &mut Context<SettingsView>) -> AnyElement
         .child(detail_line("Connection", connection, &p))
         .child(detail_line("Environment", text("label"), &p))
         .child(detail_line("Server version", text("serverVersion"), &p))
-        .child(detail_line("Platform", text("platform"), &p))
+        .child(detail_line(
+            "Platform",
+            match (
+                environment.pointer("/platform/os").and_then(Value::as_str),
+                environment
+                    .pointer("/platform/arch")
+                    .and_then(Value::as_str),
+            ) {
+                (Some(os), Some(arch)) => format!("{os} ({arch})"),
+                _ => "\u{2014}".into(),
+            },
+            &p,
+        ))
         .into_any_element()
 }
