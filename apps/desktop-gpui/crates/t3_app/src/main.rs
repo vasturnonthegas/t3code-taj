@@ -2,12 +2,11 @@
 //!
 //! Flags: `--hidden` opens the window without showing it or taking focus (QA instances).
 //! `--theme light|dark|system` overrides the appearance (default: follow the system).
+//! `--no-server` skips the server; see `server.rs` for attaching to an existing one.
 //! Env: `T3_DRIVE_DIR`, `T3_DRIVE_PORT` start the automation driver (builds with `--features drive`).
 
-// W0 placeholder: keeps planned dependencies compiled and locked. Delete each line once used.
-use t3_server as _;
-
 mod root;
+mod server;
 
 use gpui_kit::{App, AppContext as _, Bounds, WindowBounds, WindowOptions, px, size};
 use root::RootView;
@@ -22,6 +21,7 @@ fn main() {
         .init();
     let args: Vec<String> = std::env::args().collect();
     let hidden = args.iter().any(|arg| arg == "--hidden");
+    let no_server = args.iter().any(|arg| arg == "--no-server");
     let theme = args
         .iter()
         .position(|arg| arg == "--theme")
@@ -48,6 +48,7 @@ fn main() {
             t3_terminal::init(cx);
 
             let state = t3_state::new_app_state(cx);
+            server::start(state.clone(), no_server, cx);
             let bounds = Bounds::centered(None, size(px(1280.), px(820.)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),

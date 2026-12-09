@@ -58,7 +58,8 @@ pub use supervisor::{
     TERMINATE_GRACE, restart_delay,
 };
 
-pub const DEFAULT_PORT: u16 = 3773;
+/// Off the T3 Code desktop default (3773) so Tern never shadows an installed app's server.
+pub const DEFAULT_PORT: u16 = 3873;
 const PORT_SCAN: u16 = 100;
 
 #[derive(Debug, thiserror::Error)]
@@ -218,7 +219,11 @@ impl Drop for ServerHandle {
 
 fn free_port(start: u16) -> Result<u16, ServerError> {
     (start..=start.saturating_add(PORT_SCAN))
-        .find(|port| TcpListener::bind(("127.0.0.1", *port)).is_ok())
+        // Loopback-only binds succeed beside a wildcard listener and would steal its local clients.
+        .find(|port| {
+            TcpListener::bind(("0.0.0.0", *port)).is_ok()
+                && TcpListener::bind(("127.0.0.1", *port)).is_ok()
+        })
         .ok_or(ServerError::NoFreePort(start))
 }
 
