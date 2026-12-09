@@ -11,12 +11,10 @@ workspace = true
 
 [dependencies]
 t3_client.workspace = true
-t3_protocol.workspace = true
 gpui-kit.workspace = true
-anyhow.workspace = true
-async-channel.workspace = true
-serde.workspace = true
 serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
