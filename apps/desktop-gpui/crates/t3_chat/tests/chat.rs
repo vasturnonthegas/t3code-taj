@@ -101,3 +101,16 @@ fn renaming_sends_the_title_and_reports_a_failed_send(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+#[gpui_kit::test]
+fn opening_a_thread_puts_the_keyboard_in_its_composer(cx: &mut TestAppContext) {
+    let (window, state, chat) = open(cx);
+    state.update(cx, |state, cx| {
+        state.navigate(Route::Thread(ThreadId("t1".into())), cx)
+    });
+    cx.update_window(window.into(), |_, window, cx| window.render_frame(cx))
+        .unwrap();
+    cx.simulate_input(window.into(), "hi");
+    let composer = chat.read_with(cx, |chat, _| chat.composer.clone());
+    assert_eq!(cx.update(|cx| composer.read(cx).text(cx)), "hi");
+}

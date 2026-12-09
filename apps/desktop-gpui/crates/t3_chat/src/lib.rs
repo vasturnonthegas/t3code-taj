@@ -67,8 +67,10 @@ impl ChatView {
         cx: &mut Context<Self>,
     ) -> Self {
         let timeline = cx.new(|cx| TimelineView::new(state.clone(), window, cx));
-        cx.observe(&state, |this, _, cx| this.sync_route(cx))
-            .detach();
+        cx.observe_in(&state, window, |this, _, window, cx| {
+            this.sync_route(window, cx)
+        })
+        .detach();
         cx.observe(&timeline, |_, _, cx| cx.notify()).detach();
         let target = match &pin {
             Some((thread, _)) => ComposerTarget::Thread(thread.clone()),
@@ -84,7 +86,7 @@ impl ChatView {
             dismissed: HashSet::new(),
             pin,
         };
-        this.sync_route(cx);
+        this.sync_route(window, cx);
         this
     }
 
@@ -97,14 +99,20 @@ impl ChatView {
         }
     }
 
-    fn sync_route(&mut self, cx: &mut Context<Self>) {
+    /// Follows the route; a newly opened thread gets the keyboard in its composer, as on the web.
+    fn sync_route(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let thread = self.route_thread(cx);
         let open = self.timeline.read(cx).thread().cloned();
         if open != thread {
             self.rename = None;
             self.rename_error = None;
+            let opened = thread.is_some();
             self.timeline
                 .update(cx, |timeline, cx| timeline.open(thread, cx));
+            if opened {
+                self.composer
+                    .update(cx, |composer, cx| composer.focus(window, cx));
+            }
         }
         cx.notify();
     }
