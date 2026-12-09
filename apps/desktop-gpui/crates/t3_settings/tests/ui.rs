@@ -326,7 +326,15 @@ fn server_push_replaces_settings(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn open_key_and_escape_return_to_the_thread(cx: &mut TestAppContext) {
     let (state, _, handle) = open(cx);
-    cx.update(t3_settings::init);
+    cx.update(|cx| {
+        t3_settings::init(cx);
+        // The app keymap owns `cmd-,`; bind it here the same way.
+        cx.bind_keys([gpui_kit::KeyBinding::new(
+            t3_settings::OPEN_KEYS,
+            t3_settings::OpenSettings,
+            None,
+        )]);
+    });
     let thread = Route::Thread(t3_state::ThreadId("thread-1".into()));
     state.update(cx, |state, cx| state.navigate(thread.clone(), cx));
     cx.run_until_parked();

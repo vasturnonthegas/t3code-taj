@@ -46,10 +46,12 @@ impl Global for Views {}
 /// Registers the settings keys and applies the saved appearance at startup. A `--theme` flag on
 /// the command line wins over the saved appearance.
 pub fn init(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new(OPEN_KEYS, OpenSettings, None),
-        KeyBinding::new(CLOSE_KEYS, CloseSettings, Some(KEY_CONTEXT)),
-    ]);
+    // `cmd-,` itself is bound app-wide by `t3_app`'s keymap (`tern::OpenSettings`).
+    cx.bind_keys([KeyBinding::new(
+        CLOSE_KEYS,
+        CloseSettings,
+        Some(KEY_CONTEXT),
+    )]);
     cx.on_action(|_: &OpenSettings, cx| {
         let view = cx
             .try_global::<Views>()
