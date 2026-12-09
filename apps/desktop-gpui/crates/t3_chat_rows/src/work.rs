@@ -578,6 +578,18 @@ fn file_change(
         .into_any_element()
 }
 
+fn request_title(kind: &t3_protocol::ProviderRequestKind) -> &str {
+    use t3_protocol::ProviderRequestKind as Kind;
+    match kind {
+        Kind::Command => "Run a command",
+        Kind::FileRead => "Read files",
+        Kind::FileChange => "Edit files",
+        Kind::McpElicitation => "Answer a tool's request",
+        Kind::Permission => "Grant a permission",
+        Kind::Unrecognized(kind) => kind,
+    }
+}
+
 /// A pending approval: what is asked, and its decisions when the thread can answer.
 fn approval_card(row: &Row, entry: &WorkEntry, item: &TurnItem, cx: &mut App) -> AnyElement {
     let TurnItem::ApprovalRequest(a) = item else {
@@ -607,7 +619,7 @@ fn approval_card(row: &Row, entry: &WorkEntry, item: &TurnItem, cx: &mut App) ->
     let title = a
         .title
         .clone()
-        .unwrap_or_else(|| format!("Approval needed: {}", a.request_kind.as_str()));
+        .unwrap_or_else(|| request_title(&a.request_kind).to_owned());
     let card_id = format!("timeline.approval-{}", entry.id);
     div()
         .id(SharedString::from(card_id.clone()))

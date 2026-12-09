@@ -133,6 +133,10 @@ fn style(p: &Palette) -> TextViewStyle {
         .with_link_hover(p.info)
         .with_selection(p.focus.opacity(0.28))
         .with_code_background(p.code_background)
+        .with_inline_code(HighlightStyle {
+            background_color: Some(p.code_background),
+            ..HighlightStyle::default()
+        })
         .with_border(p.border)
         .with_paragraph_gap(rems(0.6))
 }
