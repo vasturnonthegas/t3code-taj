@@ -717,14 +717,16 @@ describe("thread stream text-delta contract", () => {
   });
 });
 
-describe("thread watchers", () => {
-  const Watchers = Schema.Struct({ watchers: OrchestrationV2AppThreadJson.fields.watchers });
+const ThreadWatchers = Schema.Struct({ watchers: OrchestrationV2AppThreadJson.fields.watchers });
+const decodeThreadWatchers = Schema.decodeSync(ThreadWatchers);
+const encodeThreadWatchers = Schema.encodeSync(ThreadWatchers);
 
+describe("thread watchers", () => {
   it("reads a thread stored before watches as unwatched and round-trips its watchers", () => {
-    expect(Schema.decodeUnknownSync(Watchers)({})).toEqual({});
+    expect(decodeThreadWatchers({})).toEqual({});
     const stored = { watchers: [{ threadId: "orchestrator", since: "2026-12-09T00:00:00.000Z" }] };
-    const decoded = Schema.decodeUnknownSync(Watchers)(stored);
+    const decoded = decodeThreadWatchers(stored);
     expect(decoded.watchers?.[0]?.threadId).toBe("orchestrator");
-    expect(Schema.encodeSync(Watchers)(decoded)).toEqual(stored);
+    expect(encodeThreadWatchers(decoded)).toEqual(stored);
   });
 });

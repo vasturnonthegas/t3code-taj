@@ -4,9 +4,11 @@ import * as Schema from "effect/Schema";
 
 import { AssetCreateUrlResult, AttachmentCreateUploadUrlResult } from "./assets.ts";
 import { ORCHESTRATION_V2_WS_METHODS } from "./orchestrationV2.ts";
-import { WS_METHODS, WsRpcGroup } from "./rpc.ts";
+import { OrchestratorEnsureResult, WS_METHODS, WsRpcGroup } from "./rpc.ts";
 import { AuthOrchestrationOperateScope } from "./auth.ts";
 import { clientRpcRequiredScopes } from "./clientRpcPermissions.ts";
+
+const decodeEnsureResult = Schema.decodeSync(OrchestratorEnsureResult);
 
 describe("WebSocket RPC contracts", () => {
   it("only accepts asset and upload URLs on their own server routes", () => {
@@ -101,9 +103,11 @@ describe("WebSocket RPC contracts", () => {
     const decodeInput = Schema.decodeUnknownExit(ensure.payloadSchema);
     expect(Exit.isSuccess(decodeInput({ runtimeMode: "full-access" }))).toBe(true);
     expect(Exit.isFailure(decodeInput({}))).toBe(true);
-    expect(
-      Schema.decodeUnknownSync(ensure.successSchema)({ threadId: "orchestrator", created: true }),
-    ).toEqual({ threadId: "orchestrator", created: true });
+    expect(ensure.successSchema).toBe(OrchestratorEnsureResult);
+    expect(decodeEnsureResult({ threadId: "orchestrator", created: true })).toEqual({
+      threadId: "orchestrator",
+      created: true,
+    });
   });
 
   it("lets the server pick a new worktree's folder", () => {

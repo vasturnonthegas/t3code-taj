@@ -377,7 +377,7 @@ export const OrchestratorMcpThreadListInput = Schema.Struct({
   ),
   needsOwner: Schema.optional(
     Schema.Boolean.annotate({
-      description: "Only threads you watch that wait on the user: a question or an approval.",
+      description: "Only watched threads waiting on the user's answer or approval.",
     }),
   ),
   cursor: Schema.optional(NonNegativeInt),
@@ -680,7 +680,8 @@ export const OrchestratorMcpThreadWatchInput = Schema.Struct({
   environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId,
   watching: Schema.Boolean.annotate({
-    description: "true: wake this thread when that one finishes, fails or needs input. false: stop.",
+    description:
+      "true: wake this thread when that one finishes, fails or needs input. false: stop.",
   }),
 });
 export type OrchestratorMcpThreadWatchInput = typeof OrchestratorMcpThreadWatchInput.Type;
@@ -697,7 +698,7 @@ export const OrchestratorMcpCapabilitiesInput = Schema.Struct({
   projectId: Schema.optional(
     ProjectId.annotate({
       description:
-        "Project to launch in: enablement and defaults are reported for it. Default: your thread's project.",
+        "Report enablement and defaults for this project. Default: your thread's project.",
     }),
   ),
   search: Schema.optional(
