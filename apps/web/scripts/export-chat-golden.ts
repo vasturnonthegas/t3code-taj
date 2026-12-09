@@ -10,6 +10,8 @@ import * as NodeURL from "node:url";
 
 import { createServer } from "vite";
 
+import type * as Golden from "./export-chat-golden/golden.ts";
+
 const webRoot = NodePath.dirname(NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)));
 const crateDir = NodePath.resolve(webRoot, "../desktop-gpui/crates/t3_chat_model");
 const server = await createServer({
@@ -19,8 +21,10 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
 });
 try {
-  const golden = await server.ssrLoadModule("/scripts/export-chat-golden/golden.ts");
-  const names: string[] = golden.exportGolden(crateDir);
+  const golden = (await server.ssrLoadModule(
+    "/scripts/export-chat-golden/golden.ts",
+  )) as typeof Golden;
+  const names = golden.exportGolden(crateDir);
   const written = [
     NodePath.join(crateDir, "src", "t3_mcp_tools.json"),
     ...names.map((name) => NodePath.join(crateDir, "tests", "fixtures", `${name}.json`)),
