@@ -443,9 +443,16 @@ impl TimelineView {
 
 impl Render for TimelineView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let root = div().id("timeline.root").relative().size_full().min_h_0();
+        let root = div()
+            .id("timeline.root")
+            .accessibility_id("timeline.root")
+            .role(Role::Log)
+            .aria_label("Conversation")
+            .relative()
+            .size_full()
+            .min_h_0();
         if let Some(body) = self.render_body(cx) {
-            return root.child(body);
+            return root.child(body).test_support();
         }
         // Content growth while released can carry the end away without any input.
         if !self.follow.is_following() && !follow::at_end(self.distance_from_end()) {
@@ -539,5 +546,6 @@ impl Render for TimelineView {
                         ),
                 )
             })
+            .test_support()
     }
 }
