@@ -4,7 +4,11 @@ import * as Schema from "effect/Schema";
 
 import { AssetCreateUrlResult, AttachmentCreateUploadUrlResult } from "./assets.ts";
 import { ORCHESTRATION_V2_WS_METHODS } from "./orchestrationV2.ts";
-import { WS_METHODS, WsRpcGroup } from "./rpc.ts";
+import { OrchestratorEnsureResult, WS_METHODS, WsRpcGroup } from "./rpc.ts";
+import { AuthOrchestrationOperateScope } from "./auth.ts";
+import { clientRpcRequiredScopes } from "./clientRpcPermissions.ts";
+
+const decodeEnsureResult = Schema.decodeSync(OrchestratorEnsureResult);
 
 describe("WebSocket RPC contracts", () => {
   it("only accepts asset and upload URLs on their own server routes", () => {
@@ -68,6 +72,42 @@ describe("WebSocket RPC contracts", () => {
         }),
       ),
     ).toBe(true);
+  });
+
+  it("accepts a thread watch from clients and rejects one that names no watcher", () => {
+    const dispatchCommand = WsRpcGroup.requests.get(ORCHESTRATION_V2_WS_METHODS.dispatchCommand);
+    if (dispatchCommand === undefined) throw new Error("dispatchCommand is not registered");
+    const decode = Schema.decodeUnknownExit(dispatchCommand.payloadSchema);
+    const encode = Schema.encodeUnknownSync(dispatchCommand.payloadSchema);
+    const command = {
+      type: "thread.watch.set",
+      commandId: "watch-1",
+      threadId: "worker",
+      watcherThreadId: "orchestrator",
+      watching: true,
+    };
+
+    const decoded = decode(command);
+    if (!Exit.isSuccess(decoded)) throw new Error("thread.watch.set did not decode");
+    expect(encode(decoded.value)).toEqual(command);
+    const { watcherThreadId: _, ...withoutWatcher } = command;
+    expect(Exit.isFailure(decode(withoutWatcher))).toBe(true);
+  });
+
+  it("guards orchestrator.ensure behind the operate scope and decodes its reply", () => {
+    const ensure = WsRpcGroup.requests.get(WS_METHODS.orchestratorEnsure);
+    if (ensure === undefined) throw new Error("orchestrator.ensure is not registered");
+    expect(clientRpcRequiredScopes(WS_METHODS.orchestratorEnsure, undefined)).toEqual([
+      AuthOrchestrationOperateScope,
+    ]);
+    const decodeInput = Schema.decodeUnknownExit(ensure.payloadSchema);
+    expect(Exit.isSuccess(decodeInput({ runtimeMode: "full-access" }))).toBe(true);
+    expect(Exit.isFailure(decodeInput({}))).toBe(true);
+    expect(ensure.successSchema).toBe(OrchestratorEnsureResult);
+    expect(decodeEnsureResult({ threadId: "orchestrator", created: true })).toEqual({
+      threadId: "orchestrator",
+      created: true,
+    });
   });
 
   it("lets the server pick a new worktree's folder", () => {

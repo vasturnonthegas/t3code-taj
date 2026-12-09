@@ -341,3 +341,27 @@ it.each(["chatgpt", "openai"])(
     expect(settings.speechCorrectionWord).toBe("correct");
   },
 );
+
+describe("ServerSettings.orchestrator", () => {
+  const workerModelSelection = { instanceId: "codex", model: "gpt-5.5" };
+
+  it("reads settings saved before the orchestrator as having none", () => {
+    const none = { threadId: null, workerModelSelection: null };
+    expect(decodeServerSettings({}).orchestrator).toEqual(none);
+    expect(decodeServerSettings({ orchestrator: {} }).orchestrator).toEqual(none);
+  });
+
+  it("round-trips the pointer and the worker model, and patches either alone", () => {
+    const settings = decodeServerSettings({
+      orchestrator: { threadId: "orchestrator", workerModelSelection },
+    });
+    expect(settings.orchestrator.threadId).toBe("orchestrator");
+    expect(decodeServerSettings(encodeServerSettings(settings)).orchestrator).toEqual(
+      settings.orchestrator,
+    );
+    for (const orchestrator of [{ threadId: null }, { workerModelSelection }]) {
+      const patch = decodeServerSettingsPatch({ orchestrator });
+      expect(encodeServerSettingsPatch(patch)).toEqual({ orchestrator });
+    }
+  });
+});

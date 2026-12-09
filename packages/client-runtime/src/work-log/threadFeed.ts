@@ -580,6 +580,7 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
       case "command":
         return "command";
       case "monitor":
+      case "thread_watch":
         return "eye";
       case "background_task":
       case "system":

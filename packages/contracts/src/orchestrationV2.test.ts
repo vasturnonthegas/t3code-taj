@@ -17,6 +17,7 @@ import {
 import {
   latestProviderTurnForAttempt,
   repositoryRewindCheckpoint,
+  OrchestrationV2AppThreadJson,
   OrchestrationV2ProviderCapabilities,
   OrchestrationV2ProviderThread,
   OrchestrationV2ProviderThreadJson,
@@ -485,6 +486,19 @@ describe("background work kinds from older or newer servers", () => {
     }
   });
 
+  it("round-trips a thread watch wake and refuses a status it does not know", () => {
+    const source = { kind: "thread_watch", threadId: "worker", runId: "run-1", status: "approval" };
+    const item = decodeOrchestrationV2TurnItemJson(storedNotification(source));
+    expect(item).toMatchObject({ type: "notification", source });
+    const sendOverWire = Schema.encodeSync(Schema.toCodecJson(OrchestrationV2TurnItem));
+    for (const encoded of [encodeOrchestrationV2TurnItemJson(item), sendOverWire(item)]) {
+      expect(decodeOrchestrationV2TurnItemJson(encoded)).toEqual(item);
+    }
+    expect(() =>
+      decodeOrchestrationV2TurnItemJson(storedNotification({ ...source, status: "paused" })),
+    ).toThrow();
+  });
+
   it("decodes a notification source kind from a newer server as generic background work", () => {
     const item = decodeOrchestrationV2TurnItemJson(
       storedNotification({ kind: "workflow", workflowId: "wf-1" }),
@@ -700,5 +714,19 @@ describe("thread stream text-delta contract", () => {
       threadId: ThreadId.make("thread-1"),
       acceptTextDeltas: true,
     });
+  });
+});
+
+const ThreadWatchers = Schema.Struct({ watchers: OrchestrationV2AppThreadJson.fields.watchers });
+const decodeThreadWatchers = Schema.decodeSync(ThreadWatchers);
+const encodeThreadWatchers = Schema.encodeSync(ThreadWatchers);
+
+describe("thread watchers", () => {
+  it("reads a thread stored before watches as unwatched and round-trips its watchers", () => {
+    expect(decodeThreadWatchers({})).toEqual({});
+    const stored = { watchers: [{ threadId: "orchestrator", since: "2026-12-09T00:00:00.000Z" }] };
+    const decoded = decodeThreadWatchers(stored);
+    expect(decoded.watchers?.[0]?.threadId).toBe("orchestrator");
+    expect(encodeThreadWatchers(decoded)).toEqual(stored);
   });
 });
