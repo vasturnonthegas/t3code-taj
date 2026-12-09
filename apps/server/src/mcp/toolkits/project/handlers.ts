@@ -597,7 +597,7 @@ const launchesThread = McpToolAccess.startsThreads(
           if (error._tag === "ThreadManagementProviderInstanceDisabledError") {
             return new OrchestratorMcpFailure({
               code: "invalid_request",
-              message: error.message,
+              message: `${error.message} No thread was created. Tell the user and offer an enabled one; launch on another only after they agree.`,
             });
           }
           // The administrator's ceiling refuses the mode; say so rather than "unavailable".
