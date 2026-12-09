@@ -152,6 +152,8 @@ pub struct LaunchInput {
     pub model_selection: ModelSelection,
     pub runtime_mode: RuntimeMode,
     pub interaction_mode: InteractionMode,
+    /// `None`: the project root on its current branch.
+    pub workspace_strategy: Option<Value>,
     pub message: OutgoingMessage,
 }
 
@@ -166,7 +168,7 @@ pub fn build_launch(input: &LaunchInput) -> Value {
         "modelSelection": input.model_selection.to_json(),
         "runtimeMode": input.runtime_mode.wire(),
         "interactionMode": input.interaction_mode.wire(),
-        "workspaceStrategy": {"type": "root"},
+        "workspaceStrategy": input.workspace_strategy.clone().unwrap_or_else(|| json!({"type": "root"})),
         "initialMessage": {
             "messageId": input.message.message_id,
             "text": input.message.text,
@@ -401,6 +403,7 @@ mod tests {
             model_selection: selection(),
             runtime_mode: RuntimeMode::FullAccess,
             interaction_mode: InteractionMode::Plan,
+            workspace_strategy: None,
             message: message(),
         });
         assert_eq!(

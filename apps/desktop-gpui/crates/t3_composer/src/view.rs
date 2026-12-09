@@ -128,6 +128,9 @@ pub struct ComposerView {
     editing_queued: Option<(String, Draft)>,
     in_flight: bool,
     notice: Option<SharedString>,
+    /// A new thread's checkout (`orchestration.launchThread`'s `workspaceStrategy`), set by the
+    /// branch toolbar.
+    workspace_strategy: Option<Value>,
     _timers: Vec<Task<()>>,
 }
 
@@ -173,6 +176,7 @@ impl ComposerView {
             loaded: None,
             thread_id: None,
             project_id: None,
+            workspace_strategy: None,
             attachments: Vec::new(),
             pastes: 0,
             drafts: DraftStore::default(),
@@ -218,6 +222,15 @@ impl ComposerView {
     }
 
     /// The thread this composer currently writes to, if any.
+    /// The project a new thread starts in.
+    pub fn project_id(&self) -> Option<&ProjectId> {
+        self.project_id.as_ref()
+    }
+
+    pub fn set_workspace_strategy(&mut self, strategy: Option<Value>) {
+        self.workspace_strategy = strategy;
+    }
+
     pub fn thread_id(&self) -> Option<&ThreadId> {
         self.thread_id.as_ref()
     }
@@ -546,6 +559,7 @@ impl ComposerView {
                     model_selection: selection,
                     runtime_mode: self.runtime_mode(),
                     interaction_mode: self.interaction_mode(),
+                    workspace_strategy: self.workspace_strategy.clone(),
                     message,
                 });
                 (

@@ -10,6 +10,9 @@ pub enum Resume {
     /// Resubscribe with `afterSequence` once a sequence is known; drop replayed thread events
     /// the client already delivered (the server subscribes before it reads, so replays overlap).
     AfterSequence,
+    /// Never resent: a stream that runs an action (`git.runStackedAction`) must not run twice, so
+    /// a dropped socket ends it with [`crate::Error::Disconnected`] instead.
+    Once,
 }
 
 #[derive(Debug)]
@@ -21,6 +24,10 @@ pub struct Cursor {
 impl Cursor {
     pub fn new(resume: Resume) -> Self {
         Self { resume, last: None }
+    }
+
+    pub fn resume(&self) -> Resume {
+        self.resume
     }
 
     pub fn last(&self) -> Option<u64> {
@@ -40,7 +47,7 @@ impl Cursor {
 
     /// Advances the cursor past `item`; false when the item is a duplicate to drop.
     pub fn accept(&mut self, item: &Value) -> bool {
-        if self.resume == Resume::Restart {
+        if self.resume != Resume::AfterSequence {
             return true;
         }
         let kind = item.get("kind").and_then(Value::as_str);

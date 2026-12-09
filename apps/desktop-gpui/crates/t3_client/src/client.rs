@@ -522,9 +522,15 @@ impl Supervisor {
 
     fn end_session(&mut self) {
         self.streams.clear();
-        for sub in self.subs.values_mut() {
+        self.subs.retain(|_, sub| {
+            if sub.cursor.resume() == Resume::Once && sub.request.is_some() {
+                let _ = sub.sink.try_send(Err(Error::Disconnected));
+                sub.sink.close();
+                return false;
+            }
             sub.request = None;
-        }
+            true
+        });
         let mut replays = Vec::new();
         for (_, call) in self.inflight.drain() {
             if call.replay {
