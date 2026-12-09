@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- build-macos.sh replaces @VERSION@ with the workspace version from Cargo.toml. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleExecutable</key>
+    <string>tern</string>
+    <key>CFBundleIconFile</key>
+    <string>Tern</string>
+    <key>CFBundleIdentifier</key>
+    <string>dev.vasturnonthegas.tern</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>Tern</string>
+    <key>CFBundleDisplayName</key>
+    <string>Tern</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@VERSION@</string>
+    <key>CFBundleVersion</key>
+    <string>@VERSION@</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>dev.vasturnonthegas.tern</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>tern</string>
+            </array>
+        </dict>
+    </array>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.developer-tools</string>
+    <!-- The bundled Node 26 server runtime needs macOS 13.5. -->
+    <key>LSMinimumSystemVersion</key>
+    <string>13.5</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSSupportsAutomaticGraphicsSwitching</key>
+    <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>An unofficial fork based on the T3 Code source code.</string>
+    <!-- Terminals and agents run by the bundled server inherit Tern's privacy prompts; without
+         these strings macOS denies or kills them instead of asking. -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Tern connects to devices on your local network for remote environments and for commands run by terminals and coding agents.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Tern lets commands run by terminals and coding agents use the camera.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Tern lets commands run by terminals and coding agents use the microphone.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Tern lets commands run by terminals and coding agents control other apps.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Commands you run in Tern may need to read and write your calendar events.</string>
+</dict>
+</plist>
