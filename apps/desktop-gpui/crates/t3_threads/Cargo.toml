@@ -14,6 +14,7 @@ t3_state.workspace = true
 t3_ui.workspace = true
 gpui-kit.workspace = true
 serde_json.workspace = true
+t3_inbox.workspace = true
 chrono = "0.4"
 
 [dev-dependencies]

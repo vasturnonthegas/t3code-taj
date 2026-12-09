@@ -285,6 +285,7 @@ import {
   useComboboxFilter,
 } from "./ui/combobox";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
+import { SidebarOrchestratorEntry } from "./sidebar/SidebarOrchestratorEntry";
 import {
   joinableGroups,
   openThreadGroupDialog,
@@ -3808,6 +3809,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchResultCount={threadSearchResults.length}
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
+            />
+            <SidebarOrchestratorEntry
+              routeThreadRef={routeThreadRef}
+              onOpen={() => {
+                if (isMobile) setOpenMobile(false);
+              }}
             />
           </SidebarGroup>
         }

@@ -51,6 +51,19 @@ The orchestrator reads this file when it wakes and updates it when you state a p
 ## Session roster
 `;
 
+// Claude and Codex load these from the working folder on their own, so the host knows
+// its role on the first message, before it has called orchestrator_capabilities.
+const AGENTS_FILE = `# T3 orchestrator
+
+You are the user's T3 orchestrator. Requests here are about T3 projects, sessions (threads) and subscriptions (provider instances). Before your first answer in this conversation, call the T3 tool \`orchestrator_capabilities\` and follow the playbook it returns.
+`;
+
+const FOLDER_FILES: ReadonlyArray<readonly [string, string]> = [
+  [ORCHESTRATOR_MEMORY_FILE, MEMORY_FILE_HEADER],
+  ["AGENTS.md", AGENTS_FILE],
+  ["CLAUDE.md", "@AGENTS.md\n"],
+];
+
 export class GlobalOrchestratorHostError extends Schema.TaggedError<GlobalOrchestratorHostError>()(
   "GlobalOrchestratorHostError",
   {
@@ -178,20 +191,22 @@ const make = Effect.gen(function* () {
     Effect.withSpan("GlobalOrchestratorService.get"),
   );
 
-  const ensureMemoryFile = Effect.fn("GlobalOrchestratorService.ensureMemoryFile")(function* (
+  const ensureFolderFiles = Effect.fn("GlobalOrchestratorService.ensureFolderFiles")(function* (
     folder: string | null,
   ) {
     if (folder === null) return;
-    const filePath = path.join(folder, ORCHESTRATOR_MEMORY_FILE);
-    // "wx" never overwrites what the orchestrator or the owner wrote.
-    yield* fileSystem.writeFileString(filePath, MEMORY_FILE_HEADER, { flag: "wx" }).pipe(
-      Effect.catchTags({
-        PlatformError: (cause) =>
-          cause.reason._tag === "AlreadyExists"
-            ? Effect.void
-            : Effect.fail(new GlobalOrchestratorMemoryFileError({ path: filePath, cause })),
-      }),
-    );
+    for (const [name, contents] of FOLDER_FILES) {
+      const filePath = path.join(folder, name);
+      // "wx" never overwrites what the orchestrator or the owner wrote.
+      yield* fileSystem.writeFileString(filePath, contents, { flag: "wx" }).pipe(
+        Effect.catchTags({
+          PlatformError: (cause) =>
+            cause.reason._tag === "AlreadyExists"
+              ? Effect.void
+              : Effect.fail(new GlobalOrchestratorMemoryFileError({ path: filePath, cause })),
+        }),
+      );
+    }
   });
 
   const hostSelection = Effect.fn("GlobalOrchestratorService.hostSelection")(function* (
@@ -226,7 +241,7 @@ const make = Effect.gen(function* () {
         pointer.shell.archivedAt === null &&
         pointer.shell.deletedAt === null
       ) {
-        yield* ensureMemoryFile(pointer.shell.worktreePath);
+        yield* ensureFolderFiles(pointer.shell.worktreePath);
         return { threadId: pointer.threadId, created: false };
       }
       const { projectId } = yield* managedFolders.ensureScratchProject;
@@ -269,7 +284,7 @@ const make = Effect.gen(function* () {
         threadId,
         ...(orderKey ? { orderKey } : {}),
       });
-      yield* ensureMemoryFile(launched.projection.thread.worktreePath);
+      yield* ensureFolderFiles(launched.projection.thread.worktreePath);
       return { threadId, created: true };
     },
     (effect) => ensureLock.withPermits(1)(effect),

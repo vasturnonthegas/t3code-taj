@@ -10,8 +10,10 @@ import {
 import {
   ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE,
   type EnvironmentId,
+  type OrchestrationV2TurnItem,
   type ThreadId,
 } from "@t3tools/contracts";
+import { threadWatchNotificationLabel } from "@t3tools/client-runtime/contract-labels";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useSyncLayout } from "@legendapp/list/react";
 import { Link } from "@tanstack/react-router";
@@ -48,6 +50,7 @@ import {
   ChevronRightIcon,
   CircleAlertIcon,
   ExternalLinkIcon,
+  EyeIcon,
   XIcon,
   RotateCcwIcon,
 } from "lucide-react";
@@ -345,6 +348,15 @@ type WorkEntryRowProps = {
 
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
   const item = props.workEntry.projectedItem?.item;
+  if (item?.type === "notification" && item.source.kind === "thread_watch") {
+    return (
+      <ThreadWatchNotificationRow
+        item={item}
+        source={item.source}
+        createdAt={props.workEntry.createdAt}
+      />
+    );
+  }
   const childThreadId =
     item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
   if (item?.type !== "notification" || childThreadId === undefined) {
@@ -364,6 +376,97 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
     />
   );
 });
+
+type ThreadWatchSource = Extract<
+  Extract<OrchestrationV2TurnItem, { type: "notification" }>["source"],
+  { kind: "thread_watch" }
+>;
+
+/** A wake from a watched thread: one line naming the thread, which opens it. */
+function ThreadWatchNotificationRow({
+  item,
+  source,
+  createdAt,
+}: {
+  item: Extract<OrchestrationV2TurnItem, { type: "notification" }>;
+  source: ThreadWatchSource;
+  createdAt: string;
+}) {
+  const { activeThreadEnvironmentId, threadRef, timestampFormat } = use(TimelineRowCtx);
+  const m = useMessages();
+  const watched = scopeThreadRef(activeThreadEnvironmentId, source.threadId);
+  const title = useThreadShell(watched)?.title.trim() || null;
+  const failed = source.status === "failed";
+  const link =
+    title === null ? null : threadRef === null ? (
+      <span className="min-w-0 truncate">{title}</span>
+    ) : (
+      <Link
+        className="min-w-0 truncate rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        aria-label={threadWatchNotificationLabel(source.status, title, m)}
+        to="/$environmentId/$threadId"
+        params={{ environmentId: watched.environmentId, threadId: watched.threadId }}
+      >
+        {title}
+      </Link>
+    );
+  return (
+    <WorkLogRow
+      data-v2-item-type="notification"
+      data-notification-kind="thread_watch"
+      icon={
+        failed ? (
+          <CircleAlertIcon className="size-4 text-destructive" />
+        ) : (
+          <EyeIcon className="size-4 text-icon-muted" />
+        )
+      }
+      label={
+        <span
+          className={cn(
+            "flex min-w-0 text-sm leading-relaxed",
+            failed ? "text-destructive" : "text-foreground/80",
+          )}
+        >
+          {link === null ? (
+            <span className="min-w-0 truncate">{item.summary}</span>
+          ) : source.status === "completed" ? (
+            <T>
+              <span className="shrink-0">“</span>
+              <Var>{link}</Var>
+              <span className="shrink-0">” finished</span>
+            </T>
+          ) : source.status === "failed" ? (
+            <T>
+              <span className="shrink-0">“</span>
+              <Var>{link}</Var>
+              <span className="shrink-0">” failed</span>
+            </T>
+          ) : source.status === "interrupted" ? (
+            <T>
+              <span className="shrink-0">“</span>
+              <Var>{link}</Var>
+              <span className="shrink-0">” was interrupted</span>
+            </T>
+          ) : source.status === "question" ? (
+            <T>
+              <span className="shrink-0">“</span>
+              <Var>{link}</Var>
+              <span className="shrink-0">” is waiting for an answer</span>
+            </T>
+          ) : (
+            <T>
+              <span className="shrink-0">“</span>
+              <Var>{link}</Var>
+              <span className="shrink-0">” is waiting for an approval</span>
+            </T>
+          )}
+        </span>
+      }
+      trailing={<TimelineRowTimestamp createdAt={createdAt} timestampFormat={timestampFormat} />}
+    />
+  );
+}
 
 export function ViewedImagesTimelineRow({
   row,

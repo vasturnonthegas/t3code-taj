@@ -179,6 +179,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
           );
           assert.include(memory, "## Owner preferences");
           assert.include(memory, "## Session roster");
+          // The host learns its role from its folder before its first tool call.
+          assert.include(
+            yield* fileSystem.readFileString(path.join(thread.worktreePath, "AGENTS.md")),
+            "orchestrator_capabilities",
+          );
+          assert.equal(
+            yield* fileSystem.readFileString(path.join(thread.worktreePath, "CLAUDE.md")),
+            "@AGENTS.md\n",
+          );
 
           const config = yield* ServerConfig.ServerConfig;
           const saved = yield* decodeSettingsJson(

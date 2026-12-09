@@ -5,13 +5,14 @@ use gpui_kit::{AnyView, App, Context, Entity, IntoElement, Render, Window, div};
 use serde_json::{Value, json};
 use t3_chat::ChatView;
 use t3_composer::{ComposerEvent, ComposerView};
+use t3_diff::{DiffEvent, DiffPanel, DiffRequest, ToggleDiff};
 use t3_orchestrator::{OrchestratorEvent, OrchestratorView};
 use t3_settings::{Page, SettingsView};
 use t3_state::{AppState, ConnectionStatus, Route};
 use t3_threads::ThreadSidebar;
 use t3_ui::layout::AppLayout;
 use t3_ui::metrics::TEXT_SM;
-use t3_ui::{ActivePalette as _, EmptyState, IconName, Panel, StatusDot, Tone};
+use t3_ui::{ActivePalette as _, StatusDot, Tone};
 
 pub struct RootView {
     state: Entity<AppState>,
@@ -19,6 +20,7 @@ pub struct RootView {
     chat: Entity<ChatView>,
     orchestrator: Entity<OrchestratorView>,
     settings: Entity<SettingsView>,
+    diff: Entity<DiffPanel>,
     empty: AnyView,
 }
 
@@ -46,17 +48,6 @@ impl Render for EmptyView {
                     .child(div().px_4().text_lg().child("Start a new thread"))
                     .child(self.composer.clone()),
             )
-    }
-}
-
-struct DetailsPanel;
-
-impl Render for DetailsPanel {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        Panel::new("details.root", "Details").child(
-            EmptyState::new("details.empty", IconName::Info, "Nothing to show")
-                .description("Thread details, diffs and files open here."),
-        )
     }
 }
 
@@ -115,7 +106,7 @@ impl RootView {
         })
         .detach();
         let empty: AnyView = cx.new(|_| EmptyView { composer }).into();
-        let details: AnyView = cx.new(|_| DetailsPanel).into();
+        let diff = cx.new(|cx| DiffPanel::new(state.clone(), window, cx));
         let status: AnyView = cx
             .new(|cx: &mut Context<StatusLine>| {
                 cx.observe(&state, |_, _, cx| cx.notify()).detach();
@@ -126,18 +117,30 @@ impl RootView {
             .into();
         let layout = cx.new(|cx| {
             let mut layout = AppLayout::new(sidebar.into(), empty.clone(), window, cx);
-            layout.set_right_panel(Some(details), cx);
+            layout.set_right_panel(Some(diff.clone().into()), cx);
             layout.set_status(Some(status), cx);
             layout
         });
         cx.observe(&state, |this, _, cx| this.sync_main(cx))
             .detach();
+        cx.subscribe(&diff, |this, _, event, cx| {
+            let open = matches!(event, DiffEvent::Reveal);
+            this.layout
+                .update(cx, |layout, cx| layout.set_right_panel_open(open, cx));
+        })
+        .detach();
+        cx.observe(&layout, |this, layout, cx| {
+            let open = layout.read(cx).right_panel_open();
+            this.diff.update(cx, |diff, cx| diff.set_visible(open, cx));
+        })
+        .detach();
         let mut this = Self {
             state,
             layout,
             chat,
             orchestrator,
             settings,
+            diff,
             empty,
         };
         this.sync_main(cx);
@@ -174,12 +177,42 @@ impl RootView {
             "rightPanelWidth": f32::from(layout.right_panel_width()) as u32,
             "themeMode": t3_ui::theme_mode(cx).label(),
             "dark": cx.palette().is_dark,
+            "diff": self.diff.read(cx).to_json(),
         })
+    }
+
+    /// `diff.toggle`: closes the side panel, or opens it on the open thread's diff.
+    fn toggle_diff(&mut self, cx: &mut Context<Self>) {
+        if self.layout.read(cx).right_panel_open() {
+            self.layout
+                .update(cx, |layout, cx| layout.set_right_panel_open(false, cx));
+            return;
+        }
+        let thread = match &self.state.read(cx).route {
+            Route::Thread(thread) => Some(thread.clone()),
+            _ => None,
+        };
+        let keep = self
+            .diff
+            .read(cx)
+            .request()
+            .is_some_and(|request| Some(request.thread()) == thread.as_ref());
+        match thread {
+            Some(thread) if !keep => self
+                .diff
+                .update(cx, |diff, cx| diff.show(DiffRequest::Thread { thread }, cx)),
+            _ => self
+                .layout
+                .update(cx, |layout, cx| layout.set_right_panel_open(true, cx)),
+        }
     }
 }
 
 impl Render for RootView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().child(self.layout.clone())
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .on_action(cx.listener(|this, _: &ToggleDiff, _, cx| this.toggle_diff(cx)))
+            .child(self.layout.clone())
     }
 }
