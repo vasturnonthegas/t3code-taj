@@ -294,3 +294,96 @@ it("resolves a worker's model from the worker setting, then the project, then th
     worker,
   );
 });
+
+it("refuses an orchestrator launch on a subscription the owner did not pick", () => {
+  const projectId = ProjectId.make("project:billing");
+  const subscription = (
+    instanceId: string,
+    displayName: string,
+    driver: string,
+    extra: Partial<ServerProvider> = {},
+  ): ServerProvider => ({
+    ...provider({ instanceId: ProviderInstanceId.make(instanceId), model: "m" }, driver),
+    displayName,
+    ...extra,
+  });
+  const work = subscription("replayWork", "Replay work", "acpRegistry");
+  const personal = subscription("replayPersonal", "Replay personal", "acpRegistry");
+  const codex = subscription("codex", "Codex", "codex");
+  const claude = subscription("claudeAgent", "Claude", "claudeAgent", { enabled: false });
+  const providers = [work, personal, codex, claude];
+  const settings: ServerSettings = {
+    ...DEFAULT_SERVER_SETTINGS,
+    providerInstances: Object.fromEntries(
+      providers.map((entry) => [entry.instanceId, { driver: entry.driver }]),
+    ),
+  };
+  const personalOff: ServerSettings = {
+    ...settings,
+    projectSettingsOverrides: {
+      [projectId]: { providerInstances: { [personal.instanceId]: { enabled: false } } },
+    },
+  };
+  const refusal = (
+    ownerText: string | undefined,
+    picked: ServerProvider,
+    options: { settings?: ServerSettings; providers?: ReadonlyArray<ServerProvider> } = {},
+  ) =>
+    GlobalOrchestrator.orchestratorSubscriptionRefusal({
+      settings: options.settings ?? settings,
+      projectId,
+      providers: options.providers ?? providers,
+      now: Date.parse("2026-12-09T12:00:00.000Z"),
+      selection: { instanceId: picked.instanceId, model: "m" },
+      ownerText,
+    });
+  const asks = (message: string | null, ...mentions: ReadonlyArray<string>) => {
+    assert.include(message ?? "", "No thread was created");
+    for (const mention of mentions) assert.include(message ?? "", mention);
+  };
+
+  // A unique match, an answer to the question, and words that merely contain a qualifier launch.
+  assert.isNull(refusal("Start a session in Hello Lab on Replay work", work));
+  assert.isNull(refusal("the work one", work));
+  assert.isNull(refusal("the second one", personal));
+  assert.isNull(refusal("Start a session to work on the bug on Codex", codex));
+  assert.isNull(refusal(undefined, work));
+  assert.isNull(refusal("Start one on Replay work and one on Replay personal", personal));
+
+  // Two enabled matches: whichever the model picked, the owner is asked.
+  asks(refusal("Start a session on my Replay account", personal), "replayWork", "replayPersonal");
+  asks(refusal("Start a session on my Replay account", work), "replayWork", "replayPersonal");
+  // Only one of them can run in this project, so there is nothing to ask.
+  assert.isNull(refusal("Start a session on my Replay account", work, { settings: personalOff }));
+
+  // The named one is unavailable: refused, and another is not taken in its place.
+  asks(
+    refusal("Start in Billing Lab on Replay personal", personal, { settings: personalOff }),
+    "turned off for this project",
+    "do not launch on another",
+  );
+  asks(
+    refusal("Start in Billing Lab on Replay personal", work, { settings: personalOff }),
+    "asked for Replay personal",
+  );
+  asks(refusal("Start a session on my Claude", codex), "asked for Claude");
+  asks(refusal("on Codex please", claude), "is turned off");
+  const limited = subscription("codex", "Codex", "codex", {
+    usageLimits: {
+      checkedAt: "2026-12-09T11:00:00.000Z",
+      windows: [
+        {
+          id: "weekly",
+          kind: "weekly",
+          label: "Weekly",
+          usedPercent: 100,
+          resetsAt: "2026-12-10T00:00:00.000Z",
+        },
+      ],
+    },
+  });
+  asks(
+    refusal("on Codex please", limited, { providers: [work, personal, limited] }),
+    "usage limit until 2026-12-10T00:00:00.000Z",
+  );
+});

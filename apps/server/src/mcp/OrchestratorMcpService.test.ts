@@ -4787,6 +4787,18 @@ describe("OrchestratorMcpService global orchestrator", () => {
       }).pipe(Effect.provide(harness([]))),
   );
 
+  it.effect("refuses delegate_task from the orchestrator, which launches sessions instead", () => {
+    const commands: Array<OrchestrationV2ServerCommand> = [];
+    return Effect.gen(function* () {
+      const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+      const refused = yield* mcp
+        .delegateTask(scopeOf(orchestratorId), { task: "Fix it.", mode: "async" })
+        .pipe(Effect.flip);
+      assert.include(refused.message, "t3_thread_launch");
+      assert.deepStrictEqual(commands, []);
+    }).pipe(Effect.provide(harness(commands)));
+  });
+
   it.effect("watches and unwatches a thread for its caller only", () =>
     Effect.gen(function* () {
       const commands: Array<OrchestrationV2ServerCommand> = [];

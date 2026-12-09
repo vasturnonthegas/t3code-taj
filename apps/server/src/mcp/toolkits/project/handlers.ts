@@ -53,7 +53,10 @@ import * as OrchestrationMcp from "../../OrchestratorMcpService.ts";
 import { firstLineTitle } from "../../firstLineTitle.ts";
 import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as SpawnGroup from "../../spawnGroup.ts";
-import { resolveWorkerModelSelection } from "../../../orchestrator/GlobalOrchestratorService.ts";
+import {
+  orchestratorSubscriptionRefusal,
+  resolveWorkerModelSelection,
+} from "../../../orchestrator/GlobalOrchestratorService.ts";
 import {
   dispatchFailure,
   loadCaller,
@@ -317,17 +320,21 @@ const launchesThread = McpToolAccess.startsThreads(
       const launchedModel =
         launched === null || launched.deletedAt !== null ? undefined : launched.modelSelection;
       const replaying = launchedModel !== undefined;
+      const serverSettings = yield* ServerSettings.ServerSettingsService.pipe(
+        Effect.flatMap((settings) => settings.getSettings),
+        Effect.mapError(unavailable),
+      );
+      const orchestratorCaller =
+        caller !== undefined && serverSettings.orchestrator.threadId === caller.id
+          ? caller
+          : undefined;
       // The orchestrator lives in Scratch, so its own projectId (echoed by
       // orchestrator_capabilities) is easily mistaken for the project the user named.
       if (
         !replaying &&
         input.scratch !== true &&
-        caller !== undefined &&
-        projectId === caller.projectId &&
-        (yield* ServerSettings.ServerSettingsService.pipe(
-          Effect.flatMap((settings) => settings.getSettings),
-          Effect.mapError(unavailable),
-        )).orchestrator.threadId === caller.id
+        orchestratorCaller !== undefined &&
+        projectId === orchestratorCaller.projectId
       )
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
@@ -433,13 +440,7 @@ const launchesThread = McpToolAccess.startsThreads(
       const projectSettings =
         replaying || project === undefined
           ? undefined
-          : yield* ServerSettings.ServerSettingsService.pipe(
-              Effect.flatMap((settings) => settings.getSettings),
-              Effect.mapError(unavailable),
-              Effect.map(
-                (settings) => resolveProjectSettings(settings, projectId, project).settings,
-              ),
-            );
+          : resolveProjectSettings(serverSettings, projectId, project).settings;
       // An outside caller that names no workspace follows the new-threads-in-a-worktree
       // default, as the composer does.
       const requestedStrategy =
@@ -484,34 +485,22 @@ const launchesThread = McpToolAccess.startsThreads(
       const workerModel =
         launchedModel === undefined &&
         validatedModelSelection === undefined &&
-        caller !== undefined &&
+        orchestratorCaller !== undefined &&
         project !== undefined
-          ? yield* ServerSettings.ServerSettingsService.pipe(
-              Effect.flatMap((settings) => settings.getSettings),
-              Effect.mapError(unavailable),
-              Effect.flatMap((settings) =>
-                settings.orchestrator.threadId !== caller.id
-                  ? Effect.undefined
-                  : Effect.gen(function* () {
-                      const selection = resolveWorkerModelSelection({
-                        settings,
-                        projectId,
-                        project,
-                        providers: yield* ProviderRegistry.ProviderRegistry.pipe(
-                          Effect.flatMap((registry) => registry.getProviders),
-                        ),
-                        now: DateTime.toEpochMillis(yield* DateTime.now),
-                      });
-                      if (selection === null)
-                        return yield* new OrchestratorMcpFailure({
-                          code: "invalid_request",
-                          message:
-                            "Pass modelSelection: no worker model or project default is set. orchestrator_capabilities lists providers and models.",
-                        });
-                      return selection;
-                    }),
+          ? (resolveWorkerModelSelection({
+              settings: serverSettings,
+              projectId,
+              project,
+              providers: yield* ProviderRegistry.ProviderRegistry.pipe(
+                Effect.flatMap((registry) => registry.getProviders),
               ),
-            )
+              now: DateTime.toEpochMillis(yield* DateTime.now),
+            }) ??
+            (yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message:
+                "Pass modelSelection: no worker model or project default is set. orchestrator_capabilities lists providers and models.",
+            })))
           : undefined;
       const modelSelection =
         launchedModel ??
@@ -537,6 +526,28 @@ const launchesThread = McpToolAccess.startsThreads(
           message:
             "Pass modelSelection: the project has no default model. orchestrator_capabilities lists providers and models.",
         });
+      if (!replaying && orchestratorCaller !== undefined) {
+        const { messages } = yield* context.threads
+          .getThreadRecords(orchestratorCaller.id, ["messages"], {
+            messageRoles: ["user"],
+            recentMessageLimit: 10,
+          })
+          .pipe(Effect.mapError(unavailable));
+        const refusal = orchestratorSubscriptionRefusal({
+          settings: serverSettings,
+          projectId,
+          providers: yield* ProviderRegistry.ProviderRegistry.pipe(
+            Effect.flatMap((registry) => registry.getProviders),
+          ),
+          now: DateTime.toEpochMillis(yield* DateTime.now),
+          selection: modelSelection,
+          ownerText: messages.findLast(
+            (message) => message.createdBy === "user" && message.notification === undefined,
+          )?.text,
+        });
+        if (refusal !== null)
+          return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: refusal });
+      }
       let startedRuntimeMode =
         projectDefaults !== undefined && input.runtimeMode === undefined
           ? yield* resolveRuntimeMode(runtimeMode, projectDefaults.defaultRuntimeMode).pipe(

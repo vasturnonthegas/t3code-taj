@@ -4,6 +4,7 @@ import {
   type ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
+  resolveProjectProviderInstanceEnabled,
   type RuntimeMode,
   type ServerProvider,
   type ServerSettings,
@@ -15,7 +16,7 @@ import {
   type LegacyProjectSettingsFields,
   resolveProjectSettings,
 } from "@t3tools/shared/projectSettings";
-import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { exhaustedUsageWindow, resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -144,6 +145,99 @@ function projectDefaultModelSelection(input: ModelDefaultsInput): ModelSelection
  */
 export function resolveWorkerModelSelection(input: ModelDefaultsInput): ModelSelection | null {
   return input.settings.orchestrator.workerModelSelection ?? projectDefaultModelSelection(input);
+}
+
+const NAME_FILLER = new Set(["my", "the", "on", "account", "subscription", "agent", "default"]);
+
+function nameWords(text: string): Array<string> {
+  return text
+    .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 1 && !NAME_FILLER.has(word));
+}
+
+/** Words that name an instance: "replayWork" / "Replay work" give replay, work. */
+function subscriptionWords(provider: ServerProvider) {
+  return new Set([
+    ...nameWords(provider.instanceId),
+    ...nameWords(provider.displayName ?? ""),
+    ...nameWords(provider.auth.label ?? ""),
+    ...nameWords(provider.driver).slice(0, 1),
+  ]);
+}
+
+/** The provider word ("replay", "claude"); a qualifier like "work" alone is too common to name one. */
+function brandWords(provider: ServerProvider) {
+  return new Set(
+    [provider.instanceId, provider.displayName ?? "", provider.driver].flatMap((text) =>
+      nameWords(text).slice(0, 1),
+    ),
+  );
+}
+
+function subscriptionUnavailable(
+  provider: ServerProvider,
+  input: Pick<ModelDefaultsInput, "settings" | "projectId" | "now">,
+  model?: string,
+) {
+  if (!provider.enabled || provider.status === "disabled") return "is turned off";
+  if (!resolveProjectProviderInstanceEnabled(input.settings, input.projectId, provider.instanceId))
+    return "is turned off for this project";
+  if (provider.status === "error") return "is not working right now";
+  const limit = exhaustedUsageWindow(provider, input.now, model);
+  if (limit === undefined) return null;
+  return limit.resetsAt ? `is at its usage limit until ${limit.resetsAt}` : "is at its usage limit";
+}
+
+const subscriptionLabel = (provider: ServerProvider) =>
+  `${provider.displayName ?? provider.instanceId} (instanceId ${provider.instanceId})`;
+
+const ASK_FIRST =
+  "No thread was created. Tell the user and ask which subscription to use; do not launch on another one, or with delegate_task, until they answer.";
+
+/**
+ * Why the orchestrator may not launch on this subscription, checked against the owner's own
+ * words so no host model can pick one of several matches or swap a refused one unasked.
+ */
+export function orchestratorSubscriptionRefusal(
+  input: Omit<ModelDefaultsInput, "project"> & {
+    readonly selection: ModelSelection;
+    /** The owner's latest message to the orchestrator. */
+    readonly ownerText: string | undefined;
+  },
+): string | null {
+  const requested = input.providers.find(
+    (provider) => provider.instanceId === input.selection.instanceId,
+  );
+  if (requested === undefined) return null;
+  const unavailable = subscriptionUnavailable(requested, input, input.selection.model);
+  if (unavailable !== null) return `${subscriptionLabel(requested)} ${unavailable}. ${ASK_FIRST}`;
+  if (input.ownerText === undefined) return null;
+  const said = new Set(nameWords(input.ownerText));
+  const matched = (provider: ServerProvider) =>
+    [...subscriptionWords(provider)].filter((word) => said.has(word));
+  const named = matched(requested);
+  const others = input.providers.filter((provider) => provider !== requested);
+  const insteadOf = (wanted: ReadonlyArray<ServerProvider>) =>
+    `The user asked for ${wanted.map(subscriptionLabel).join(" or ")}, not ${subscriptionLabel(requested)}. ${ASK_FIRST}`;
+  if (named.length === 0) {
+    const wanted = others.filter((provider) =>
+      matched(provider).some((word) => brandWords(provider).has(word)),
+    );
+    return wanted.length === 0 ? null : insteadOf(wanted);
+  }
+  // Instances the user's words point at at least as well as the requested one.
+  const rivals = others.filter((provider) =>
+    named.every((word) => subscriptionWords(provider).has(word)),
+  );
+  const closer = rivals.filter((provider) => matched(provider).length > named.length);
+  if (closer.length > 0) return insteadOf(closer);
+  const tied = rivals.filter((provider) => subscriptionUnavailable(provider, input) === null);
+  if (tied.length === 0) return null;
+  return `"${named.join(" ")}" matches ${[requested, ...tied].map(subscriptionLabel).join(", ")}. No thread was created. List them and ask the user which one; never pick one yourself.`;
 }
 
 export class GlobalOrchestratorService extends Context.Service<

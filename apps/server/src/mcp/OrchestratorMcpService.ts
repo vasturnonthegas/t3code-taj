@@ -3287,6 +3287,18 @@ const make = Effect.gen(function* () {
           : readTask(scope, taskId, false, true);
       }
       const { scope, parent } = yield* loadThreadCaller(callerScope, "delegate_task");
+      // Its tasks would run in its own "No project" folder, skipping the subscription
+      // checks t3_thread_launch makes against the user's words.
+      if (
+        (yield* serverSettings.getSettings.pipe(
+          Effect.mapError(() => failure("orchestration_error", "Unable to read server settings.")),
+        )).orchestrator.threadId === parent.thread.id
+      ) {
+        return yield* failure(
+          "invalid_request",
+          "The orchestrator starts sessions with t3_thread_launch in the project the user named (t3_project_list finds it), not delegate_task. No task was created.",
+        );
+      }
       if (
         input.target?.projectId !== undefined &&
         input.target.projectId !== parent.thread.projectId

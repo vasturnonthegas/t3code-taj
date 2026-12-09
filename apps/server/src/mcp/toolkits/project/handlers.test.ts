@@ -71,6 +71,8 @@ const clientLaunchHarness = (input: {
   readonly dispatched?: Array<OrchestrationV2ServerCommand>;
   /** The launched run's status by the time the launch reads it back. */
   readonly runStatusAfterLaunch?: OrchestrationV2Run["status"];
+  /** The owner's latest message in the calling thread. */
+  readonly ownerMessage?: string;
 }) => {
   const projectId = ProjectId.make("project:client-target");
   const modelSelection = {
@@ -156,6 +158,10 @@ const clientLaunchHarness = (input: {
             input.runStatusAfterLaunch === undefined
               ? []
               : [{ id: RunId.make(`run:${threadId}`), status: input.runStatusAfterLaunch }],
+          messages:
+            input.ownerMessage === undefined
+              ? []
+              : [{ role: "user", createdBy: "user", text: input.ownerMessage }],
         } as never),
       // A thread exists once a launch started it.
       getThreadShell: (threadId) => {
@@ -1142,6 +1148,7 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
         readonly modelSelection?: ModelSelection;
         readonly projectId?: ProjectId;
       },
+      owner?: { readonly message: string; readonly providers: ReadonlyArray<ServerProvider> },
     ) {
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const dispatched: Array<OrchestrationV2ServerCommand> = [];
@@ -1152,6 +1159,7 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
         callerThread: caller(callerId),
         orchestrator: { threadId: orchestratorId, worker },
         runStatusAfterLaunch: "failed",
+        ...(owner === undefined ? {} : { ownerMessage: owner.message, providers: owner.providers }),
       });
       const toolkit = yield* ProjectToolkit.pipe(
         Effect.provide(
@@ -1194,6 +1202,42 @@ it.effect("the orchestrator's watched worker runs the worker model and reports a
       code: "invalid_request",
       message: expect.stringContaining("t3_project_list"),
     });
+
+    // Two subscriptions match the owner's words: refused whichever one the model picked.
+    const replay = (instanceId: string, displayName: string): ServerProvider => ({
+      instanceId: ProviderInstanceId.make(instanceId),
+      driver: ProviderDriverKind.make("acpRegistry"),
+      displayName,
+      enabled: true,
+      installed: true,
+      version: "test",
+      status: "ready",
+      auth: { status: "authenticated" },
+      checkedAt: "2026-12-09T00:00:00.000Z",
+      models: [{ slug: "showcase", name: "Showcase", isCustom: false, capabilities: null }],
+      slashCommands: [],
+      skills: [],
+    });
+    const subscriptions = [
+      replay("claudeAgent", "Replay work"),
+      replay("codex", "Replay personal"),
+    ];
+    const ambiguous = yield* launchAs(
+      orchestratorId,
+      { modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "showcase" } },
+      { message: "Start a session on my Replay account", providers: subscriptions },
+    );
+    expect(ambiguous.launched).toEqual([]);
+    expect(ambiguous.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("ask the user which one"),
+    });
+    const unique = yield* launchAs(
+      orchestratorId,
+      { modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "showcase" } },
+      { message: "Start a session on Replay personal", providers: subscriptions },
+    );
+    expect(unique.launched[0]?.modelSelection.instanceId).toBe("codex");
 
     const ordinary = yield* launchAs(ThreadId.make("thread:ordinary"), {});
     expect(ordinary.launched[0]?.modelSelection.model).toBe("claude-opus");
