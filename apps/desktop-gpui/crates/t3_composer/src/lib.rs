@@ -1,6 +1,7 @@
 //! Composer: editor, send/queue/steer/interrupt, model picker (lane C-composer).
 
 // W0 placeholder: keeps planned dependencies compiled and locked. Delete each line once used.
+use t3_protocol as _;
 use t3_ui as _;
 
 use gpui_kit::prelude::*;
