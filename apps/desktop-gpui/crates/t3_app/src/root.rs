@@ -5,8 +5,8 @@ use gpui_kit::{AnyView, App, Context, Entity, IntoElement, Render, Window, div};
 use serde_json::{Value, json};
 use t3_chat::ChatView;
 use t3_composer::{ComposerEvent, ComposerView};
-use t3_orchestrator::OrchestratorView;
-use t3_settings::SettingsView;
+use t3_orchestrator::{OrchestratorEvent, OrchestratorView};
+use t3_settings::{Page, SettingsView};
 use t3_state::{AppState, ConnectionStatus, Route};
 use t3_threads::ThreadSidebar;
 use t3_ui::layout::AppLayout;
@@ -96,6 +96,16 @@ impl RootView {
         let chat = cx.new(|cx| ChatView::new(state.clone(), window, cx));
         let orchestrator = cx.new(|cx| OrchestratorView::new(state.clone(), window, cx));
         let settings = cx.new(|cx| SettingsView::new(state.clone(), window, cx));
+        cx.subscribe_in(
+            &orchestrator,
+            window,
+            |this, _, event, window, cx| match event {
+                OrchestratorEvent::OpenSettings => this.settings.update(cx, |settings, cx| {
+                    settings.show_page(Page::Orchestrator, window, cx)
+                }),
+            },
+        )
+        .detach();
         let composer = cx.new(|cx| ComposerView::new(state.clone(), window, cx));
         cx.subscribe_in(&composer, window, |this, _, event, window, cx| {
             if let ComposerEvent::Launched(_) = event {

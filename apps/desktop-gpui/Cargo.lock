@@ -7323,8 +7323,11 @@ name = "t3_orchestrator"
 version = "0.1.0"
 dependencies = [
  "gpui-kit",
+ "serde_json",
  "t3_chat",
- "t3_protocol",
+ "t3_chat_rows",
+ "t3_client",
+ "t3_composer",
  "t3_state",
  "t3_ui",
 ]
