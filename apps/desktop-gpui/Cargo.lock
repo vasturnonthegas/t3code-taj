@@ -7215,6 +7215,7 @@ name = "t3_chat"
 version = "0.1.0"
 dependencies = [
  "gpui-kit",
+ "serde_json",
  "t3_composer",
  "t3_inbox",
  "t3_state",
@@ -7414,6 +7415,7 @@ name = "t3_timeline"
 version = "0.1.0"
 dependencies = [
  "gpui-kit",
+ "serde_json",
  "t3_chat_model",
  "t3_chat_rows",
  "t3_state",
