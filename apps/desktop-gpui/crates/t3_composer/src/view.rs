@@ -810,11 +810,14 @@ impl ComposerView {
         } else {
             Some(menu)
         };
+        // Keyboard focus follows the menu so Escape reaches it even when opened by a click.
         if self.menu == Some(Menu::Model) {
             self.model_search.update(cx, |search, cx| {
                 search.set_value("", window, cx);
                 search.focus(window, cx);
             });
+        } else {
+            self.focus(window, cx);
         }
         cx.notify();
     }
@@ -883,8 +886,10 @@ impl ComposerView {
         self.toggle_menu(Menu::Runtime, window, cx);
     }
 
-    fn close_menu(&mut self, _: &CloseMenu, _: &mut Window, cx: &mut Context<Self>) {
-        self.menu = None;
+    fn close_menu(&mut self, _: &CloseMenu, window: &mut Window, cx: &mut Context<Self>) {
+        if self.menu.take().is_some() {
+            self.focus(window, cx);
+        }
         cx.notify();
     }
 
@@ -892,6 +897,7 @@ impl ComposerView {
     fn capture_escape(&mut self, _: &Escape, window: &mut Window, cx: &mut Context<Self>) {
         if self.menu.take().is_some() {
             cx.stop_propagation();
+            self.focus(window, cx);
             cx.notify();
         } else if self.editing_queued.is_some() {
             cx.stop_propagation();

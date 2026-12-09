@@ -523,6 +523,14 @@ fn pickers_choose_the_instance_model_options_and_permissions(cx: &mut TestAppCon
     h.press(cx, "escape");
     assert!(!h.exists(cx, "composer.menu"));
 
+    // A menu opened by a click takes keyboard focus so Escape reaches it from anywhere.
+    h.with_window(cx, |_, window, cx| window.blur(cx));
+    h.click(cx, "composer.runtime-picker");
+    assert!(h.exists(cx, "composer.runtime.approval-required"));
+    assert!(h.with_window(cx, |_, window, cx| window.focused(cx).is_some()));
+    h.press(cx, "escape");
+    assert!(!h.exists(cx, "composer.menu"));
+
     // With no default model configured, a new-thread draft starts on the last picked model.
     h.state
         .update(cx, |state, cx| state.navigate(Route::Empty, cx));
