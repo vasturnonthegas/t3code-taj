@@ -1,7 +1,7 @@
 //! T1: model rows drawn through the timeline (R7 §6 C4/C5 acceptance): every golden fixture
-//! renders at widths 320–1600, approvals are actionable, a user message copies its source, wake
-//! rows keep their ids, a 500-row thread lays out only what is visible, and open entries survive
-//! 1,000 appended rows.
+//! renders at widths 320–1600, approvals are actionable, a user message copies its source, a
+//! final reply offers copy, wake rows keep their ids, a 500-row thread lays out only what is
+//! visible, and open entries survive 1,000 appended rows.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -211,6 +211,35 @@ fn copying_a_user_message_returns_its_source(cx: &mut TestAppContext) {
     harness.click(cx, "timeline.row-u1.copy");
     let copied = cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some(source));
+}
+
+#[gpui_kit::test]
+fn a_final_reply_without_work_offers_copy(cx: &mut TestAppContext) {
+    let reply = "## Done\n\nAll **good**.";
+    let harness = Harness::new(cx, "t1", 900., 600.);
+    harness.apply(
+        cx,
+        &fixture::snapshot(
+            "t1",
+            "T",
+            vec![
+                fixture::user_message("t1", "u1", 1, "hi"),
+                fixture::assistant_message("t1", "a1", 2, reply, false),
+            ],
+        ),
+    );
+    harness.frame(cx);
+    let row = harness.view.read_with(cx, |view, _| {
+        view.doc()
+            .rows()
+            .iter()
+            .find(|row| row.kind() == "assistant-message")
+            .map(|row| row.id.to_string())
+            .expect("assistant row")
+    });
+    harness.click(cx, &format!("timeline.row-{row}.copy"));
+    let copied = cx.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(copied.as_deref(), Some(reply));
 }
 
 #[gpui_kit::test]

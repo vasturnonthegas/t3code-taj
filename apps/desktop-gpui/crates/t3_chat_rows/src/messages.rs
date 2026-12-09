@@ -22,6 +22,9 @@ pub fn message(row: &Row, _window: &mut Window, cx: &mut App) -> AnyElement {
     let RowKind::Message {
         message,
         suppress_empty_response,
+        show_assistant_meta,
+        show_assistant_copy_button,
+        assistant_copy_streaming,
         ..
     } = &row.model.kind
     else {
@@ -29,7 +32,11 @@ pub fn message(row: &Row, _window: &mut Window, cx: &mut App) -> AnyElement {
     };
     match message.role {
         Role::User => user_message(row, message, cx),
-        Role::Assistant => assistant_message(row, message, *suppress_empty_response, cx),
+        Role::Assistant => {
+            let meta = show_assistant_meta
+                .then_some(*show_assistant_copy_button && !*assistant_copy_streaming);
+            assistant_message(row, message, *suppress_empty_response, meta, cx)
+        }
         Role::System => system_message(row, message, cx),
     }
 }
@@ -155,10 +162,12 @@ fn user_message(row: &Row, message: &ChatMessage, cx: &mut App) -> AnyElement {
         .into_any_element()
 }
 
+/// `meta` is `Some(copyable)` when this message ends its turn and no work row follows it.
 fn assistant_message(
     row: &Row,
     message: &ChatMessage,
     suppress_empty: bool,
+    meta: Option<bool>,
     cx: &mut App,
 ) -> AnyElement {
     let p = *cx.palette();
@@ -190,6 +199,9 @@ fn assistant_message(
                     .text_color(p.text_muted)
                     .child("No response text."),
             )
+        })
+        .when_some(meta, |this, copyable| {
+            this.child(meta_line(row, message, copyable, &p).pt_1())
         })
         .test_support()
         .into_any_element()
@@ -224,6 +236,13 @@ pub fn assistant_meta(row: &Row, cx: &mut App) -> AnyElement {
     let copyable = *show_assistant_copy_button && !*assistant_copy_streaming;
     frame(row, "Response details")
         .pb_2()
+        .child(meta_line(row, message, copyable, &p))
+        .test_support()
+        .into_any_element()
+}
+
+fn meta_line(row: &Row, message: &ChatMessage, copyable: bool, p: &Palette) -> Div {
+    div()
         .flex()
         .flex_row()
         .items_center()
@@ -235,12 +254,10 @@ pub fn assistant_meta(row: &Row, cx: &mut App) -> AnyElement {
                 part_id(row, "copy"),
                 message.text.clone(),
                 "Copy response",
-                &p,
+                p,
             ))
         })
         .children(clock(&message.updated_at))
-        .test_support()
-        .into_any_element()
 }
 
 pub fn proposed_plan(row: &Row, cx: &mut App) -> AnyElement {

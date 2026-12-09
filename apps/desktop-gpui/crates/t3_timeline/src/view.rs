@@ -253,6 +253,7 @@ impl TimelineView {
                         offset_in_item: saved.offset_in_row,
                     });
                     self.follow = Follow::Released { at_end: false };
+                    self.sync_pill(cx);
                 }
                 None => self.follow = Follow::Following,
             }
@@ -381,7 +382,13 @@ impl TimelineView {
             cx.background_executor().timer(PILL_DELAY).await;
             this.update(cx, |this, cx| {
                 this.pill_task = None;
-                if this.follow.wants_pill() {
+                if !this.follow.wants_pill() {
+                    return;
+                }
+                // A restored position whose rows now fit (folds reset on reopen) holds nothing.
+                if this.list.max_offset_for_scrollbar().y == px(0.) {
+                    this.scroll_to_end(cx);
+                } else {
                     this.pill = true;
                     cx.notify();
                 }
