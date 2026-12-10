@@ -1,0 +1,16 @@
+{
+  "payload": [{}],
+  "success": [
+    {},
+    {
+      "serverTime": "2026-03-14T12:05:07.123Z"
+    }
+  ],
+  "error": [
+    {
+      "_tag": "EnvironmentAuthorizationError",
+      "message": "Missing orchestration:read",
+      "requiredScope": "orchestration:read"
+    }
+  ]
+}

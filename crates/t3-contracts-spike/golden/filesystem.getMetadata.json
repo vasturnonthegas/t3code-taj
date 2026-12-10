@@ -1,0 +1,26 @@
+{
+  "payload": [
+    {
+      "paths": ["/work/demo/README.md", "/work/demo/missing"]
+    }
+  ],
+  "success": [
+    {
+      "entries": [
+        {
+          "kind": "file",
+          "byteLength": 7,
+          "mimeType": "text/markdown"
+        },
+        null
+      ]
+    }
+  ],
+  "error": [
+    {
+      "_tag": "EnvironmentAuthorizationError",
+      "message": "Missing filesystem:read",
+      "requiredScope": "filesystem:read"
+    }
+  ]
+}

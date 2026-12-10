@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "projectId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectSelectionRequired": {
+            "type": "boolean"
+          },
+          "projectChoices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "workspaceRoot": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "title", "workspaceRoot"],
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": ["environmentId", "label", "projectId", "reason"],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": ["options"],
+  "additionalProperties": true,
+  "title": "Wire",
+  "definitions": {}
+}

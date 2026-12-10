@@ -1,0 +1,20 @@
+{
+  "payload": [
+    {
+      "spec": "nightly"
+    }
+  ],
+  "success": [
+    null,
+    {
+      "version": "0.1.15",
+      "databaseMigration": 31
+    }
+  ],
+  "error": [
+    {
+      "_tag": "ServerNpmReleaseError",
+      "reason": "Registry unavailable"
+    }
+  ]
+}
