@@ -3321,7 +3321,135 @@
     },
     {}
   ],
+  "OrchestrationV2ArchivedShellSnapshot": [
+    {
+      "schemaVersion": 2,
+      "snapshotSequence": 3,
+      "projects": [],
+      "threads": []
+    },
+    {
+      "schemaVersion": 2,
+      "snapshotSequence": 8,
+      "projects": [],
+      "threads": []
+    },
+    {
+      "schemaVersion": 4,
+      "snapshotSequence": 1,
+      "projects": [],
+      "threads": []
+    },
+    {
+      "schemaVersion": 2,
+      "snapshotSequence": 9,
+      "projects": [
+        {
+          "id": "\u0000",
+          "title": "0f",
+          "workspaceRoot": "�",
+          "defaultModelSelection": null,
+          "scripts": [
+            {
+              "id": "0",
+              "name": "oC",
+              "command": "Lt-",
+              "icon": "configure",
+              "runOnWorktreeCreate": true
+            },
+            {
+              "id": "B%s",
+              "name": "p",
+              "command": "g.",
+              "icon": "configure",
+              "runOnWorktreeCreate": true
+            },
+            {
+              "id": "0",
+              "name": "0",
+              "command": "B",
+              "icon": "configure",
+              "runOnWorktreeCreate": true
+            }
+          ],
+          "createdAt": "?:",
+          "updatedAt": "$G^"
+        },
+        {
+          "id": "�",
+          "title": "4M",
+          "workspaceRoot": "z",
+          "defaultModelSelection": null,
+          "scripts": [],
+          "createdAt": "b",
+          "updatedAt": "�"
+        },
+        {
+          "id": "J*",
+          "title": "K%3",
+          "workspaceRoot": ")",
+          "defaultModelSelection": null,
+          "scripts": [
+            {
+              "id": "!5R",
+              "name": "obe",
+              "command": "😀",
+              "icon": "build",
+              "runOnWorktreeCreate": false
+            },
+            {
+              "id": "Ue>",
+              "name": "😀",
+              "command": "Fj",
+              "icon": "play",
+              "runOnWorktreeCreate": false
+            },
+            {
+              "id": "0",
+              "name": "+]E",
+              "command": "=4",
+              "icon": "configure",
+              "runOnWorktreeCreate": true
+            }
+          ],
+          "createdAt": "\n",
+          "updatedAt": "\u0000"
+        }
+      ],
+      "threads": []
+    },
+    {
+      "schemaVersion": 4,
+      "snapshotSequence": 6,
+      "projects": [],
+      "threads": []
+    },
+    {
+      "schemaVersion": 2,
+      "snapshotSequence": 3,
+      "projects": [],
+      "threads": []
+    }
+  ],
   "orchestration.getArchivedShellSnapshot.success": [
+    {
+      "schemaVersion": 2,
+      "snapshotSequence": 3,
+      "projects": [],
+      "threads": []
+    },
+    {
+      "schemaVersion": 2,
+      "snapshotSequence": 8,
+      "projects": [],
+      "threads": []
+    },
+    {
+      "schemaVersion": 4,
+      "snapshotSequence": 1,
+      "projects": [],
+      "threads": []
+    },
     {
       "schemaVersion": 2,
       "snapshotSequence": 9,
@@ -3611,7 +3739,35 @@
       "compactIds": true
     }
   ],
-  "orchestration.getOlderSettledThreads.success": [
+  "OrchestrationV2OlderSettledThreadsPage": [
+    {
+      "snapshotSequence": 0,
+      "threads": [],
+      "counts": [
+        {
+          "projectId": "😀",
+          "count": 2
+        },
+        {
+          "projectId": "F",
+          "count": 3
+        },
+        {
+          "projectId": "vs",
+          "count": 9
+        }
+      ]
+    },
+    {
+      "snapshotSequence": 7,
+      "threads": [],
+      "counts": []
+    },
+    {
+      "snapshotSequence": 6,
+      "threads": [],
+      "counts": []
+    },
     {
       "snapshotSequence": 1,
       "threads": [],
@@ -3695,6 +3851,135 @@
           },
           "latestUserMessageAt": null,
           "hasActionableProposedPlan": false,
+          "pendingBackgroundTasks": [],
+          "providerInstanceHistory": [],
+          "itemCount": 7,
+          "visibleItemCount": 3,
+          "createdAt": "+138950-01-27T00:17:37.427Z",
+          "updatedAt": "+275760-09-12T23:59:59.965Z",
+          "archivedAt": null,
+          "settledOverride": null,
+          "settledAt": null,
+          "deletedAt": null
+        }
+      ],
+      "counts": []
+    }
+  ],
+  "orchestration.getOlderSettledThreads.success": [
+    {
+      "snapshotSequence": 0,
+      "threads": [],
+      "counts": [
+        {
+          "projectId": "😀",
+          "count": 2
+        },
+        {
+          "projectId": "F",
+          "count": 3
+        },
+        {
+          "projectId": "vs",
+          "count": 9
+        }
+      ]
+    },
+    {
+      "snapshotSequence": 7,
+      "threads": [],
+      "counts": []
+    },
+    {
+      "snapshotSequence": 6,
+      "threads": [],
+      "counts": []
+    },
+    {
+      "snapshotSequence": 1,
+      "threads": [],
+      "counts": [
+        {
+          "projectId": "cTs",
+          "count": 2
+        },
+        {
+          "projectId": "-1",
+          "count": 5
+        },
+        {
+          "projectId": "fT",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "snapshotSequence": 0,
+      "threads": [],
+      "counts": [
+        {
+          "projectId": "R=X",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "snapshotSequence": 6,
+      "threads": [
+        {
+          "createdBy": "user",
+          "creationSource": "web",
+          "id": "J'",
+          "projectId": "g",
+          "title": "&DX",
+          "providerInstanceId": "F",
+          "modelSelection": {
+            "instanceId": "i",
+            "model": "G",
+            "options": [
+              {
+                "id": "[rE",
+                "value": "-%F"
+              },
+              {
+                "id": "-1",
+                "value": "0"
+              },
+              {
+                "id": "2RG",
+                "value": false
+              }
+            ]
+          },
+          "runtimeMode": "approval-required",
+          "interactionMode": "plan",
+          "branch": null,
+          "worktreePath": null,
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": "fork",
+            "rootThreadId": "Z"
+          },
+          "forkedFrom": null,
+          "activeProviderThreadId": null,
+          "latestRunId": null,
+          "activeRunId": null,
+          "status": "idle",
+          "pendingRuntimeRequest": {
+            "id": "EHz",
+            "kind": "user_input",
+            "createdAt": "-160023-02-17T21:40:02.977Z"
+          },
+          "latestVisibleMessage": {
+            "id": "z",
+            "role": "assistant",
+            "text": "$U",
+            "updatedAt": "-033090-01-12T12:56:11.605Z"
+          },
+          "latestUserMessageAt": null,
+          "hasActionableProposedPlan": false,
+          "pendingBackgroundTasks": [],
+          "providerInstanceHistory": [],
           "itemCount": 7,
           "visibleItemCount": 3,
           "createdAt": "+138950-01-27T00:17:37.427Z",
@@ -3742,14 +4027,150 @@
       "compactIds": true
     }
   ],
-  "orchestration.getThreadFamily.success": [
+  "OrchestrationV2ThreadFamily": [
+    {
+      "snapshotSequence": 5,
+      "threads": [
+        {
+          "createdBy": "user",
+          "creationSource": "web",
+          "id": "B*",
+          "projectId": "T`o",
+          "title": "-1",
+          "providerInstanceId": "A",
+          "modelSelection": {
+            "instanceId": "SW",
+            "model": "y"
+          },
+          "runtimeMode": "approval-required",
+          "interactionMode": "default",
+          "branch": "0",
+          "worktreePath": null,
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": "subagent",
+            "rootThreadId": "<N_"
+          },
+          "forkedFrom": {
+            "type": "provider_thread",
+            "providerThreadId": "\u0000"
+          },
+          "activeProviderThreadId": null,
+          "latestRunId": "-1",
+          "activeRunId": null,
+          "status": "idle",
+          "pendingRuntimeRequest": null,
+          "latestVisibleMessage": {
+            "id": "MI\"",
+            "role": "user",
+            "text": "r@L",
+            "updatedAt": "-271821-04-20T00:00:00.046Z"
+          },
+          "latestUserMessageAt": "-193962-09-05T22:13:49.907Z",
+          "hasActionableProposedPlan": false,
+          "pendingBackgroundTasks": [],
+          "providerInstanceHistory": [],
+          "itemCount": 1,
+          "visibleItemCount": 3,
+          "createdAt": "-240941-10-04T20:50:17.583Z",
+          "updatedAt": "+202099-10-12T16:25:57.718Z",
+          "archivedAt": null,
+          "settledOverride": "active",
+          "settledAt": null,
+          "deletedAt": null
+        }
+      ]
+    },
+    {
+      "snapshotSequence": 1,
+      "threads": []
+    },
+    {
+      "snapshotSequence": 2,
+      "threads": []
+    },
     {
       "snapshotSequence": 1,
       "threads": []
     },
     {
       "snapshotSequence": 6,
-      "compactShell": true
+      "threads": []
+    },
+    {
+      "snapshotSequence": 1,
+      "threads": []
+    }
+  ],
+  "orchestration.getThreadFamily.success": [
+    {
+      "snapshotSequence": 5,
+      "threads": [
+        {
+          "createdBy": "user",
+          "creationSource": "web",
+          "id": "B*",
+          "projectId": "T`o",
+          "title": "-1",
+          "providerInstanceId": "A",
+          "modelSelection": {
+            "instanceId": "SW",
+            "model": "y"
+          },
+          "runtimeMode": "approval-required",
+          "interactionMode": "default",
+          "branch": "0",
+          "worktreePath": null,
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": "subagent",
+            "rootThreadId": "<N_"
+          },
+          "forkedFrom": {
+            "type": "provider_thread",
+            "providerThreadId": "\u0000"
+          },
+          "activeProviderThreadId": null,
+          "latestRunId": "-1",
+          "activeRunId": null,
+          "status": "idle",
+          "pendingRuntimeRequest": null,
+          "latestVisibleMessage": {
+            "id": "MI\"",
+            "role": "user",
+            "text": "r@L",
+            "updatedAt": "-271821-04-20T00:00:00.046Z"
+          },
+          "latestUserMessageAt": "-193962-09-05T22:13:49.907Z",
+          "hasActionableProposedPlan": false,
+          "pendingBackgroundTasks": [],
+          "providerInstanceHistory": [],
+          "itemCount": 1,
+          "visibleItemCount": 3,
+          "createdAt": "-240941-10-04T20:50:17.583Z",
+          "updatedAt": "+202099-10-12T16:25:57.718Z",
+          "archivedAt": null,
+          "settledOverride": "active",
+          "settledAt": null,
+          "deletedAt": null
+        }
+      ]
+    },
+    {
+      "snapshotSequence": 1,
+      "threads": []
+    },
+    {
+      "snapshotSequence": 2,
+      "threads": []
+    },
+    {
+      "snapshotSequence": 1,
+      "threads": []
+    },
+    {
+      "snapshotSequence": 6,
+      "threads": []
     },
     {
       "snapshotSequence": 1,
@@ -4803,25 +5224,794 @@
     {},
     {}
   ],
-  "orchestration.subscribeShell.success": [
+  "OrchestrationV2ShellStreamItem": [
+    {
+      "kind": "synchronized",
+      "throughSequence": 3
+    },
+    {
+      "kind": "synchronized",
+      "throughSequence": 2
+    },
+    {
+      "kind": "synchronized"
+    },
+    {
+      "kind": "snapshot-required"
+    },
+    {
+      "kind": "snapshot-required"
+    },
+    {
+      "kind": "snapshot-required"
+    },
+    {
+      "kind": "cursor",
+      "sequence": 7
+    },
+    {
+      "kind": "cursor",
+      "sequence": 0
+    },
+    {
+      "kind": "cursor",
+      "sequence": 1
+    },
+    {
+      "kind": "snapshot",
+      "snapshot": {
+        "schemaVersion": 1,
+        "snapshotSequence": 1,
+        "threads": [],
+        "archivedThreads": [],
+        "projects": [
+          {
+            "id": "F",
+            "title": "x",
+            "workspaceRoot": ")",
+            "defaultModelSelection": null,
+            "scripts": [],
+            "createdAt": "\u0000",
+            "updatedAt": "0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshot": {
+        "schemaVersion": 1,
+        "snapshotSequence": 0,
+        "threads": [],
+        "archivedThreads": [],
+        "projects": [
+          {
+            "id": "o",
+            "title": "�",
+            "workspaceRoot": "'",
+            "defaultModelSelection": {
+              "instanceId": "c",
+              "model": "^"
+            },
+            "scripts": [],
+            "createdAt": "",
+            "updatedAt": ""
+          }
+        ]
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshot": {
+        "schemaVersion": 2,
+        "snapshotSequence": 0,
+        "threads": [],
+        "archivedThreads": [],
+        "projects": []
+      }
+    },
+    {
+      "kind": "project.updated",
+      "sequence": 1,
+      "project": {
+        "id": "h\\H",
+        "title": "[u4",
+        "workspaceRoot": "P0",
+        "defaultModelSelection": null,
+        "scripts": [
+          {
+            "id": "-1",
+            "name": "😀",
+            "command": "\u0000",
+            "icon": "test",
+            "runOnWorktreeCreate": true
+          },
+          {
+            "id": "C",
+            "name": "😀",
+            "command": "😀",
+            "icon": "debug",
+            "runOnWorktreeCreate": false
+          },
+          {
+            "id": "😀",
+            "name": "�",
+            "command": "'v2",
+            "icon": "lint",
+            "runOnWorktreeCreate": true
+          }
+        ],
+        "createdAt": "5c",
+        "updatedAt": " "
+      }
+    },
+    {
+      "kind": "project.updated",
+      "sequence": 0,
+      "project": {
+        "id": "K",
+        "title": ";vd",
+        "workspaceRoot": "<tU",
+        "defaultModelSelection": null,
+        "scripts": [
+          {
+            "id": "\u0000",
+            "name": "�",
+            "command": "\u0000",
+            "icon": "lint",
+            "runOnWorktreeCreate": true
+          }
+        ],
+        "createdAt": "\\",
+        "updatedAt": "v=X"
+      }
+    },
+    {
+      "kind": "project.updated",
+      "sequence": 9,
+      "project": {
+        "id": "�",
+        "title": "-1",
+        "workspaceRoot": "�",
+        "defaultModelSelection": {
+          "instanceId": "yy",
+          "model": "-1",
+          "options": [
+            {
+              "id": "/6",
+              "value": false
+            }
+          ]
+        },
+        "scripts": [],
+        "createdAt": "\t",
+        "updatedAt": "\n"
+      }
+    },
+    {
+      "kind": "project.removed",
+      "sequence": 1,
+      "projectId": "😀"
+    },
+    {
+      "kind": "project.removed",
+      "sequence": 8,
+      "projectId": "0"
+    },
+    {
+      "kind": "project.removed",
+      "sequence": 0,
+      "projectId": "�"
+    },
+    {
+      "kind": "thread.updated",
+      "sequence": 0,
+      "location": "archive",
+      "thread": {
+        "createdBy": "agent",
+        "creationSource": "provider",
+        "id": "\u0000",
+        "projectId": "-1",
+        "title": "",
+        "providerInstanceId": "REl",
+        "modelSelection": {
+          "instanceId": "wUK",
+          "model": "hY)",
+          "options": [
+            {
+              "id": "`",
+              "value": "0"
+            },
+            {
+              "id": "😀",
+              "value": true
+            }
+          ]
+        },
+        "runtimeMode": "auto",
+        "interactionMode": "default",
+        "branch": "?",
+        "worktreePath": null,
+        "lineage": {
+          "parentThreadId": null,
+          "relationshipToParent": "subagent",
+          "rootThreadId": "😀"
+        },
+        "forkedFrom": null,
+        "activeProviderThreadId": "😀",
+        "latestRunId": null,
+        "activeRunId": "\\",
+        "status": "idle",
+        "pendingRuntimeRequest": {
+          "id": "�",
+          "kind": "dynamic_tool_call",
+          "createdAt": "1969-12-31T23:59:59.993Z"
+        },
+        "latestVisibleMessage": null,
+        "latestUserMessageAt": null,
+        "hasActionableProposedPlan": true,
+        "pendingBackgroundTasks": [],
+        "providerInstanceHistory": [],
+        "itemCount": 0,
+        "visibleItemCount": 1,
+        "createdAt": "-271821-04-20T00:00:00.026Z",
+        "updatedAt": "-007926-12-02T08:52:36.336Z",
+        "archivedAt": null,
+        "settledOverride": null,
+        "settledAt": null,
+        "deletedAt": "-204029-02-12T10:02:43.731Z"
+      }
+    },
+    {
+      "kind": "thread.updated",
+      "sequence": 2,
+      "location": "active",
+      "thread": {
+        "createdBy": "agent",
+        "creationSource": "server",
+        "id": "`",
+        "projectId": "i",
+        "title": "L",
+        "providerInstanceId": "Pgk",
+        "modelSelection": {
+          "instanceId": "B",
+          "model": "-1",
+          "options": [
+            {
+              "id": "0",
+              "value": ",L~"
+            },
+            {
+              "id": "B",
+              "value": "9W5"
+            },
+            {
+              "id": "-1",
+              "value": "-IP"
+            }
+          ]
+        },
+        "runtimeMode": "auto",
+        "interactionMode": "plan",
+        "branch": null,
+        "worktreePath": null,
+        "lineage": {
+          "parentThreadId": null,
+          "relationshipToParent": null,
+          "rootThreadId": "0"
+        },
+        "forkedFrom": null,
+        "activeProviderThreadId": null,
+        "latestRunId": null,
+        "activeRunId": "8^,",
+        "status": "idle",
+        "pendingRuntimeRequest": null,
+        "latestVisibleMessage": null,
+        "latestUserMessageAt": "+185341-08-09T09:50:52.970Z",
+        "hasActionableProposedPlan": false,
+        "pendingBackgroundTasks": [],
+        "providerInstanceHistory": [],
+        "itemCount": 9,
+        "visibleItemCount": 3,
+        "createdAt": "1969-12-31T23:59:59.968Z",
+        "updatedAt": "1969-12-31T23:59:59.976Z",
+        "archivedAt": "1969-12-31T23:59:59.966Z",
+        "settledOverride": null,
+        "settledAt": "1969-12-31T23:59:59.985Z",
+        "deletedAt": null
+      }
+    },
+    {
+      "kind": "thread.updated",
+      "sequence": 1,
+      "location": "archive",
+      "thread": {
+        "createdBy": "system",
+        "creationSource": "server",
+        "id": "�",
+        "projectId": "'",
+        "title": "�",
+        "providerInstanceId": "r",
+        "modelSelection": {
+          "instanceId": "F",
+          "model": "'"
+        },
+        "runtimeMode": "auto-accept-edits",
+        "interactionMode": "default",
+        "branch": ")wr",
+        "worktreePath": "R",
+        "lineage": {
+          "parentThreadId": "\u0000",
+          "relationshipToParent": null,
+          "rootThreadId": "*-"
+        },
+        "forkedFrom": null,
+        "activeProviderThreadId": null,
+        "latestRunId": "0~<",
+        "activeRunId": "HM",
+        "status": "idle",
+        "pendingRuntimeRequest": {
+          "id": "&M",
+          "kind": "file-change",
+          "createdAt": "+169568-01-23T02:48:32.362Z"
+        },
+        "latestVisibleMessage": null,
+        "latestUserMessageAt": "1970-01-01T00:00:00.010Z",
+        "hasActionableProposedPlan": false,
+        "pendingBackgroundTasks": [],
+        "providerInstanceHistory": [],
+        "itemCount": 8,
+        "visibleItemCount": 8,
+        "createdAt": "+251855-03-28T13:56:19.812Z",
+        "updatedAt": "1969-12-31T23:59:59.992Z",
+        "archivedAt": "+275760-09-12T23:59:59.949Z",
+        "settledOverride": "settled",
+        "settledAt": null,
+        "deletedAt": "-257857-08-18T23:58:57.518Z"
+      }
+    },
     {
       "kind": "thread.patched",
-      "sequence": 5,
-      "location": "archive",
-      "threadId": "pIa",
+      "sequence": 7,
+      "location": "active",
+      "threadId": "ZPd",
       "patch": {
-        "pendingRuntimeRequest": null,
-        "settledAt": "+234286-04-24T20:21:57.268Z"
+        "interactionMode": "plan",
+        "linkOrigin": null,
+        "visibleItemCount": 3
+      }
+    },
+    {
+      "kind": "thread.patched",
+      "sequence": 9,
+      "location": "active",
+      "threadId": "😀",
+      "patch": {
+        "snoozedUntil": null
+      }
+    },
+    {
+      "kind": "thread.patched",
+      "sequence": 0,
+      "location": "active",
+      "threadId": "((3",
+      "patch": {
+        "latestRunBackgroundWake": true,
+        "lastErrorClass": "permission_error"
       }
     },
     {
       "kind": "thread.removed",
-      "sequence": 1,
+      "sequence": 9,
       "location": "active",
-      "threadId": "C"
+      "threadId": "t\\l"
+    },
+    {
+      "kind": "thread.removed",
+      "sequence": 3,
+      "location": "archive",
+      "threadId": "�"
+    },
+    {
+      "kind": "thread.removed",
+      "sequence": 7,
+      "location": "archive",
+      "threadId": "R"
+    }
+  ],
+  "orchestration.subscribeShell.success": [
+    {
+      "kind": "synchronized",
+      "throughSequence": 3
+    },
+    {
+      "kind": "synchronized",
+      "throughSequence": 2
+    },
+    {
+      "kind": "synchronized"
     },
     {
       "kind": "snapshot-required"
+    },
+    {
+      "kind": "snapshot-required"
+    },
+    {
+      "kind": "snapshot-required"
+    },
+    {
+      "kind": "cursor",
+      "sequence": 7
+    },
+    {
+      "kind": "cursor",
+      "sequence": 0
+    },
+    {
+      "kind": "cursor",
+      "sequence": 1
+    },
+    {
+      "kind": "snapshot",
+      "snapshot": {
+        "schemaVersion": 1,
+        "snapshotSequence": 1,
+        "threads": [],
+        "archivedThreads": [],
+        "projects": [
+          {
+            "id": "F",
+            "title": "x",
+            "workspaceRoot": ")",
+            "defaultModelSelection": null,
+            "scripts": [],
+            "createdAt": "\u0000",
+            "updatedAt": "0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshot": {
+        "schemaVersion": 1,
+        "snapshotSequence": 0,
+        "threads": [],
+        "archivedThreads": [],
+        "projects": [
+          {
+            "id": "o",
+            "title": "�",
+            "workspaceRoot": "'",
+            "defaultModelSelection": {
+              "instanceId": "c",
+              "model": "^"
+            },
+            "scripts": [],
+            "createdAt": "",
+            "updatedAt": ""
+          }
+        ]
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshot": {
+        "schemaVersion": 2,
+        "snapshotSequence": 0,
+        "threads": [],
+        "archivedThreads": [],
+        "projects": []
+      }
+    },
+    {
+      "kind": "project.updated",
+      "sequence": 1,
+      "project": {
+        "id": "h\\H",
+        "title": "[u4",
+        "workspaceRoot": "P0",
+        "defaultModelSelection": null,
+        "scripts": [
+          {
+            "id": "-1",
+            "name": "😀",
+            "command": "\u0000",
+            "icon": "test",
+            "runOnWorktreeCreate": true
+          },
+          {
+            "id": "C",
+            "name": "😀",
+            "command": "😀",
+            "icon": "debug",
+            "runOnWorktreeCreate": false
+          },
+          {
+            "id": "😀",
+            "name": "�",
+            "command": "'v2",
+            "icon": "lint",
+            "runOnWorktreeCreate": true
+          }
+        ],
+        "createdAt": "5c",
+        "updatedAt": " "
+      }
+    },
+    {
+      "kind": "project.updated",
+      "sequence": 0,
+      "project": {
+        "id": "K",
+        "title": ";vd",
+        "workspaceRoot": "<tU",
+        "defaultModelSelection": null,
+        "scripts": [
+          {
+            "id": "\u0000",
+            "name": "�",
+            "command": "\u0000",
+            "icon": "lint",
+            "runOnWorktreeCreate": true
+          }
+        ],
+        "createdAt": "\\",
+        "updatedAt": "v=X"
+      }
+    },
+    {
+      "kind": "project.updated",
+      "sequence": 9,
+      "project": {
+        "id": "�",
+        "title": "-1",
+        "workspaceRoot": "�",
+        "defaultModelSelection": {
+          "instanceId": "yy",
+          "model": "-1",
+          "options": [
+            {
+              "id": "/6",
+              "value": false
+            }
+          ]
+        },
+        "scripts": [],
+        "createdAt": "\t",
+        "updatedAt": "\n"
+      }
+    },
+    {
+      "kind": "project.removed",
+      "sequence": 1,
+      "projectId": "😀"
+    },
+    {
+      "kind": "project.removed",
+      "sequence": 8,
+      "projectId": "0"
+    },
+    {
+      "kind": "project.removed",
+      "sequence": 0,
+      "projectId": "�"
+    },
+    {
+      "kind": "thread.updated",
+      "sequence": 0,
+      "location": "archive",
+      "thread": {
+        "createdBy": "agent",
+        "creationSource": "provider",
+        "id": "\u0000",
+        "projectId": "-1",
+        "title": "",
+        "providerInstanceId": "REl",
+        "modelSelection": {
+          "instanceId": "wUK",
+          "model": "hY)",
+          "options": [
+            {
+              "id": "`",
+              "value": "0"
+            },
+            {
+              "id": "😀",
+              "value": true
+            }
+          ]
+        },
+        "runtimeMode": "auto",
+        "interactionMode": "default",
+        "branch": "?",
+        "worktreePath": null,
+        "lineage": {
+          "parentThreadId": null,
+          "relationshipToParent": "subagent",
+          "rootThreadId": "😀"
+        },
+        "forkedFrom": null,
+        "activeProviderThreadId": "😀",
+        "latestRunId": null,
+        "activeRunId": "\\",
+        "status": "idle",
+        "pendingRuntimeRequest": {
+          "id": "�",
+          "kind": "dynamic_tool_call",
+          "createdAt": "1969-12-31T23:59:59.993Z"
+        },
+        "latestVisibleMessage": null,
+        "latestUserMessageAt": null,
+        "hasActionableProposedPlan": true,
+        "pendingBackgroundTasks": [],
+        "providerInstanceHistory": [],
+        "itemCount": 0,
+        "visibleItemCount": 1,
+        "createdAt": "-271821-04-20T00:00:00.026Z",
+        "updatedAt": "-007926-12-02T08:52:36.336Z",
+        "archivedAt": null,
+        "settledOverride": null,
+        "settledAt": null,
+        "deletedAt": "-204029-02-12T10:02:43.731Z"
+      }
+    },
+    {
+      "kind": "thread.updated",
+      "sequence": 2,
+      "location": "active",
+      "thread": {
+        "createdBy": "agent",
+        "creationSource": "server",
+        "id": "`",
+        "projectId": "i",
+        "title": "L",
+        "providerInstanceId": "Pgk",
+        "modelSelection": {
+          "instanceId": "B",
+          "model": "-1",
+          "options": [
+            {
+              "id": "0",
+              "value": ",L~"
+            },
+            {
+              "id": "B",
+              "value": "9W5"
+            },
+            {
+              "id": "-1",
+              "value": "-IP"
+            }
+          ]
+        },
+        "runtimeMode": "auto",
+        "interactionMode": "plan",
+        "branch": null,
+        "worktreePath": null,
+        "lineage": {
+          "parentThreadId": null,
+          "relationshipToParent": null,
+          "rootThreadId": "0"
+        },
+        "forkedFrom": null,
+        "activeProviderThreadId": null,
+        "latestRunId": null,
+        "activeRunId": "8^,",
+        "status": "idle",
+        "pendingRuntimeRequest": null,
+        "latestVisibleMessage": null,
+        "latestUserMessageAt": "+185341-08-09T09:50:52.970Z",
+        "hasActionableProposedPlan": false,
+        "pendingBackgroundTasks": [],
+        "providerInstanceHistory": [],
+        "itemCount": 9,
+        "visibleItemCount": 3,
+        "createdAt": "1969-12-31T23:59:59.968Z",
+        "updatedAt": "1969-12-31T23:59:59.976Z",
+        "archivedAt": "1969-12-31T23:59:59.966Z",
+        "settledOverride": null,
+        "settledAt": "1969-12-31T23:59:59.985Z",
+        "deletedAt": null
+      }
+    },
+    {
+      "kind": "thread.updated",
+      "sequence": 1,
+      "location": "archive",
+      "thread": {
+        "createdBy": "system",
+        "creationSource": "server",
+        "id": "�",
+        "projectId": "'",
+        "title": "�",
+        "providerInstanceId": "r",
+        "modelSelection": {
+          "instanceId": "F",
+          "model": "'"
+        },
+        "runtimeMode": "auto-accept-edits",
+        "interactionMode": "default",
+        "branch": ")wr",
+        "worktreePath": "R",
+        "lineage": {
+          "parentThreadId": "\u0000",
+          "relationshipToParent": null,
+          "rootThreadId": "*-"
+        },
+        "forkedFrom": null,
+        "activeProviderThreadId": null,
+        "latestRunId": "0~<",
+        "activeRunId": "HM",
+        "status": "idle",
+        "pendingRuntimeRequest": {
+          "id": "&M",
+          "kind": "file-change",
+          "createdAt": "+169568-01-23T02:48:32.362Z"
+        },
+        "latestVisibleMessage": null,
+        "latestUserMessageAt": "1970-01-01T00:00:00.010Z",
+        "hasActionableProposedPlan": false,
+        "pendingBackgroundTasks": [],
+        "providerInstanceHistory": [],
+        "itemCount": 8,
+        "visibleItemCount": 8,
+        "createdAt": "+251855-03-28T13:56:19.812Z",
+        "updatedAt": "1969-12-31T23:59:59.992Z",
+        "archivedAt": "+275760-09-12T23:59:59.949Z",
+        "settledOverride": "settled",
+        "settledAt": null,
+        "deletedAt": "-257857-08-18T23:58:57.518Z"
+      }
+    },
+    {
+      "kind": "thread.patched",
+      "sequence": 7,
+      "location": "active",
+      "threadId": "ZPd",
+      "patch": {
+        "interactionMode": "plan",
+        "linkOrigin": null,
+        "visibleItemCount": 3
+      }
+    },
+    {
+      "kind": "thread.patched",
+      "sequence": 9,
+      "location": "active",
+      "threadId": "😀",
+      "patch": {
+        "snoozedUntil": null
+      }
+    },
+    {
+      "kind": "thread.patched",
+      "sequence": 0,
+      "location": "active",
+      "threadId": "((3",
+      "patch": {
+        "latestRunBackgroundWake": true,
+        "lastErrorClass": "permission_error"
+      }
+    },
+    {
+      "kind": "thread.removed",
+      "sequence": 9,
+      "location": "active",
+      "threadId": "t\\l"
+    },
+    {
+      "kind": "thread.removed",
+      "sequence": 3,
+      "location": "archive",
+      "threadId": "�"
+    },
+    {
+      "kind": "thread.removed",
+      "sequence": 7,
+      "location": "archive",
+      "threadId": "R"
     }
   ],
   "orchestration.subscribeShell.error": [
@@ -4853,36 +6043,356 @@
       "threadId": "0}"
     }
   ],
-  "orchestration.subscribeThread.success": [
+  "OrchestrationV2ThreadStreamItem": [
+    {
+      "kind": "synchronized"
+    },
+    {
+      "kind": "synchronized"
+    },
+    {
+      "kind": "synchronized"
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 0,
+      "projection": {
+        "thread": {
+          "createdBy": "agent",
+          "creationSource": "mobile",
+          "id": "b",
+          "projectId": "�",
+          "title": "�",
+          "providerInstanceId": "b",
+          "modelSelection": {
+            "instanceId": "S",
+            "model": "o"
+          },
+          "runtimeMode": "approval-required",
+          "interactionMode": "plan",
+          "branch": null,
+          "worktreePath": null,
+          "activeProviderThreadId": null,
+          "lineage": {
+            "parentThreadId": "0",
+            "relationshipToParent": null,
+            "rootThreadId": "�"
+          },
+          "forkedFrom": null,
+          "createdAt": "1969-12-31T23:59:59.997Z",
+          "updatedAt": "1970-01-01T00:00:00.005Z",
+          "archivedAt": null,
+          "settledOverride": null,
+          "settledAt": "-222702-09-21T16:00:58.071Z",
+          "lastVisitedAt": null,
+          "deletedAt": null
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "+206760-12-05T15:33:25.611Z"
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 0,
+      "projection": {
+        "thread": {
+          "createdBy": "user",
+          "creationSource": "server",
+          "id": "~",
+          "projectId": "�",
+          "title": "}",
+          "providerInstanceId": "L",
+          "modelSelection": {
+            "instanceId": "C",
+            "model": "b"
+          },
+          "runtimeMode": "approval-required",
+          "interactionMode": "default",
+          "branch": null,
+          "worktreePath": null,
+          "activeProviderThreadId": null,
+          "lineage": {
+            "parentThreadId": "0",
+            "relationshipToParent": "fork",
+            "rootThreadId": "\u0000"
+          },
+          "forkedFrom": {
+            "type": "node",
+            "nodeId": "5"
+          },
+          "createdAt": "+022528-07-16T22:18:53.790Z",
+          "updatedAt": "1969-12-31T23:59:59.989Z",
+          "archivedAt": "1970-01-01T00:00:00.048Z",
+          "settledOverride": null,
+          "settledAt": "1970-01-01T00:00:00.021Z",
+          "lastVisitedAt": "+136990-05-30T06:49:21.529Z",
+          "deletedAt": null
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "1970-01-01T00:00:00.014Z"
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 1,
+      "projection": {
+        "thread": {
+          "createdBy": "agent",
+          "creationSource": "provider",
+          "id": "F",
+          "projectId": "�",
+          "title": "Z",
+          "providerInstanceId": "y",
+          "modelSelection": {
+            "instanceId": "h",
+            "model": "v"
+          },
+          "runtimeMode": "auto-accept-edits",
+          "interactionMode": "plan",
+          "branch": null,
+          "worktreePath": "J",
+          "activeProviderThreadId": "+",
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": "fork",
+            "rootThreadId": "d"
+          },
+          "forkedFrom": {
+            "type": "run",
+            "threadId": "�",
+            "runId": "_"
+          },
+          "createdAt": "-067109-11-12T10:07:10.457Z",
+          "updatedAt": "+197536-01-18T11:34:20.132Z",
+          "archivedAt": null,
+          "settledOverride": "settled",
+          "settledAt": null,
+          "lastVisitedAt": "-019260-05-20T23:29:31.839Z",
+          "deletedAt": null
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "1970-01-01T00:00:00.047Z"
+      }
+    },
     {
       "kind": "event",
-      "sequence": 8,
+      "sequence": 9,
       "event": {
-        "id": ";",
-        "threadId": "\u0000",
-        "occurredAt": "1970-01-01T00:00:00.007Z",
+        "id": "😀",
+        "threadId": "h",
+        "occurredAt": "1969-12-31T23:59:59.995Z",
+        "type": "context-transfer.created",
+        "payload": {
+          "id": ")1.",
+          "type": "provider_handoff",
+          "sourceThreadId": "😀",
+          "targetThreadId": "-1",
+          "sourcePoint": {
+            "threadId": "-1"
+          },
+          "basePoint": null,
+          "sourceProviderInstanceId": null,
+          "targetProviderInstanceId": null,
+          "targetRunId": null,
+          "status": "superseded",
+          "resolution": null,
+          "createdBy": "user",
+          "error": "+X5",
+          "createdAt": "1969-12-31T23:59:59.966Z",
+          "updatedAt": "1970-01-01T00:00:00.014Z",
+          "consumedAt": "-191285-01-30T18:19:19.183Z"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 9,
+      "event": {
+        "id": "$",
+        "threadId": "0",
+        "occurredAt": "+173868-11-03T06:21:34.891Z",
         "type": "provider-session.updated",
         "payload": {
-          "id": "-1",
-          "driver": "z",
-          "providerInstanceId": "t",
-          "status": "error",
-          "cwd": "\u0000",
-          "model": "\u0000",
+          "id": "#",
+          "driver": "JL",
+          "providerInstanceId": "KG",
+          "status": "waiting",
+          "cwd": "ZA_",
+          "model": null,
+          "capabilities": {
+            "sessions": {
+              "supportsMultipleProviderThreadsPerSession": false,
+              "supportsModelSwitchInSession": true,
+              "supportsProviderSwitchingViaHandoff": false,
+              "supportsRuntimeModeSwitchInSession": false,
+              "pendingRequestsSurviveRestart": true
+            },
+            "threads": {
+              "canCreateEmptyThread": true,
+              "canReadThreadSnapshot": false,
+              "canRollbackThread": false,
+              "canForkThread": true,
+              "canForkFromTurn": true,
+              "canForkFromSubagentThread": true,
+              "exposesNativeThreadId": false
+            },
+            "turns": {
+              "exposesNativeTurnId": true,
+              "emitsTurnStarted": true,
+              "emitsTurnCompleted": true,
+              "supportsInterrupt": false,
+              "supportsActiveSteering": true,
+              "supportsSteeringByInterruptRestart": true,
+              "supportsQueuedMessages": false,
+              "terminalStatusQuality": "weak"
+            },
+            "streaming": {
+              "streamsAssistantText": true,
+              "streamsReasoning": true,
+              "streamsToolOutput": true,
+              "streamsPlanText": false,
+              "emitsMessageCompleted": true
+            },
+            "tools": {
+              "exposesToolItemIds": true,
+              "emitsToolStarted": true,
+              "emitsToolCompleted": true,
+              "emitsToolOutput": false,
+              "supportsMcpTools": true,
+              "supportsDynamicToolCallbacks": false
+            },
+            "approvals": {
+              "supportsCommandApproval": false,
+              "supportsFileReadApproval": false,
+              "supportsFileChangeApproval": true,
+              "supportsApplyPatchApproval": false,
+              "approvalsHaveNativeRequestIds": false,
+              "approvalCallbacksAreLiveOnly": false,
+              "approvalsCanOriginateFromSubagents": true
+            },
+            "planning": {
+              "emitsPlanUpdated": true,
+              "emitsTodoList": false,
+              "emitsProposedPlan": true,
+              "supportsStructuredQuestions": true,
+              "planDeltasHaveItemIds": true
+            },
+            "subagents": {
+              "supportsSubagents": false,
+              "exposesSubagentThreadIds": true,
+              "emitsSubagentLifecycle": false,
+              "canWaitForSubagents": true,
+              "canCloseSubagents": true,
+              "canForkSubagentThread": true
+            },
+            "context": {
+              "acceptsSystemContext": false,
+              "acceptsDeveloperContext": false,
+              "acceptsSyntheticUserContext": false,
+              "canGenerateSummaries": false,
+              "canConsumeHandoffSummaries": true,
+              "supportsDeltaHandoff": false,
+              "supportsFullThreadHandoff": true,
+              "maxRecommendedHandoffChars": 3
+            },
+            "checkpointing": {
+              "appCanCheckpointFilesystem": true,
+              "supportsNestedCheckpointScopes": true,
+              "providerCanRollbackConversation": true,
+              "providerRollbackReturnsSnapshot": false,
+              "providerCanReadConversationSnapshot": true
+            },
+            "identity": {
+              "nativeThreadIds": "strong",
+              "nativeTurnIds": "none",
+              "nativeItemIds": "none",
+              "nativeRequestIds": "strong"
+            },
+            "runtimePolicy": {
+              "enforcement": "client-boundary"
+            }
+          },
+          "extensionStatuses": [],
+          "createdAt": "1970-01-01T00:00:00.049Z",
+          "updatedAt": "+275760-09-12T23:59:59.961Z",
+          "lastError": "zH"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 5,
+      "event": {
+        "id": "~",
+        "threadId": "I[x",
+        "occurredAt": "+013368-02-26T10:32:34.698Z",
+        "type": "provider-session.updated",
+        "payload": {
+          "id": "😀",
+          "driver": "pjI",
+          "providerInstanceId": "U",
+          "status": "stopped",
+          "cwd": "😀",
+          "model": null,
           "capabilities": {
             "sessions": {
               "supportsMultipleProviderThreadsPerSession": false,
               "supportsModelSwitchInSession": false,
-              "supportsProviderSwitchingViaHandoff": true,
+              "supportsProviderSwitchingViaHandoff": false,
               "supportsRuntimeModeSwitchInSession": false,
-              "pendingRequestsSurviveRestart": false
+              "pendingRequestsSurviveRestart": true
             },
             "threads": {
-              "canCreateEmptyThread": true,
-              "canReadThreadSnapshot": true,
-              "canRollbackThread": false,
-              "canForkThread": false,
-              "canForkFromTurn": false,
+              "canCreateEmptyThread": false,
+              "canReadThreadSnapshot": false,
+              "canRollbackThread": true,
+              "canForkThread": true,
+              "canForkFromTurn": true,
               "canForkFromSubagentThread": false,
               "exposesNativeThreadId": false
             },
@@ -4890,101 +6400,683 @@
               "exposesNativeTurnId": true,
               "emitsTurnStarted": false,
               "emitsTurnCompleted": true,
-              "supportsInterrupt": false,
-              "supportsActiveSteering": true,
+              "supportsInterrupt": true,
+              "supportsActiveSteering": false,
               "supportsSteeringByInterruptRestart": true,
-              "supportsQueuedMessages": false,
+              "supportsQueuedMessages": true,
               "terminalStatusQuality": "strong"
             },
             "streaming": {
               "streamsAssistantText": true,
-              "streamsReasoning": true,
-              "streamsToolOutput": false,
+              "streamsReasoning": false,
+              "streamsToolOutput": true,
               "streamsPlanText": false,
-              "emitsMessageCompleted": false
+              "emitsMessageCompleted": true
             },
             "tools": {
-              "exposesToolItemIds": false,
+              "exposesToolItemIds": true,
               "emitsToolStarted": true,
-              "emitsToolCompleted": true,
+              "emitsToolCompleted": false,
               "emitsToolOutput": true,
-              "supportsMcpTools": false,
-              "supportsDynamicToolCallbacks": false
+              "supportsMcpTools": true,
+              "supportsDynamicToolCallbacks": true
             },
             "approvals": {
               "supportsCommandApproval": true,
-              "supportsFileReadApproval": true,
+              "supportsFileReadApproval": false,
               "supportsFileChangeApproval": true,
-              "supportsApplyPatchApproval": true,
+              "supportsApplyPatchApproval": false,
               "approvalsHaveNativeRequestIds": true,
-              "approvalCallbacksAreLiveOnly": false,
-              "approvalsCanOriginateFromSubagents": false
+              "approvalCallbacksAreLiveOnly": true,
+              "approvalsCanOriginateFromSubagents": true
             },
             "planning": {
-              "emitsPlanUpdated": false,
+              "emitsPlanUpdated": true,
+              "emitsTodoList": false,
+              "emitsProposedPlan": false,
+              "supportsStructuredQuestions": true,
+              "planDeltasHaveItemIds": true
+            },
+            "subagents": {
+              "supportsSubagents": true,
+              "exposesSubagentThreadIds": false,
+              "emitsSubagentLifecycle": false,
+              "canWaitForSubagents": false,
+              "canCloseSubagents": true,
+              "canForkSubagentThread": true
+            },
+            "context": {
+              "acceptsSystemContext": false,
+              "acceptsDeveloperContext": false,
+              "acceptsSyntheticUserContext": false,
+              "canGenerateSummaries": true,
+              "canConsumeHandoffSummaries": false,
+              "supportsDeltaHandoff": true,
+              "supportsFullThreadHandoff": true,
+              "maxRecommendedHandoffChars": 4
+            },
+            "checkpointing": {
+              "appCanCheckpointFilesystem": false,
+              "supportsNestedCheckpointScopes": true,
+              "providerCanRollbackConversation": true,
+              "providerRollbackReturnsSnapshot": false,
+              "providerCanReadConversationSnapshot": true
+            },
+            "identity": {
+              "nativeThreadIds": "weak",
+              "nativeTurnIds": "weak",
+              "nativeItemIds": "none",
+              "nativeRequestIds": "weak"
+            },
+            "runtimePolicy": {
+              "enforcement": "native"
+            }
+          },
+          "extensionStatuses": [],
+          "createdAt": "-139647-07-25T00:33:29.990Z",
+          "updatedAt": "-175618-01-12T06:44:37.181Z",
+          "lastError": null
+        }
+      }
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 9,
+      "target": "message",
+      "id": "$",
+      "offset": 2,
+      "chunk": "�",
+      "occurredAt": "1969-12-31T23:59:59.993Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 2,
+      "target": "message",
+      "id": "0",
+      "offset": 6,
+      "chunk": "t=s",
+      "occurredAt": "1969-12-31T23:59:59.964Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 1,
+      "target": "message",
+      "id": "wR;",
+      "offset": 6,
+      "chunk": "0",
+      "occurredAt": "1969-12-31T23:59:59.993Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 0,
+      "target": "turn-item",
+      "id": "-1",
+      "offset": 9,
+      "chunk": "En",
+      "occurredAt": "1969-12-31T23:59:59.998Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 8,
+      "target": "turn-item",
+      "id": "l#",
+      "offset": 6,
+      "chunk": "�",
+      "occurredAt": "+167186-05-18T08:47:47.534Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 4,
+      "target": "turn-item",
+      "id": "�",
+      "offset": 1,
+      "chunk": "K-",
+      "occurredAt": "+242734-04-05T18:13:55.995Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 0,
+      "target": "plan",
+      "id": "😀",
+      "offset": 9,
+      "chunk": "",
+      "occurredAt": "1969-12-31T23:59:59.960Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 7,
+      "target": "plan",
+      "id": "m",
+      "offset": 5,
+      "chunk": "0",
+      "occurredAt": "-188390-12-13T14:41:28.133Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 3,
+      "target": "plan",
+      "id": ">e",
+      "offset": 3,
+      "chunk": "",
+      "occurredAt": "+272386-09-25T10:08:38.052Z"
+    }
+  ],
+  "orchestration.subscribeThread.success": [
+    {
+      "kind": "synchronized"
+    },
+    {
+      "kind": "synchronized"
+    },
+    {
+      "kind": "synchronized"
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 0,
+      "projection": {
+        "thread": {
+          "createdBy": "agent",
+          "creationSource": "mobile",
+          "id": "b",
+          "projectId": "�",
+          "title": "�",
+          "providerInstanceId": "b",
+          "modelSelection": {
+            "instanceId": "S",
+            "model": "o"
+          },
+          "runtimeMode": "approval-required",
+          "interactionMode": "plan",
+          "branch": null,
+          "worktreePath": null,
+          "activeProviderThreadId": null,
+          "lineage": {
+            "parentThreadId": "0",
+            "relationshipToParent": null,
+            "rootThreadId": "�"
+          },
+          "forkedFrom": null,
+          "createdAt": "1969-12-31T23:59:59.997Z",
+          "updatedAt": "1970-01-01T00:00:00.005Z",
+          "archivedAt": null,
+          "settledOverride": null,
+          "settledAt": "-222702-09-21T16:00:58.071Z",
+          "lastVisitedAt": null,
+          "deletedAt": null
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "+206760-12-05T15:33:25.611Z"
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 0,
+      "projection": {
+        "thread": {
+          "createdBy": "user",
+          "creationSource": "server",
+          "id": "~",
+          "projectId": "�",
+          "title": "}",
+          "providerInstanceId": "L",
+          "modelSelection": {
+            "instanceId": "C",
+            "model": "b"
+          },
+          "runtimeMode": "approval-required",
+          "interactionMode": "default",
+          "branch": null,
+          "worktreePath": null,
+          "activeProviderThreadId": null,
+          "lineage": {
+            "parentThreadId": "0",
+            "relationshipToParent": "fork",
+            "rootThreadId": "\u0000"
+          },
+          "forkedFrom": {
+            "type": "node",
+            "nodeId": "5"
+          },
+          "createdAt": "+022528-07-16T22:18:53.790Z",
+          "updatedAt": "1969-12-31T23:59:59.989Z",
+          "archivedAt": "1970-01-01T00:00:00.048Z",
+          "settledOverride": null,
+          "settledAt": "1970-01-01T00:00:00.021Z",
+          "lastVisitedAt": "+136990-05-30T06:49:21.529Z",
+          "deletedAt": null
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "1970-01-01T00:00:00.014Z"
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 1,
+      "projection": {
+        "thread": {
+          "createdBy": "agent",
+          "creationSource": "provider",
+          "id": "F",
+          "projectId": "�",
+          "title": "Z",
+          "providerInstanceId": "y",
+          "modelSelection": {
+            "instanceId": "h",
+            "model": "v"
+          },
+          "runtimeMode": "auto-accept-edits",
+          "interactionMode": "plan",
+          "branch": null,
+          "worktreePath": "J",
+          "activeProviderThreadId": "+",
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": "fork",
+            "rootThreadId": "d"
+          },
+          "forkedFrom": {
+            "type": "run",
+            "threadId": "�",
+            "runId": "_"
+          },
+          "createdAt": "-067109-11-12T10:07:10.457Z",
+          "updatedAt": "+197536-01-18T11:34:20.132Z",
+          "archivedAt": null,
+          "settledOverride": "settled",
+          "settledAt": null,
+          "lastVisitedAt": "-019260-05-20T23:29:31.839Z",
+          "deletedAt": null
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "1970-01-01T00:00:00.047Z"
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 9,
+      "event": {
+        "id": "😀",
+        "threadId": "h",
+        "occurredAt": "1969-12-31T23:59:59.995Z",
+        "type": "context-transfer.created",
+        "payload": {
+          "id": ")1.",
+          "type": "provider_handoff",
+          "sourceThreadId": "😀",
+          "targetThreadId": "-1",
+          "sourcePoint": {
+            "threadId": "-1"
+          },
+          "basePoint": null,
+          "sourceProviderInstanceId": null,
+          "targetProviderInstanceId": null,
+          "targetRunId": null,
+          "status": "superseded",
+          "resolution": null,
+          "createdBy": "user",
+          "error": "+X5",
+          "createdAt": "1969-12-31T23:59:59.966Z",
+          "updatedAt": "1970-01-01T00:00:00.014Z",
+          "consumedAt": "-191285-01-30T18:19:19.183Z"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 9,
+      "event": {
+        "id": "$",
+        "threadId": "0",
+        "occurredAt": "+173868-11-03T06:21:34.891Z",
+        "type": "provider-session.updated",
+        "payload": {
+          "id": "#",
+          "driver": "JL",
+          "providerInstanceId": "KG",
+          "status": "waiting",
+          "cwd": "ZA_",
+          "model": null,
+          "capabilities": {
+            "sessions": {
+              "supportsMultipleProviderThreadsPerSession": false,
+              "supportsModelSwitchInSession": true,
+              "supportsProviderSwitchingViaHandoff": false,
+              "supportsRuntimeModeSwitchInSession": false,
+              "pendingRequestsSurviveRestart": true
+            },
+            "threads": {
+              "canCreateEmptyThread": true,
+              "canReadThreadSnapshot": false,
+              "canRollbackThread": false,
+              "canForkThread": true,
+              "canForkFromTurn": true,
+              "canForkFromSubagentThread": true,
+              "exposesNativeThreadId": false
+            },
+            "turns": {
+              "exposesNativeTurnId": true,
+              "emitsTurnStarted": true,
+              "emitsTurnCompleted": true,
+              "supportsInterrupt": false,
+              "supportsActiveSteering": true,
+              "supportsSteeringByInterruptRestart": true,
+              "supportsQueuedMessages": false,
+              "terminalStatusQuality": "weak"
+            },
+            "streaming": {
+              "streamsAssistantText": true,
+              "streamsReasoning": true,
+              "streamsToolOutput": true,
+              "streamsPlanText": false,
+              "emitsMessageCompleted": true
+            },
+            "tools": {
+              "exposesToolItemIds": true,
+              "emitsToolStarted": true,
+              "emitsToolCompleted": true,
+              "emitsToolOutput": false,
+              "supportsMcpTools": true,
+              "supportsDynamicToolCallbacks": false
+            },
+            "approvals": {
+              "supportsCommandApproval": false,
+              "supportsFileReadApproval": false,
+              "supportsFileChangeApproval": true,
+              "supportsApplyPatchApproval": false,
+              "approvalsHaveNativeRequestIds": false,
+              "approvalCallbacksAreLiveOnly": false,
+              "approvalsCanOriginateFromSubagents": true
+            },
+            "planning": {
+              "emitsPlanUpdated": true,
               "emitsTodoList": false,
               "emitsProposedPlan": true,
-              "supportsStructuredQuestions": false,
+              "supportsStructuredQuestions": true,
               "planDeltasHaveItemIds": true
             },
             "subagents": {
               "supportsSubagents": false,
               "exposesSubagentThreadIds": true,
-              "emitsSubagentLifecycle": true,
+              "emitsSubagentLifecycle": false,
               "canWaitForSubagents": true,
               "canCloseSubagents": true,
-              "canForkSubagentThread": false
+              "canForkSubagentThread": true
             },
             "context": {
-              "acceptsSystemContext": true,
-              "acceptsDeveloperContext": true,
+              "acceptsSystemContext": false,
+              "acceptsDeveloperContext": false,
               "acceptsSyntheticUserContext": false,
-              "canGenerateSummaries": true,
+              "canGenerateSummaries": false,
               "canConsumeHandoffSummaries": true,
-              "supportsDeltaHandoff": true,
+              "supportsDeltaHandoff": false,
               "supportsFullThreadHandoff": true,
-              "maxRecommendedHandoffChars": 2
+              "maxRecommendedHandoffChars": 3
             },
             "checkpointing": {
               "appCanCheckpointFilesystem": true,
               "supportsNestedCheckpointScopes": true,
               "providerCanRollbackConversation": true,
               "providerRollbackReturnsSnapshot": false,
-              "providerCanReadConversationSnapshot": false
+              "providerCanReadConversationSnapshot": true
+            },
+            "identity": {
+              "nativeThreadIds": "strong",
+              "nativeTurnIds": "none",
+              "nativeItemIds": "none",
+              "nativeRequestIds": "strong"
+            },
+            "runtimePolicy": {
+              "enforcement": "client-boundary"
+            }
+          },
+          "extensionStatuses": [],
+          "createdAt": "1970-01-01T00:00:00.049Z",
+          "updatedAt": "+275760-09-12T23:59:59.961Z",
+          "lastError": "zH"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 5,
+      "event": {
+        "id": "~",
+        "threadId": "I[x",
+        "occurredAt": "+013368-02-26T10:32:34.698Z",
+        "type": "provider-session.updated",
+        "payload": {
+          "id": "😀",
+          "driver": "pjI",
+          "providerInstanceId": "U",
+          "status": "stopped",
+          "cwd": "😀",
+          "model": null,
+          "capabilities": {
+            "sessions": {
+              "supportsMultipleProviderThreadsPerSession": false,
+              "supportsModelSwitchInSession": false,
+              "supportsProviderSwitchingViaHandoff": false,
+              "supportsRuntimeModeSwitchInSession": false,
+              "pendingRequestsSurviveRestart": true
+            },
+            "threads": {
+              "canCreateEmptyThread": false,
+              "canReadThreadSnapshot": false,
+              "canRollbackThread": true,
+              "canForkThread": true,
+              "canForkFromTurn": true,
+              "canForkFromSubagentThread": false,
+              "exposesNativeThreadId": false
+            },
+            "turns": {
+              "exposesNativeTurnId": true,
+              "emitsTurnStarted": false,
+              "emitsTurnCompleted": true,
+              "supportsInterrupt": true,
+              "supportsActiveSteering": false,
+              "supportsSteeringByInterruptRestart": true,
+              "supportsQueuedMessages": true,
+              "terminalStatusQuality": "strong"
+            },
+            "streaming": {
+              "streamsAssistantText": true,
+              "streamsReasoning": false,
+              "streamsToolOutput": true,
+              "streamsPlanText": false,
+              "emitsMessageCompleted": true
+            },
+            "tools": {
+              "exposesToolItemIds": true,
+              "emitsToolStarted": true,
+              "emitsToolCompleted": false,
+              "emitsToolOutput": true,
+              "supportsMcpTools": true,
+              "supportsDynamicToolCallbacks": true
+            },
+            "approvals": {
+              "supportsCommandApproval": true,
+              "supportsFileReadApproval": false,
+              "supportsFileChangeApproval": true,
+              "supportsApplyPatchApproval": false,
+              "approvalsHaveNativeRequestIds": true,
+              "approvalCallbacksAreLiveOnly": true,
+              "approvalsCanOriginateFromSubagents": true
+            },
+            "planning": {
+              "emitsPlanUpdated": true,
+              "emitsTodoList": false,
+              "emitsProposedPlan": false,
+              "supportsStructuredQuestions": true,
+              "planDeltasHaveItemIds": true
+            },
+            "subagents": {
+              "supportsSubagents": true,
+              "exposesSubagentThreadIds": false,
+              "emitsSubagentLifecycle": false,
+              "canWaitForSubagents": false,
+              "canCloseSubagents": true,
+              "canForkSubagentThread": true
+            },
+            "context": {
+              "acceptsSystemContext": false,
+              "acceptsDeveloperContext": false,
+              "acceptsSyntheticUserContext": false,
+              "canGenerateSummaries": true,
+              "canConsumeHandoffSummaries": false,
+              "supportsDeltaHandoff": true,
+              "supportsFullThreadHandoff": true,
+              "maxRecommendedHandoffChars": 4
+            },
+            "checkpointing": {
+              "appCanCheckpointFilesystem": false,
+              "supportsNestedCheckpointScopes": true,
+              "providerCanRollbackConversation": true,
+              "providerRollbackReturnsSnapshot": false,
+              "providerCanReadConversationSnapshot": true
             },
             "identity": {
               "nativeThreadIds": "weak",
               "nativeTurnIds": "weak",
-              "nativeItemIds": "weak",
-              "nativeRequestIds": "strong"
+              "nativeItemIds": "none",
+              "nativeRequestIds": "weak"
             },
             "runtimePolicy": {
               "enforcement": "native"
             }
           },
-          "createdAt": "+228112-07-26T19:01:49.805Z",
-          "updatedAt": "+242025-04-22T21:41:59.451Z",
-          "lastError": "3"
+          "extensionStatuses": [],
+          "createdAt": "-139647-07-25T00:33:29.990Z",
+          "updatedAt": "-175618-01-12T06:44:37.181Z",
+          "lastError": null
         }
       }
     },
     {
       "kind": "text-delta",
+      "sequence": 9,
+      "target": "message",
+      "id": "$",
+      "offset": 2,
+      "chunk": "�",
+      "occurredAt": "1969-12-31T23:59:59.993Z"
+    },
+    {
+      "kind": "text-delta",
       "sequence": 2,
       "target": "message",
-      "id": "-1",
-      "offset": 0,
-      "chunk": "oS",
-      "occurredAt": "1970-01-01T00:00:00.020Z"
+      "id": "0",
+      "offset": 6,
+      "chunk": "t=s",
+      "occurredAt": "1969-12-31T23:59:59.964Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 1,
+      "target": "message",
+      "id": "wR;",
+      "offset": 6,
+      "chunk": "0",
+      "occurredAt": "1969-12-31T23:59:59.993Z"
     },
     {
       "kind": "text-delta",
       "sequence": 0,
-      "target": "message",
+      "target": "turn-item",
+      "id": "-1",
+      "offset": 9,
+      "chunk": "En",
+      "occurredAt": "1969-12-31T23:59:59.998Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 8,
+      "target": "turn-item",
+      "id": "l#",
+      "offset": 6,
+      "chunk": "�",
+      "occurredAt": "+167186-05-18T08:47:47.534Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 4,
+      "target": "turn-item",
       "id": "�",
       "offset": 1,
+      "chunk": "K-",
+      "occurredAt": "+242734-04-05T18:13:55.995Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 0,
+      "target": "plan",
+      "id": "😀",
+      "offset": 9,
       "chunk": "",
-      "occurredAt": "1970-01-01T00:00:00.028Z"
+      "occurredAt": "1969-12-31T23:59:59.960Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 7,
+      "target": "plan",
+      "id": "m",
+      "offset": 5,
+      "chunk": "0",
+      "occurredAt": "-188390-12-13T14:41:28.133Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 3,
+      "target": "plan",
+      "id": ">e",
+      "offset": 3,
+      "chunk": "",
+      "occurredAt": "+272386-09-25T10:08:38.052Z"
     }
   ],
   "orchestration.subscribeThread.error": [
@@ -5337,18 +7429,316 @@
       "kind": "synchronized"
     },
     {
+      "kind": "synchronized"
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 1,
+      "projection": {
+        "thread": {
+          "createdBy": "user",
+          "creationSource": "mcp",
+          "id": "�",
+          "projectId": "\"",
+          "title": "N",
+          "providerInstanceId": "z",
+          "modelSelection": {
+            "instanceId": "N",
+            "model": "N"
+          },
+          "runtimeMode": "approval-required",
+          "interactionMode": "plan",
+          "branch": null,
+          "worktreePath": "J",
+          "activeProviderThreadId": "x",
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": "subagent",
+            "rootThreadId": ">"
+          },
+          "forkedFrom": null,
+          "createdAt": "+027189-09-04T05:29:30.031Z",
+          "updatedAt": "-034440-05-26T01:18:02.843Z",
+          "archivedAt": null,
+          "settledOverride": null,
+          "settledAt": null,
+          "lastVisitedAt": "1969-12-31T23:59:59.967Z",
+          "deletedAt": "1969-12-31T23:59:59.983Z"
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "+125278-05-28T02:32:42.140Z"
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 0,
+      "projection": {
+        "thread": {
+          "createdBy": "system",
+          "creationSource": "provider",
+          "id": "9",
+          "projectId": "c",
+          "title": "#",
+          "providerInstanceId": "H",
+          "modelSelection": {
+            "instanceId": "x",
+            "model": "0"
+          },
+          "runtimeMode": "auto",
+          "interactionMode": "plan",
+          "branch": "W",
+          "worktreePath": null,
+          "activeProviderThreadId": null,
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": null,
+            "rootThreadId": "5"
+          },
+          "forkedFrom": {
+            "type": "node",
+            "nodeId": "j"
+          },
+          "createdAt": "+138977-12-23T03:20:20.204Z",
+          "updatedAt": "1970-01-01T00:00:00.027Z",
+          "archivedAt": null,
+          "settledOverride": null,
+          "settledAt": "1969-12-31T23:59:59.995Z",
+          "lastVisitedAt": null,
+          "deletedAt": "1970-01-01T00:00:00.042Z"
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "-049719-06-09T12:13:14.871Z"
+      }
+    },
+    {
+      "kind": "snapshot",
+      "snapshotSequence": 1,
+      "projection": {
+        "thread": {
+          "createdBy": "agent",
+          "creationSource": "server",
+          "id": "t",
+          "projectId": "=",
+          "title": "a",
+          "providerInstanceId": "h",
+          "modelSelection": {
+            "instanceId": "e",
+            "model": "q"
+          },
+          "runtimeMode": "auto",
+          "interactionMode": "plan",
+          "branch": null,
+          "worktreePath": null,
+          "activeProviderThreadId": null,
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": null,
+            "rootThreadId": "d"
+          },
+          "forkedFrom": {
+            "type": "provider_thread",
+            "providerThreadId": "@"
+          },
+          "createdAt": "+194499-02-14T02:27:34.516Z",
+          "updatedAt": "+087103-10-18T23:31:24.787Z",
+          "archivedAt": null,
+          "settledOverride": null,
+          "settledAt": "-209412-12-14T09:16:03.865Z",
+          "lastVisitedAt": "+156539-02-22T17:56:22.636Z",
+          "deletedAt": "-021917-05-06T01:54:59.706Z"
+        },
+        "runs": [],
+        "attempts": [],
+        "nodes": [],
+        "subagents": [],
+        "providerSessions": [],
+        "providerThreads": [],
+        "providerTurns": [],
+        "runtimeRequests": [],
+        "messages": [],
+        "plans": [],
+        "turnItems": [],
+        "checkpointScopes": [],
+        "checkpoints": [],
+        "contextHandoffs": [],
+        "contextTransfers": [],
+        "visibleTurnItems": [],
+        "updatedAt": "+275760-09-12T23:59:59.980Z"
+      }
+    },
+    {
       "kind": "event",
-      "sequence": 6,
+      "sequence": 8,
       "event": {
         "id": "�",
-        "threadId": "z",
-        "occurredAt": "+135336-03-19T06:12:01.054Z",
-        "type": "thread.visit-recorded",
+        "threadId": "-1",
+        "occurredAt": "1970-01-01T00:00:00.001Z",
+        "type": "run.output-submitted",
         "payload": {
-          "lastVisitedAt": "+184795-02-27T03:29:58.313Z",
-          "opens": null
+          "runId": "!oB",
+          "output": {
+            "value": [1.0077220909384782e-126, [], "\t"],
+            "submittedAt": "~"
+          }
         }
       }
+    },
+    {
+      "kind": "event",
+      "sequence": 9,
+      "event": {
+        "id": "\u0000",
+        "threadId": "}jN",
+        "occurredAt": "1970-01-01T00:00:00.005Z",
+        "type": "provider-turn.updated",
+        "payload": {
+          "id": "-1",
+          "providerThreadId": "W[H",
+          "nodeId": "😀",
+          "runAttemptId": "😀",
+          "nativeTurnRef": {
+            "driver": "Dmt",
+            "nativeId": "*f",
+            "strength": "weak"
+          },
+          "ordinal": 2,
+          "status": "pending",
+          "startedAt": null,
+          "completedAt": null
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 9,
+      "event": {
+        "id": "0",
+        "threadId": "3",
+        "occurredAt": "-022366-02-02T23:28:22.588Z",
+        "type": "run.output-submitted",
+        "payload": {
+          "runId": "V",
+          "output": {
+            "value": {
+              "0": null,
+              "\u0000": "\u0000",
+              "�": 1.7976931348623123e308
+            },
+            "submittedAt": "-1"
+          }
+        }
+      }
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 6,
+      "target": "message",
+      "id": "\u0000",
+      "offset": 2,
+      "chunk": "",
+      "occurredAt": "-096977-11-18T10:56:24.255Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 2,
+      "target": "message",
+      "id": "!9",
+      "offset": 3,
+      "chunk": "",
+      "occurredAt": "+275760-09-12T23:59:59.971Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 7,
+      "target": "message",
+      "id": "�",
+      "offset": 1,
+      "chunk": " ",
+      "occurredAt": "-142458-09-19T21:27:44.346Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 3,
+      "target": "turn-item",
+      "id": "Z",
+      "offset": 1,
+      "chunk": "-1",
+      "occurredAt": "-000020-10-24T05:05:32.927Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 3,
+      "target": "turn-item",
+      "id": ")g)",
+      "offset": 0,
+      "chunk": "\t",
+      "occurredAt": "-113578-05-14T14:11:24.531Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 0,
+      "target": "turn-item",
+      "id": "+(",
+      "offset": 8,
+      "chunk": "",
+      "occurredAt": "+071834-03-22T19:05:09.689Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 2,
+      "target": "plan",
+      "id": "'C",
+      "offset": 0,
+      "chunk": "\u0000",
+      "occurredAt": "-271821-04-20T00:00:00.037Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 6,
+      "target": "plan",
+      "id": "s[2",
+      "offset": 3,
+      "chunk": "😀",
+      "occurredAt": "+165149-12-26T19:25:41.404Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 1,
+      "target": "plan",
+      "id": "4",
+      "offset": 9,
+      "chunk": "0",
+      "occurredAt": "+275760-09-12T23:59:59.952Z"
     }
   ],
   "peerLinks.subscribeThread.error": [
@@ -5386,7 +7776,169 @@
       "cursor": "-"
     }
   ],
+  "OrchestrationV2ThreadHistoryPage": [
+    {
+      "snapshotSequence": 1,
+      "items": [
+        {
+          "position": 3,
+          "visibility": "local",
+          "sourceThreadId": "#'n",
+          "sourceItemId": "sQH",
+          "item": {
+            "id": "�",
+            "threadId": "�",
+            "runId": "U&",
+            "nodeId": null,
+            "providerThreadId": "�",
+            "providerTurnId": "x",
+            "nativeItemRef": null,
+            "parentItemId": null,
+            "ordinal": 6,
+            "status": "idle",
+            "title": null,
+            "startedAt": null,
+            "completedAt": "-134826-09-22T15:30:43.837Z",
+            "updatedAt": "1970-01-01T00:00:00.000Z",
+            "type": "proposed_plan",
+            "planId": "[dR",
+            "markdown": "\n",
+            "streaming": false
+          }
+        }
+      ],
+      "nextCursor": "\\=",
+      "hasMoreHistory": true
+    },
+    {
+      "snapshotSequence": 2,
+      "items": [],
+      "nextCursor": null,
+      "hasMoreHistory": true
+    },
+    {
+      "snapshotSequence": 7,
+      "items": [
+        {
+          "position": 7,
+          "visibility": "local",
+          "sourceThreadId": "-1",
+          "sourceItemId": "�",
+          "item": {
+            "id": "�",
+            "threadId": "9-J",
+            "runId": null,
+            "nodeId": null,
+            "providerThreadId": null,
+            "providerTurnId": null,
+            "nativeItemRef": null,
+            "parentItemId": null,
+            "ordinal": 1,
+            "status": "running",
+            "title": "\u0000",
+            "startedAt": "1970-01-01T00:00:00.026Z",
+            "completedAt": null,
+            "updatedAt": "1970-01-01T00:00:00.044Z",
+            "type": "reasoning",
+            "text": "q!B",
+            "streaming": true
+          }
+        }
+      ],
+      "nextCursor": "�",
+      "hasMoreHistory": false
+    },
+    {
+      "snapshotSequence": 2,
+      "items": [],
+      "nextCursor": "ny&",
+      "hasMoreHistory": true
+    },
+    {
+      "snapshotSequence": 8,
+      "items": [],
+      "nextCursor": "�",
+      "hasMoreHistory": false
+    },
+    {
+      "snapshotSequence": 2,
+      "items": [],
+      "nextCursor": null,
+      "hasMoreHistory": false
+    }
+  ],
   "peerLinks.threadHistoryPage.success": [
+    {
+      "snapshotSequence": 1,
+      "items": [
+        {
+          "position": 3,
+          "visibility": "local",
+          "sourceThreadId": "#'n",
+          "sourceItemId": "sQH",
+          "item": {
+            "id": "�",
+            "threadId": "�",
+            "runId": "U&",
+            "nodeId": null,
+            "providerThreadId": "�",
+            "providerTurnId": "x",
+            "nativeItemRef": null,
+            "parentItemId": null,
+            "ordinal": 6,
+            "status": "idle",
+            "title": null,
+            "startedAt": null,
+            "completedAt": "-134826-09-22T15:30:43.837Z",
+            "updatedAt": "1970-01-01T00:00:00.000Z",
+            "type": "proposed_plan",
+            "planId": "[dR",
+            "markdown": "\n",
+            "streaming": false
+          }
+        }
+      ],
+      "nextCursor": "\\=",
+      "hasMoreHistory": true
+    },
+    {
+      "snapshotSequence": 2,
+      "items": [],
+      "nextCursor": null,
+      "hasMoreHistory": true
+    },
+    {
+      "snapshotSequence": 7,
+      "items": [
+        {
+          "position": 7,
+          "visibility": "local",
+          "sourceThreadId": "-1",
+          "sourceItemId": "�",
+          "item": {
+            "id": "�",
+            "threadId": "9-J",
+            "runId": null,
+            "nodeId": null,
+            "providerThreadId": null,
+            "providerTurnId": null,
+            "nativeItemRef": null,
+            "parentItemId": null,
+            "ordinal": 1,
+            "status": "running",
+            "title": "\u0000",
+            "startedAt": "1970-01-01T00:00:00.026Z",
+            "completedAt": null,
+            "updatedAt": "1970-01-01T00:00:00.044Z",
+            "type": "reasoning",
+            "text": "q!B",
+            "streaming": true
+          }
+        }
+      ],
+      "nextCursor": "�",
+      "hasMoreHistory": false
+    },
     {
       "snapshotSequence": 2,
       "items": [],
@@ -15204,75 +17756,78 @@
       "sparseResult": true
     }
   ],
-  "server.updateSettings.success": [
+  "ServerSettings": [
     {
-      "favorites": null,
-      "providerModelPreferences": {},
+      "favorites": [],
+      "providerModelPreferences": null,
       "worktreeCleanup": null,
       "storageCleanup": {
-        "worktreeKeepWhen": "uncommitted-changes",
-        "worktreeAfterDays": null,
-        "worktreeSettledAfterDays": null,
+        "worktreeKeepWhen": "tracked-changes",
+        "worktreeAfterDays": 5,
+        "worktreeSettledAfterDays": 3057,
         "worktreeOnMerge": false,
         "worktreeOnDelete": true,
         "worktreeUnchanged": true,
-        "browserArtifactsAfterDays": 12,
-        "logsAfterDays": 2
+        "browserArtifactsAfterDays": 3640,
+        "logsAfterDays": null
       },
       "worktreesDirectory": "",
       "fastWorktreeCheckout": false,
       "previousWorktreesDirectories": [],
-      "responseStreamingMode": "turn",
+      "responseStreamingMode": "paragraph",
       "agentFeedback": {
-        "mode": "auto"
+        "mode": "on-request"
       },
-      "enableProviderUpdateChecks": false,
-      "continueThreadsAfterServerUpdate": false,
-      "keepAwakeWhileAgentsWork": true,
-      "requireConnectDeviceApproval": true,
-      "enableAgentBrowserAccess": true,
+      "enableProviderUpdateChecks": true,
+      "continueThreadsAfterServerUpdate": true,
+      "keepAwakeWhileAgentsWork": false,
+      "requireConnectDeviceApproval": false,
+      "enableAgentBrowserAccess": false,
       "enablePreviewTunnel": true,
       "cloudSpeechCredentials": {
         "openai": "",
         "xai": {
-          "provider": "A",
-          "reference": "q"
+          "provider": "X",
+          "reference": "巚"
         },
-        "openrouter": "",
+        "openrouter": {
+          "provider": "R",
+          "reference": "P"
+        },
         "elevenlabs": {
-          "provider": "w",
-          "reference": "㩬"
+          "provider": "z",
+          "reference": "O"
         }
       },
       "speechModelId": "",
-      "speechAcceleration": "gpu:챽",
-      "speechModelUnloadTimeout": "never",
+      "speechAcceleration": "auto",
+      "speechModelUnloadTimeout": "hour_1",
       "speechProjectCustomWords": [],
-      "speechPostProcessingModelSelection": null,
+      "speechPostProcessingModelSelection": {
+        "instanceId": "p",
+        "model": "6"
+      },
       "projectAgentBrowserAccessOverrides": {},
       "defaultAutoPull": true,
       "defaultProjectScripts": [],
       "projectScriptOverrides": {},
       "projectAutoPullOverrides": {},
-      "defaultModelSelection": {
-        "instanceId": "Y",
-        "model": "�"
-      },
+      "defaultModelSelection": null,
       "fallbackModelSelection": null,
-      "defaultRuntimeMode": "auto-accept-edits",
+      "defaultRuntimeMode": "full-access",
       "projectSettingsOverrides": {},
-      "projectSettingsFolded": true,
-      "providerDisplayNamesMigrated": true,
+      "projectSettingsFolded": false,
+      "providerDisplayNamesMigrated": false,
       "enableAgentDeviceAccess": false,
-      "enableDeviceSupport": true,
-      "deviceOnboardingCompleted": false,
-      "githubStarPromptDismissed": true,
+      "enableDeviceSupport": false,
+      "deviceOnboardingCompleted": true,
+      "githubStarPromptDismissed": false,
       "deviceHosts": [],
       "easDeviceHosts": [],
       "simlockDeviceHosts": [],
       "simlockDeviceHostsEnabled": false,
       "sidebarAutoSettleAfterDays": null,
-      "compactIdleThreads": true,
+      "compactIdleThreads": "onReturn",
       "snoozeLimitedThreads": false,
       "autoResumeLimitedThreads": false,
       "snoozePresets": [],
@@ -15280,53 +17835,57 @@
       "hideTaggedThreads": true,
       "guestSharingEnabled": true,
       "linkedEnvironmentsEnabled": false,
-      "threadGroupsEnabled": true,
-      "workflowsEnabled": true,
-      "workflowSkippedRunsKept": 5,
-      "promptSuggestionsEnabled": false,
+      "threadGroupsEnabled": false,
+      "workflowsEnabled": false,
+      "workflowSkippedRunsKept": 4424,
+      "promptSuggestionsEnabled": true,
       "mcpGatewayEnabled": true,
       "sidebarAutoSettleKeepPullRequests": false,
-      "sidebarAutoSettleOnMerge": false,
+      "sidebarAutoSettleOnMerge": true,
       "backgroundActivity": {
         "schemaVersion": 1,
-        "profile": "battery-saver",
+        "profile": "custom",
         "overrides": {}
       },
-      "automaticGitFetchInterval": -6.86381214451038e230,
+      "automaticGitFetchInterval": 0,
       "providerHealthRefreshInterval": "-Infinity",
-      "backgroundActivityProfile": "performance",
+      "backgroundActivityProfile": "balanced",
       "defaultTheme": "",
       "defaultThemeSetAt": "",
-      "defaultAppearance": "system",
+      "defaultAppearance": "light",
       "defaultAppearanceSetAt": "",
       "environmentIcon": null,
       "environmentName": "",
+      "defaultThreadEnvMode": "local",
       "newWorktreesStartFromOrigin": false,
-      "worktreeSubmodules": "top-level",
+      "worktreeSubmodules": null,
       "addProjectBaseDirectory": "",
       "ghqCloneLayout": false,
       "textGenerationModelSelection": {
-        "instanceId": "j",
-        "model": "["
+        "instanceId": "T",
+        "model": "@"
       },
       "threadTitleInstructions": "",
-      "branchNamingMode": "semantic",
+      "branchNamingMode": "custom",
       "branchNamePrefix": "",
       "branchNameInstructions": "",
       "removeAgentCreditsOnMerge": false,
       "sourceControlWritingStyle": {
-        "mode": "conventional_commits",
+        "mode": "repo_conventions",
         "customInstructions": "",
         "followChangeRequestTemplates": false
       },
-      "sourceControlWriterModelSelection": null,
-      "reviewGuidesEnabled": false,
-      "reviewGuideModelSelection": {
-        "instanceId": "j",
+      "sourceControlWriterModelSelection": {
+        "instanceId": "y",
         "model": "�"
       },
+      "reviewGuidesEnabled": true,
+      "reviewGuideModelSelection": {
+        "instanceId": "o",
+        "model": "\u0000"
+      },
       "reviewGuideInstructions": "",
-      "pullRequestMergeMethod": "rebase",
+      "pullRequestMergeMethod": null,
       "providerInstances": {},
       "observability": {
         "otlpTracesUrl": "",
@@ -15346,66 +17905,345 @@
     },
     {
       "favorites": [],
-      "providerModelPreferences": null,
+      "providerModelPreferences": {},
       "worktreeCleanup": {
-        "mode": "custom",
-        "rules": {
-          "worktreeKeepWhen": "tracked-changes",
-          "worktreeAfterDays": null,
-          "worktreeSettledAfterDays": null,
-          "worktreeOnMerge": true,
-          "worktreeOnDelete": false,
-          "worktreeUnchanged": true
-        }
+        "mode": "off"
       },
       "storageCleanup": {
-        "worktreeKeepWhen": "any-local-files",
-        "worktreeAfterDays": 7,
-        "worktreeSettledAfterDays": 3649,
+        "worktreeKeepWhen": "uncommitted-changes",
+        "worktreeAfterDays": 846,
+        "worktreeSettledAfterDays": null,
         "worktreeOnMerge": false,
-        "worktreeOnDelete": true,
-        "worktreeUnchanged": true,
-        "browserArtifactsAfterDays": null,
+        "worktreeOnDelete": false,
+        "worktreeUnchanged": false,
+        "browserArtifactsAfterDays": 978,
         "logsAfterDays": null
       },
       "worktreesDirectory": "",
-      "fastWorktreeCheckout": false,
+      "fastWorktreeCheckout": true,
       "previousWorktreesDirectories": [],
       "responseStreamingMode": "turn",
       "agentFeedback": {
-        "mode": "on-request"
+        "mode": "auto"
       },
       "enableProviderUpdateChecks": false,
-      "continueThreadsAfterServerUpdate": true,
-      "keepAwakeWhileAgentsWork": true,
+      "continueThreadsAfterServerUpdate": false,
+      "keepAwakeWhileAgentsWork": false,
       "requireConnectDeviceApproval": false,
       "enableAgentBrowserAccess": true,
       "enablePreviewTunnel": true,
       "cloudSpeechCredentials": {
         "openai": {
-          "provider": "J",
-          "reference": "啁"
+          "provider": "Y",
+          "reference": "#"
         },
         "xai": {
-          "provider": "a",
-          "reference": "촧"
+          "provider": "e",
+          "reference": "㛰"
         },
         "openrouter": {
-          "provider": "D",
-          "reference": ""
+          "provider": "v",
+          "reference": "W"
         },
         "elevenlabs": {
-          "provider": "H",
-          "reference": "u"
+          "provider": "A",
+          "reference": "໙"
         }
       },
       "speechModelId": "",
       "speechAcceleration": "cpu",
-      "speechModelUnloadTimeout": "min_15",
+      "speechModelUnloadTimeout": "min_5",
       "speechProjectCustomWords": [],
       "speechPostProcessingModelSelection": {
+        "instanceId": "I",
+        "model": "\u0000"
+      },
+      "projectAgentBrowserAccessOverrides": {},
+      "defaultAutoPull": false,
+      "defaultProjectScripts": [],
+      "projectScriptOverrides": {},
+      "projectAutoPullOverrides": {},
+      "defaultModelSelection": null,
+      "fallbackModelSelection": null,
+      "defaultRuntimeMode": "auto-accept-edits",
+      "projectSettingsOverrides": {},
+      "projectSettingsFolded": false,
+      "providerDisplayNamesMigrated": true,
+      "enableAgentDeviceAccess": true,
+      "enableDeviceSupport": true,
+      "deviceOnboardingCompleted": false,
+      "githubStarPromptDismissed": true,
+      "deviceHosts": [],
+      "easDeviceHosts": [],
+      "simlockDeviceHosts": [],
+      "simlockDeviceHostsEnabled": true,
+      "sidebarAutoSettleAfterDays": 1.0000000000000036,
+      "compactIdleThreads": true,
+      "snoozeLimitedThreads": false,
+      "autoResumeLimitedThreads": false,
+      "snoozePresets": [],
+      "hiddenThreadTags": [],
+      "hideTaggedThreads": true,
+      "guestSharingEnabled": true,
+      "linkedEnvironmentsEnabled": true,
+      "threadGroupsEnabled": true,
+      "workflowsEnabled": false,
+      "workflowSkippedRunsKept": 6,
+      "promptSuggestionsEnabled": true,
+      "mcpGatewayEnabled": true,
+      "sidebarAutoSettleKeepPullRequests": false,
+      "sidebarAutoSettleOnMerge": true,
+      "backgroundActivity": {
+        "schemaVersion": 1,
+        "profile": "balanced",
+        "overrides": {}
+      },
+      "automaticGitFetchInterval": 0,
+      "providerHealthRefreshInterval": 0,
+      "backgroundActivityProfile": "balanced",
+      "defaultTheme": "",
+      "defaultThemeSetAt": "",
+      "defaultAppearance": "system",
+      "defaultAppearanceSetAt": "",
+      "environmentIcon": "desktop",
+      "environmentName": "",
+      "defaultThreadEnvMode": "local",
+      "newWorktreesStartFromOrigin": false,
+      "worktreeSubmodules": null,
+      "addProjectBaseDirectory": "",
+      "ghqCloneLayout": false,
+      "textGenerationModelSelection": {
+        "instanceId": "y",
+        "model": "I"
+      },
+      "threadTitleInstructions": "",
+      "branchNamingMode": "static",
+      "branchNamePrefix": "",
+      "branchNameInstructions": "",
+      "removeAgentCreditsOnMerge": false,
+      "sourceControlWritingStyle": {
+        "mode": "custom",
+        "customInstructions": "",
+        "followChangeRequestTemplates": false
+      },
+      "sourceControlWriterModelSelection": {
+        "instanceId": "M",
+        "model": "�"
+      },
+      "reviewGuidesEnabled": false,
+      "reviewGuideModelSelection": null,
+      "reviewGuideInstructions": "",
+      "pullRequestMergeMethod": "rebase",
+      "providerInstances": {},
+      "observability": {
+        "otlpTracesUrl": "",
+        "otlpMetricsUrl": "",
+        "otlpLogsUrl": ""
+      },
+      "sourceControlHosts": {},
+      "offeredSourceControlProviders": {},
+      "usageLimitSources": {},
+      "textGenerators": {},
+      "secretProviders": {},
+      "usageHistoryRetentionDays": "unlimited",
+      "usagePriceOverrides": {},
+      "usageModelAliases": {},
+      "mcpServers": {},
+      "disabledSkills": []
+    },
+    {
+      "favorites": null,
+      "providerModelPreferences": null,
+      "worktreeCleanup": {
+        "mode": "off"
+      },
+      "storageCleanup": {
+        "worktreeKeepWhen": "tracked-changes",
+        "worktreeAfterDays": null,
+        "worktreeSettledAfterDays": 10,
+        "worktreeOnMerge": true,
+        "worktreeOnDelete": false,
+        "worktreeUnchanged": true,
+        "browserArtifactsAfterDays": 6,
+        "logsAfterDays": null
+      },
+      "worktreesDirectory": "",
+      "fastWorktreeCheckout": false,
+      "previousWorktreesDirectories": [],
+      "responseStreamingMode": "paragraph",
+      "agentFeedback": {
+        "mode": "on-request"
+      },
+      "enableProviderUpdateChecks": false,
+      "continueThreadsAfterServerUpdate": false,
+      "keepAwakeWhileAgentsWork": true,
+      "requireConnectDeviceApproval": true,
+      "enableAgentBrowserAccess": false,
+      "enablePreviewTunnel": true,
+      "cloudSpeechCredentials": {
+        "openai": {
+          "provider": "6",
+          "reference": ">"
+        },
+        "xai": "",
+        "openrouter": "",
+        "elevenlabs": {
+          "provider": "S",
+          "reference": "釄"
+        }
+      },
+      "speechModelId": "",
+      "speechAcceleration": "gpu:떭",
+      "speechModelUnloadTimeout": "immediately",
+      "speechProjectCustomWords": [],
+      "speechPostProcessingModelSelection": null,
+      "projectAgentBrowserAccessOverrides": {},
+      "defaultAutoPull": true,
+      "defaultProjectScripts": [],
+      "projectScriptOverrides": {},
+      "projectAutoPullOverrides": {},
+      "defaultModelSelection": {
+        "instanceId": "P",
+        "model": "."
+      },
+      "fallbackModelSelection": null,
+      "defaultRuntimeMode": "auto",
+      "projectSettingsOverrides": {},
+      "projectSettingsFolded": false,
+      "providerDisplayNamesMigrated": true,
+      "enableAgentDeviceAccess": true,
+      "enableDeviceSupport": true,
+      "deviceOnboardingCompleted": false,
+      "githubStarPromptDismissed": false,
+      "deviceHosts": [],
+      "easDeviceHosts": [],
+      "simlockDeviceHosts": [],
+      "simlockDeviceHostsEnabled": false,
+      "sidebarAutoSettleAfterDays": 1.0263898269191865,
+      "compactIdleThreads": "onReturn",
+      "snoozeLimitedThreads": false,
+      "autoResumeLimitedThreads": false,
+      "snoozePresets": [],
+      "hiddenThreadTags": [],
+      "hideTaggedThreads": false,
+      "guestSharingEnabled": false,
+      "linkedEnvironmentsEnabled": true,
+      "threadGroupsEnabled": true,
+      "workflowsEnabled": true,
+      "workflowSkippedRunsKept": 938,
+      "promptSuggestionsEnabled": false,
+      "mcpGatewayEnabled": false,
+      "sidebarAutoSettleKeepPullRequests": false,
+      "sidebarAutoSettleOnMerge": true,
+      "backgroundActivity": {
+        "schemaVersion": 1,
+        "profile": "balanced",
+        "overrides": {}
+      },
+      "automaticGitFetchInterval": 0,
+      "providerHealthRefreshInterval": -1.797693134862316e302,
+      "backgroundActivityProfile": "performance",
+      "defaultTheme": "",
+      "defaultThemeSetAt": "",
+      "defaultAppearance": "system",
+      "defaultAppearanceSetAt": "",
+      "environmentIcon": "server",
+      "environmentName": "",
+      "defaultThreadEnvMode": "local",
+      "newWorktreesStartFromOrigin": false,
+      "worktreeSubmodules": "recursive",
+      "addProjectBaseDirectory": "",
+      "ghqCloneLayout": true,
+      "textGenerationModelSelection": {
+        "instanceId": "B",
+        "model": "h"
+      },
+      "threadTitleInstructions": "",
+      "branchNamingMode": "static",
+      "branchNamePrefix": "",
+      "branchNameInstructions": "",
+      "removeAgentCreditsOnMerge": true,
+      "sourceControlWritingStyle": {
+        "mode": "conventional_commits",
+        "customInstructions": "",
+        "followChangeRequestTemplates": true
+      },
+      "sourceControlWriterModelSelection": null,
+      "reviewGuidesEnabled": true,
+      "reviewGuideModelSelection": {
         "instanceId": "K",
-        "model": "<"
+        "model": "\u0000"
+      },
+      "reviewGuideInstructions": "",
+      "pullRequestMergeMethod": null,
+      "providerInstances": {},
+      "observability": {
+        "otlpTracesUrl": "",
+        "otlpMetricsUrl": "",
+        "otlpLogsUrl": ""
+      },
+      "sourceControlHosts": {},
+      "offeredSourceControlProviders": {},
+      "usageLimitSources": {},
+      "textGenerators": {},
+      "secretProviders": {},
+      "usageHistoryRetentionDays": "unlimited",
+      "usagePriceOverrides": {},
+      "usageModelAliases": {},
+      "mcpServers": {},
+      "disabledSkills": []
+    }
+  ],
+  "server.updateSettings.success": [
+    {
+      "favorites": [],
+      "providerModelPreferences": null,
+      "worktreeCleanup": null,
+      "storageCleanup": {
+        "worktreeKeepWhen": "tracked-changes",
+        "worktreeAfterDays": 5,
+        "worktreeSettledAfterDays": 3057,
+        "worktreeOnMerge": false,
+        "worktreeOnDelete": true,
+        "worktreeUnchanged": true,
+        "browserArtifactsAfterDays": 3640,
+        "logsAfterDays": null
+      },
+      "worktreesDirectory": "",
+      "fastWorktreeCheckout": false,
+      "previousWorktreesDirectories": [],
+      "responseStreamingMode": "paragraph",
+      "agentFeedback": {
+        "mode": "on-request"
+      },
+      "enableProviderUpdateChecks": true,
+      "continueThreadsAfterServerUpdate": true,
+      "keepAwakeWhileAgentsWork": false,
+      "requireConnectDeviceApproval": false,
+      "enableAgentBrowserAccess": false,
+      "enablePreviewTunnel": true,
+      "cloudSpeechCredentials": {
+        "openai": "",
+        "xai": {
+          "provider": "X",
+          "reference": "巚"
+        },
+        "openrouter": {
+          "provider": "R",
+          "reference": "P"
+        },
+        "elevenlabs": {
+          "provider": "z",
+          "reference": "O"
+        }
+      },
+      "speechModelId": "",
+      "speechAcceleration": "auto",
+      "speechModelUnloadTimeout": "hour_1",
+      "speechProjectCustomWords": [],
+      "speechPostProcessingModelSelection": {
+        "instanceId": "p",
+        "model": "6"
       },
       "projectAgentBrowserAccessOverrides": {},
       "defaultAutoPull": true,
@@ -15414,9 +18252,9 @@
       "projectAutoPullOverrides": {},
       "defaultModelSelection": null,
       "fallbackModelSelection": null,
-      "defaultRuntimeMode": "auto-accept-edits",
+      "defaultRuntimeMode": "full-access",
       "projectSettingsOverrides": {},
-      "projectSettingsFolded": true,
+      "projectSettingsFolded": false,
       "providerDisplayNamesMigrated": false,
       "enableAgentDeviceAccess": false,
       "enableDeviceSupport": false,
@@ -15427,56 +18265,353 @@
       "simlockDeviceHosts": [],
       "simlockDeviceHostsEnabled": false,
       "sidebarAutoSettleAfterDays": null,
-      "compactIdleThreads": true,
-      "snoozeLimitedThreads": true,
+      "compactIdleThreads": "onReturn",
+      "snoozeLimitedThreads": false,
       "autoResumeLimitedThreads": false,
       "snoozePresets": [],
       "hiddenThreadTags": [],
-      "hideTaggedThreads": false,
-      "guestSharingEnabled": false,
+      "hideTaggedThreads": true,
+      "guestSharingEnabled": true,
       "linkedEnvironmentsEnabled": false,
       "threadGroupsEnabled": false,
-      "workflowsEnabled": true,
-      "workflowSkippedRunsKept": 1,
+      "workflowsEnabled": false,
+      "workflowSkippedRunsKept": 4424,
       "promptSuggestionsEnabled": true,
-      "mcpGatewayEnabled": false,
-      "sidebarAutoSettleKeepPullRequests": true,
+      "mcpGatewayEnabled": true,
+      "sidebarAutoSettleKeepPullRequests": false,
+      "sidebarAutoSettleOnMerge": true,
+      "backgroundActivity": {
+        "schemaVersion": 1,
+        "profile": "custom",
+        "overrides": {}
+      },
+      "automaticGitFetchInterval": 0,
+      "providerHealthRefreshInterval": "-Infinity",
+      "backgroundActivityProfile": "balanced",
+      "defaultTheme": "",
+      "defaultThemeSetAt": "",
+      "defaultAppearance": "light",
+      "defaultAppearanceSetAt": "",
+      "environmentIcon": null,
+      "environmentName": "",
+      "defaultThreadEnvMode": "local",
+      "newWorktreesStartFromOrigin": false,
+      "worktreeSubmodules": null,
+      "addProjectBaseDirectory": "",
+      "ghqCloneLayout": false,
+      "textGenerationModelSelection": {
+        "instanceId": "T",
+        "model": "@"
+      },
+      "threadTitleInstructions": "",
+      "branchNamingMode": "custom",
+      "branchNamePrefix": "",
+      "branchNameInstructions": "",
+      "removeAgentCreditsOnMerge": false,
+      "sourceControlWritingStyle": {
+        "mode": "repo_conventions",
+        "customInstructions": "",
+        "followChangeRequestTemplates": false
+      },
+      "sourceControlWriterModelSelection": {
+        "instanceId": "y",
+        "model": "�"
+      },
+      "reviewGuidesEnabled": true,
+      "reviewGuideModelSelection": {
+        "instanceId": "o",
+        "model": "\u0000"
+      },
+      "reviewGuideInstructions": "",
+      "pullRequestMergeMethod": null,
+      "providerInstances": {},
+      "observability": {
+        "otlpTracesUrl": "",
+        "otlpMetricsUrl": "",
+        "otlpLogsUrl": ""
+      },
+      "sourceControlHosts": {},
+      "offeredSourceControlProviders": {},
+      "usageLimitSources": {},
+      "textGenerators": {},
+      "secretProviders": {},
+      "usageHistoryRetentionDays": 2,
+      "usagePriceOverrides": {},
+      "usageModelAliases": {},
+      "mcpServers": {},
+      "disabledSkills": []
+    },
+    {
+      "favorites": [],
+      "providerModelPreferences": {},
+      "worktreeCleanup": {
+        "mode": "off"
+      },
+      "storageCleanup": {
+        "worktreeKeepWhen": "uncommitted-changes",
+        "worktreeAfterDays": 846,
+        "worktreeSettledAfterDays": null,
+        "worktreeOnMerge": false,
+        "worktreeOnDelete": false,
+        "worktreeUnchanged": false,
+        "browserArtifactsAfterDays": 978,
+        "logsAfterDays": null
+      },
+      "worktreesDirectory": "",
+      "fastWorktreeCheckout": true,
+      "previousWorktreesDirectories": [],
+      "responseStreamingMode": "turn",
+      "agentFeedback": {
+        "mode": "auto"
+      },
+      "enableProviderUpdateChecks": false,
+      "continueThreadsAfterServerUpdate": false,
+      "keepAwakeWhileAgentsWork": false,
+      "requireConnectDeviceApproval": false,
+      "enableAgentBrowserAccess": true,
+      "enablePreviewTunnel": true,
+      "cloudSpeechCredentials": {
+        "openai": {
+          "provider": "Y",
+          "reference": "#"
+        },
+        "xai": {
+          "provider": "e",
+          "reference": "㛰"
+        },
+        "openrouter": {
+          "provider": "v",
+          "reference": "W"
+        },
+        "elevenlabs": {
+          "provider": "A",
+          "reference": "໙"
+        }
+      },
+      "speechModelId": "",
+      "speechAcceleration": "cpu",
+      "speechModelUnloadTimeout": "min_5",
+      "speechProjectCustomWords": [],
+      "speechPostProcessingModelSelection": {
+        "instanceId": "I",
+        "model": "\u0000"
+      },
+      "projectAgentBrowserAccessOverrides": {},
+      "defaultAutoPull": false,
+      "defaultProjectScripts": [],
+      "projectScriptOverrides": {},
+      "projectAutoPullOverrides": {},
+      "defaultModelSelection": null,
+      "fallbackModelSelection": null,
+      "defaultRuntimeMode": "auto-accept-edits",
+      "projectSettingsOverrides": {},
+      "projectSettingsFolded": false,
+      "providerDisplayNamesMigrated": true,
+      "enableAgentDeviceAccess": true,
+      "enableDeviceSupport": true,
+      "deviceOnboardingCompleted": false,
+      "githubStarPromptDismissed": true,
+      "deviceHosts": [],
+      "easDeviceHosts": [],
+      "simlockDeviceHosts": [],
+      "simlockDeviceHostsEnabled": true,
+      "sidebarAutoSettleAfterDays": 1.0000000000000036,
+      "compactIdleThreads": true,
+      "snoozeLimitedThreads": false,
+      "autoResumeLimitedThreads": false,
+      "snoozePresets": [],
+      "hiddenThreadTags": [],
+      "hideTaggedThreads": true,
+      "guestSharingEnabled": true,
+      "linkedEnvironmentsEnabled": true,
+      "threadGroupsEnabled": true,
+      "workflowsEnabled": false,
+      "workflowSkippedRunsKept": 6,
+      "promptSuggestionsEnabled": true,
+      "mcpGatewayEnabled": true,
+      "sidebarAutoSettleKeepPullRequests": false,
       "sidebarAutoSettleOnMerge": true,
       "backgroundActivity": {
         "schemaVersion": 1,
         "profile": "balanced",
         "overrides": {}
       },
-      "automaticGitFetchInterval": "-Infinity",
-      "providerHealthRefreshInterval": "Infinity",
+      "automaticGitFetchInterval": 0,
+      "providerHealthRefreshInterval": 0,
       "backgroundActivityProfile": "balanced",
       "defaultTheme": "",
       "defaultThemeSetAt": "",
-      "defaultAppearance": "dark",
+      "defaultAppearance": "system",
       "defaultAppearanceSetAt": "",
-      "environmentIcon": "mac-studio",
+      "environmentIcon": "desktop",
       "environmentName": "",
+      "defaultThreadEnvMode": "local",
       "newWorktreesStartFromOrigin": false,
-      "worktreeSubmodules": "none",
+      "worktreeSubmodules": null,
       "addProjectBaseDirectory": "",
       "ghqCloneLayout": false,
       "textGenerationModelSelection": {
-        "instanceId": "v",
-        "model": "�"
+        "instanceId": "y",
+        "model": "I"
       },
       "threadTitleInstructions": "",
-      "branchNamingMode": "semantic",
+      "branchNamingMode": "static",
+      "branchNamePrefix": "",
+      "branchNameInstructions": "",
+      "removeAgentCreditsOnMerge": false,
+      "sourceControlWritingStyle": {
+        "mode": "custom",
+        "customInstructions": "",
+        "followChangeRequestTemplates": false
+      },
+      "sourceControlWriterModelSelection": {
+        "instanceId": "M",
+        "model": "�"
+      },
+      "reviewGuidesEnabled": false,
+      "reviewGuideModelSelection": null,
+      "reviewGuideInstructions": "",
+      "pullRequestMergeMethod": "rebase",
+      "providerInstances": {},
+      "observability": {
+        "otlpTracesUrl": "",
+        "otlpMetricsUrl": "",
+        "otlpLogsUrl": ""
+      },
+      "sourceControlHosts": {},
+      "offeredSourceControlProviders": {},
+      "usageLimitSources": {},
+      "textGenerators": {},
+      "secretProviders": {},
+      "usageHistoryRetentionDays": "unlimited",
+      "usagePriceOverrides": {},
+      "usageModelAliases": {},
+      "mcpServers": {},
+      "disabledSkills": []
+    },
+    {
+      "favorites": null,
+      "providerModelPreferences": null,
+      "worktreeCleanup": {
+        "mode": "off"
+      },
+      "storageCleanup": {
+        "worktreeKeepWhen": "tracked-changes",
+        "worktreeAfterDays": null,
+        "worktreeSettledAfterDays": 10,
+        "worktreeOnMerge": true,
+        "worktreeOnDelete": false,
+        "worktreeUnchanged": true,
+        "browserArtifactsAfterDays": 6,
+        "logsAfterDays": null
+      },
+      "worktreesDirectory": "",
+      "fastWorktreeCheckout": false,
+      "previousWorktreesDirectories": [],
+      "responseStreamingMode": "paragraph",
+      "agentFeedback": {
+        "mode": "on-request"
+      },
+      "enableProviderUpdateChecks": false,
+      "continueThreadsAfterServerUpdate": false,
+      "keepAwakeWhileAgentsWork": true,
+      "requireConnectDeviceApproval": true,
+      "enableAgentBrowserAccess": false,
+      "enablePreviewTunnel": true,
+      "cloudSpeechCredentials": {
+        "openai": {
+          "provider": "6",
+          "reference": ">"
+        },
+        "xai": "",
+        "openrouter": "",
+        "elevenlabs": {
+          "provider": "S",
+          "reference": "釄"
+        }
+      },
+      "speechModelId": "",
+      "speechAcceleration": "gpu:떭",
+      "speechModelUnloadTimeout": "immediately",
+      "speechProjectCustomWords": [],
+      "speechPostProcessingModelSelection": null,
+      "projectAgentBrowserAccessOverrides": {},
+      "defaultAutoPull": true,
+      "defaultProjectScripts": [],
+      "projectScriptOverrides": {},
+      "projectAutoPullOverrides": {},
+      "defaultModelSelection": {
+        "instanceId": "P",
+        "model": "."
+      },
+      "fallbackModelSelection": null,
+      "defaultRuntimeMode": "auto",
+      "projectSettingsOverrides": {},
+      "projectSettingsFolded": false,
+      "providerDisplayNamesMigrated": true,
+      "enableAgentDeviceAccess": true,
+      "enableDeviceSupport": true,
+      "deviceOnboardingCompleted": false,
+      "githubStarPromptDismissed": false,
+      "deviceHosts": [],
+      "easDeviceHosts": [],
+      "simlockDeviceHosts": [],
+      "simlockDeviceHostsEnabled": false,
+      "sidebarAutoSettleAfterDays": 1.0263898269191865,
+      "compactIdleThreads": "onReturn",
+      "snoozeLimitedThreads": false,
+      "autoResumeLimitedThreads": false,
+      "snoozePresets": [],
+      "hiddenThreadTags": [],
+      "hideTaggedThreads": false,
+      "guestSharingEnabled": false,
+      "linkedEnvironmentsEnabled": true,
+      "threadGroupsEnabled": true,
+      "workflowsEnabled": true,
+      "workflowSkippedRunsKept": 938,
+      "promptSuggestionsEnabled": false,
+      "mcpGatewayEnabled": false,
+      "sidebarAutoSettleKeepPullRequests": false,
+      "sidebarAutoSettleOnMerge": true,
+      "backgroundActivity": {
+        "schemaVersion": 1,
+        "profile": "balanced",
+        "overrides": {}
+      },
+      "automaticGitFetchInterval": 0,
+      "providerHealthRefreshInterval": -1.797693134862316e302,
+      "backgroundActivityProfile": "performance",
+      "defaultTheme": "",
+      "defaultThemeSetAt": "",
+      "defaultAppearance": "system",
+      "defaultAppearanceSetAt": "",
+      "environmentIcon": "server",
+      "environmentName": "",
+      "defaultThreadEnvMode": "local",
+      "newWorktreesStartFromOrigin": false,
+      "worktreeSubmodules": "recursive",
+      "addProjectBaseDirectory": "",
+      "ghqCloneLayout": true,
+      "textGenerationModelSelection": {
+        "instanceId": "B",
+        "model": "h"
+      },
+      "threadTitleInstructions": "",
+      "branchNamingMode": "static",
       "branchNamePrefix": "",
       "branchNameInstructions": "",
       "removeAgentCreditsOnMerge": true,
       "sourceControlWritingStyle": {
-        "mode": "custom",
+        "mode": "conventional_commits",
         "customInstructions": "",
         "followChangeRequestTemplates": true
       },
       "sourceControlWriterModelSelection": null,
-      "reviewGuidesEnabled": false,
-      "reviewGuideModelSelection": null,
+      "reviewGuidesEnabled": true,
+      "reviewGuideModelSelection": {
+        "instanceId": "K",
+        "model": "\u0000"
+      },
       "reviewGuideInstructions": "",
       "pullRequestMergeMethod": null,
       "providerInstances": {},
@@ -15497,145 +18632,480 @@
       "disabledSkills": []
     },
     {
-      "favorites": null,
-      "providerModelPreferences": {},
-      "worktreeCleanup": {
-        "mode": "off"
-      },
-      "storageCleanup": {
-        "worktreeKeepWhen": "any-local-files",
-        "worktreeAfterDays": null,
-        "worktreeSettledAfterDays": 3650,
-        "worktreeOnMerge": true,
-        "worktreeOnDelete": false,
-        "worktreeUnchanged": false,
-        "browserArtifactsAfterDays": 5,
-        "logsAfterDays": null
-      },
-      "worktreesDirectory": "",
-      "fastWorktreeCheckout": true,
-      "previousWorktreesDirectories": [],
-      "responseStreamingMode": "paragraph",
-      "agentFeedback": {
-        "mode": "on-request"
-      },
-      "enableProviderUpdateChecks": true,
-      "continueThreadsAfterServerUpdate": true,
-      "keepAwakeWhileAgentsWork": true,
-      "requireConnectDeviceApproval": true,
-      "enableAgentBrowserAccess": true,
-      "enablePreviewTunnel": true,
-      "cloudSpeechCredentials": {
-        "openai": "",
-        "xai": {
-          "provider": "k",
-          "reference": "꡵"
+      "_tag": "SparseServerSettings",
+      "settings": {
+        "favorites": [],
+        "storageCleanup": {
+          "worktreeKeepWhen": "tracked-changes",
+          "worktreeAfterDays": 5,
+          "worktreeSettledAfterDays": 3057,
+          "worktreeOnDelete": true,
+          "worktreeUnchanged": true,
+          "browserArtifactsAfterDays": 3640
         },
-        "openrouter": {
-          "provider": "h",
-          "reference": "V"
+        "agentFeedback": {
+          "mode": "on-request"
         },
-        "elevenlabs": ""
-      },
-      "speechModelId": "",
-      "speechAcceleration": "cpu",
-      "speechModelUnloadTimeout": "immediately",
-      "speechProjectCustomWords": [],
-      "speechPostProcessingModelSelection": null,
-      "projectAgentBrowserAccessOverrides": {},
-      "defaultAutoPull": true,
-      "defaultProjectScripts": [],
-      "projectScriptOverrides": {},
-      "projectAutoPullOverrides": {},
-      "defaultModelSelection": {
-        "instanceId": "S",
-        "model": "�"
-      },
-      "fallbackModelSelection": null,
-      "defaultRuntimeMode": "auto",
-      "projectSettingsOverrides": {},
-      "projectSettingsFolded": true,
-      "providerDisplayNamesMigrated": false,
-      "enableAgentDeviceAccess": false,
-      "enableDeviceSupport": false,
-      "deviceOnboardingCompleted": false,
-      "githubStarPromptDismissed": true,
-      "deviceHosts": [],
-      "easDeviceHosts": [],
-      "simlockDeviceHosts": [],
-      "simlockDeviceHostsEnabled": true,
-      "sidebarAutoSettleAfterDays": null,
-      "compactIdleThreads": "onReturn",
-      "snoozeLimitedThreads": false,
-      "autoResumeLimitedThreads": true,
-      "snoozePresets": [],
-      "hiddenThreadTags": [],
-      "hideTaggedThreads": false,
-      "guestSharingEnabled": false,
-      "linkedEnvironmentsEnabled": false,
-      "threadGroupsEnabled": false,
-      "workflowsEnabled": false,
-      "workflowSkippedRunsKept": 5921,
-      "promptSuggestionsEnabled": true,
-      "mcpGatewayEnabled": true,
-      "sidebarAutoSettleKeepPullRequests": true,
-      "sidebarAutoSettleOnMerge": true,
-      "backgroundActivity": {
-        "schemaVersion": 1,
-        "profile": "battery-saver",
-        "overrides": {}
-      },
-      "automaticGitFetchInterval": 1,
-      "providerHealthRefreshInterval": "-Infinity",
-      "backgroundActivityProfile": "performance",
-      "defaultTheme": "",
-      "defaultThemeSetAt": "",
-      "defaultAppearance": "dark",
-      "defaultAppearanceSetAt": "",
-      "environmentIcon": "linux",
-      "environmentName": "",
-      "newWorktreesStartFromOrigin": true,
-      "worktreeSubmodules": null,
-      "addProjectBaseDirectory": "",
-      "ghqCloneLayout": true,
-      "textGenerationModelSelection": {
-        "instanceId": "X",
-        "model": "U"
-      },
-      "threadTitleInstructions": "",
-      "branchNamingMode": "static",
-      "branchNamePrefix": "",
-      "branchNameInstructions": "",
-      "removeAgentCreditsOnMerge": false,
-      "sourceControlWritingStyle": {
-        "mode": "custom",
-        "customInstructions": "",
-        "followChangeRequestTemplates": true
-      },
-      "sourceControlWriterModelSelection": null,
-      "reviewGuidesEnabled": false,
-      "reviewGuideModelSelection": {
-        "instanceId": "Q",
-        "model": "-"
-      },
-      "reviewGuideInstructions": "",
-      "pullRequestMergeMethod": null,
-      "providerInstances": {},
-      "observability": {
-        "otlpTracesUrl": "",
-        "otlpMetricsUrl": "",
-        "otlpLogsUrl": ""
-      },
-      "sourceControlHosts": {},
-      "offeredSourceControlProviders": {},
-      "usageLimitSources": {},
-      "textGenerators": {},
-      "secretProviders": {},
-      "usageHistoryRetentionDays": 1,
-      "usagePriceOverrides": {},
-      "usageModelAliases": {},
-      "mcpServers": {},
-      "disabledSkills": []
+        "keepAwakeWhileAgentsWork": false,
+        "enableAgentBrowserAccess": false,
+        "cloudSpeechCredentials": {
+          "xai": {
+            "provider": "X",
+            "reference": "巚"
+          },
+          "openrouter": {
+            "provider": "R",
+            "reference": "P"
+          },
+          "elevenlabs": {
+            "provider": "z",
+            "reference": "O"
+          }
+        },
+        "speechModelId": "",
+        "speechModelUnloadTimeout": "hour_1",
+        "speechPostProcessingModelSelection": {
+          "instanceId": "p",
+          "model": "6"
+        },
+        "defaultAutoPull": true,
+        "deviceOnboardingCompleted": true,
+        "sidebarAutoSettleAfterDays": null,
+        "compactIdleThreads": "onReturn",
+        "snoozePresets": [],
+        "hideTaggedThreads": true,
+        "guestSharingEnabled": true,
+        "workflowSkippedRunsKept": 4424,
+        "promptSuggestionsEnabled": true,
+        "mcpGatewayEnabled": true,
+        "backgroundActivity": {
+          "schemaVersion": 1,
+          "profile": "custom",
+          "overrides": {}
+        },
+        "automaticGitFetchInterval": 0,
+        "providerHealthRefreshInterval": "-Infinity",
+        "defaultAppearance": "light",
+        "defaultThreadEnvMode": "local",
+        "newWorktreesStartFromOrigin": false,
+        "textGenerationModelSelection": {
+          "instanceId": "T",
+          "model": "@"
+        },
+        "branchNamingMode": "custom",
+        "branchNamePrefix": "",
+        "sourceControlWritingStyle": {
+          "followChangeRequestTemplates": false
+        },
+        "sourceControlWriterModelSelection": {
+          "instanceId": "y",
+          "model": "�"
+        },
+        "reviewGuidesEnabled": true,
+        "reviewGuideModelSelection": {
+          "instanceId": "o",
+          "model": "\u0000"
+        },
+        "usageHistoryRetentionDays": 2
+      }
+    },
+    {
+      "_tag": "SparseServerSettings",
+      "settings": {
+        "favorites": [],
+        "providerModelPreferences": {},
+        "worktreeCleanup": {
+          "mode": "off"
+        },
+        "storageCleanup": {
+          "worktreeAfterDays": 846,
+          "browserArtifactsAfterDays": 978
+        },
+        "fastWorktreeCheckout": true,
+        "responseStreamingMode": "turn",
+        "agentFeedback": {
+          "mode": "auto"
+        },
+        "enableProviderUpdateChecks": false,
+        "continueThreadsAfterServerUpdate": false,
+        "keepAwakeWhileAgentsWork": false,
+        "cloudSpeechCredentials": {
+          "openai": {
+            "provider": "Y",
+            "reference": "#"
+          },
+          "xai": {
+            "provider": "e",
+            "reference": "㛰"
+          },
+          "openrouter": {
+            "provider": "v",
+            "reference": "W"
+          },
+          "elevenlabs": {
+            "provider": "A",
+            "reference": "໙"
+          }
+        },
+        "speechModelId": "",
+        "speechAcceleration": "cpu",
+        "speechModelUnloadTimeout": "min_5",
+        "speechPostProcessingModelSelection": {
+          "instanceId": "I",
+          "model": "\u0000"
+        },
+        "defaultRuntimeMode": "auto-accept-edits",
+        "providerDisplayNamesMigrated": true,
+        "enableAgentDeviceAccess": true,
+        "enableDeviceSupport": true,
+        "githubStarPromptDismissed": true,
+        "simlockDeviceHostsEnabled": true,
+        "sidebarAutoSettleAfterDays": 1.0000000000000036,
+        "compactIdleThreads": true,
+        "snoozePresets": [],
+        "hideTaggedThreads": true,
+        "guestSharingEnabled": true,
+        "linkedEnvironmentsEnabled": true,
+        "threadGroupsEnabled": true,
+        "workflowSkippedRunsKept": 6,
+        "promptSuggestionsEnabled": true,
+        "mcpGatewayEnabled": true,
+        "automaticGitFetchInterval": 0,
+        "providerHealthRefreshInterval": 0,
+        "defaultAppearance": "system",
+        "environmentIcon": "desktop",
+        "defaultThreadEnvMode": "local",
+        "newWorktreesStartFromOrigin": false,
+        "textGenerationModelSelection": {
+          "instanceId": "y",
+          "model": "I"
+        },
+        "branchNamePrefix": "",
+        "sourceControlWritingStyle": {
+          "mode": "custom",
+          "followChangeRequestTemplates": false
+        },
+        "sourceControlWriterModelSelection": {
+          "instanceId": "M",
+          "model": "�"
+        },
+        "pullRequestMergeMethod": "rebase",
+        "usageHistoryRetentionDays": "unlimited"
+      }
+    },
+    {
+      "_tag": "SparseServerSettings",
+      "settings": {
+        "worktreeCleanup": {
+          "mode": "off"
+        },
+        "storageCleanup": {
+          "worktreeKeepWhen": "tracked-changes",
+          "worktreeSettledAfterDays": 10,
+          "worktreeOnMerge": true,
+          "worktreeUnchanged": true,
+          "browserArtifactsAfterDays": 6
+        },
+        "agentFeedback": {
+          "mode": "on-request"
+        },
+        "enableProviderUpdateChecks": false,
+        "continueThreadsAfterServerUpdate": false,
+        "requireConnectDeviceApproval": true,
+        "enableAgentBrowserAccess": false,
+        "cloudSpeechCredentials": {
+          "openai": {
+            "provider": "6",
+            "reference": ">"
+          },
+          "elevenlabs": {
+            "provider": "S",
+            "reference": "釄"
+          }
+        },
+        "speechModelId": "",
+        "speechAcceleration": "gpu:떭",
+        "speechModelUnloadTimeout": "immediately",
+        "defaultAutoPull": true,
+        "defaultModelSelection": {
+          "instanceId": "P",
+          "model": "."
+        },
+        "defaultRuntimeMode": "auto",
+        "providerDisplayNamesMigrated": true,
+        "enableAgentDeviceAccess": true,
+        "enableDeviceSupport": true,
+        "sidebarAutoSettleAfterDays": 1.0263898269191865,
+        "compactIdleThreads": "onReturn",
+        "snoozePresets": [],
+        "linkedEnvironmentsEnabled": true,
+        "threadGroupsEnabled": true,
+        "workflowsEnabled": true,
+        "workflowSkippedRunsKept": 938,
+        "automaticGitFetchInterval": 0,
+        "providerHealthRefreshInterval": -1.797693134862316e302,
+        "backgroundActivityProfile": "performance",
+        "defaultAppearance": "system",
+        "environmentIcon": "server",
+        "defaultThreadEnvMode": "local",
+        "newWorktreesStartFromOrigin": false,
+        "worktreeSubmodules": "recursive",
+        "ghqCloneLayout": true,
+        "textGenerationModelSelection": {
+          "instanceId": "B",
+          "model": "h"
+        },
+        "branchNamePrefix": "",
+        "removeAgentCreditsOnMerge": true,
+        "sourceControlWritingStyle": {
+          "mode": "conventional_commits"
+        },
+        "reviewGuidesEnabled": true,
+        "reviewGuideModelSelection": {
+          "instanceId": "K",
+          "model": "\u0000"
+        },
+        "usageHistoryRetentionDays": "unlimited"
+      }
+    }
+  ],
+  "SparseServerSettingsEnvelope": [
+    {
+      "_tag": "SparseServerSettings",
+      "settings": {
+        "favorites": [],
+        "storageCleanup": {
+          "worktreeKeepWhen": "tracked-changes",
+          "worktreeAfterDays": 5,
+          "worktreeSettledAfterDays": 3057,
+          "worktreeOnDelete": true,
+          "worktreeUnchanged": true,
+          "browserArtifactsAfterDays": 3640
+        },
+        "agentFeedback": {
+          "mode": "on-request"
+        },
+        "keepAwakeWhileAgentsWork": false,
+        "enableAgentBrowserAccess": false,
+        "cloudSpeechCredentials": {
+          "xai": {
+            "provider": "X",
+            "reference": "巚"
+          },
+          "openrouter": {
+            "provider": "R",
+            "reference": "P"
+          },
+          "elevenlabs": {
+            "provider": "z",
+            "reference": "O"
+          }
+        },
+        "speechModelId": "",
+        "speechModelUnloadTimeout": "hour_1",
+        "speechPostProcessingModelSelection": {
+          "instanceId": "p",
+          "model": "6"
+        },
+        "defaultAutoPull": true,
+        "deviceOnboardingCompleted": true,
+        "sidebarAutoSettleAfterDays": null,
+        "compactIdleThreads": "onReturn",
+        "snoozePresets": [],
+        "hideTaggedThreads": true,
+        "guestSharingEnabled": true,
+        "workflowSkippedRunsKept": 4424,
+        "promptSuggestionsEnabled": true,
+        "mcpGatewayEnabled": true,
+        "backgroundActivity": {
+          "schemaVersion": 1,
+          "profile": "custom",
+          "overrides": {}
+        },
+        "automaticGitFetchInterval": 0,
+        "providerHealthRefreshInterval": "-Infinity",
+        "defaultAppearance": "light",
+        "defaultThreadEnvMode": "local",
+        "newWorktreesStartFromOrigin": false,
+        "textGenerationModelSelection": {
+          "instanceId": "T",
+          "model": "@"
+        },
+        "branchNamingMode": "custom",
+        "branchNamePrefix": "",
+        "sourceControlWritingStyle": {
+          "followChangeRequestTemplates": false
+        },
+        "sourceControlWriterModelSelection": {
+          "instanceId": "y",
+          "model": "�"
+        },
+        "reviewGuidesEnabled": true,
+        "reviewGuideModelSelection": {
+          "instanceId": "o",
+          "model": "\u0000"
+        },
+        "usageHistoryRetentionDays": 2
+      }
+    },
+    {
+      "_tag": "SparseServerSettings",
+      "settings": {
+        "favorites": [],
+        "providerModelPreferences": {},
+        "worktreeCleanup": {
+          "mode": "off"
+        },
+        "storageCleanup": {
+          "worktreeAfterDays": 846,
+          "browserArtifactsAfterDays": 978
+        },
+        "fastWorktreeCheckout": true,
+        "responseStreamingMode": "turn",
+        "agentFeedback": {
+          "mode": "auto"
+        },
+        "enableProviderUpdateChecks": false,
+        "continueThreadsAfterServerUpdate": false,
+        "keepAwakeWhileAgentsWork": false,
+        "cloudSpeechCredentials": {
+          "openai": {
+            "provider": "Y",
+            "reference": "#"
+          },
+          "xai": {
+            "provider": "e",
+            "reference": "㛰"
+          },
+          "openrouter": {
+            "provider": "v",
+            "reference": "W"
+          },
+          "elevenlabs": {
+            "provider": "A",
+            "reference": "໙"
+          }
+        },
+        "speechModelId": "",
+        "speechAcceleration": "cpu",
+        "speechModelUnloadTimeout": "min_5",
+        "speechPostProcessingModelSelection": {
+          "instanceId": "I",
+          "model": "\u0000"
+        },
+        "defaultRuntimeMode": "auto-accept-edits",
+        "providerDisplayNamesMigrated": true,
+        "enableAgentDeviceAccess": true,
+        "enableDeviceSupport": true,
+        "githubStarPromptDismissed": true,
+        "simlockDeviceHostsEnabled": true,
+        "sidebarAutoSettleAfterDays": 1.0000000000000036,
+        "compactIdleThreads": true,
+        "snoozePresets": [],
+        "hideTaggedThreads": true,
+        "guestSharingEnabled": true,
+        "linkedEnvironmentsEnabled": true,
+        "threadGroupsEnabled": true,
+        "workflowSkippedRunsKept": 6,
+        "promptSuggestionsEnabled": true,
+        "mcpGatewayEnabled": true,
+        "automaticGitFetchInterval": 0,
+        "providerHealthRefreshInterval": 0,
+        "defaultAppearance": "system",
+        "environmentIcon": "desktop",
+        "defaultThreadEnvMode": "local",
+        "newWorktreesStartFromOrigin": false,
+        "textGenerationModelSelection": {
+          "instanceId": "y",
+          "model": "I"
+        },
+        "branchNamePrefix": "",
+        "sourceControlWritingStyle": {
+          "mode": "custom",
+          "followChangeRequestTemplates": false
+        },
+        "sourceControlWriterModelSelection": {
+          "instanceId": "M",
+          "model": "�"
+        },
+        "pullRequestMergeMethod": "rebase",
+        "usageHistoryRetentionDays": "unlimited"
+      }
+    },
+    {
+      "_tag": "SparseServerSettings",
+      "settings": {
+        "worktreeCleanup": {
+          "mode": "off"
+        },
+        "storageCleanup": {
+          "worktreeKeepWhen": "tracked-changes",
+          "worktreeSettledAfterDays": 10,
+          "worktreeOnMerge": true,
+          "worktreeUnchanged": true,
+          "browserArtifactsAfterDays": 6
+        },
+        "agentFeedback": {
+          "mode": "on-request"
+        },
+        "enableProviderUpdateChecks": false,
+        "continueThreadsAfterServerUpdate": false,
+        "requireConnectDeviceApproval": true,
+        "enableAgentBrowserAccess": false,
+        "cloudSpeechCredentials": {
+          "openai": {
+            "provider": "6",
+            "reference": ">"
+          },
+          "elevenlabs": {
+            "provider": "S",
+            "reference": "釄"
+          }
+        },
+        "speechModelId": "",
+        "speechAcceleration": "gpu:떭",
+        "speechModelUnloadTimeout": "immediately",
+        "defaultAutoPull": true,
+        "defaultModelSelection": {
+          "instanceId": "P",
+          "model": "."
+        },
+        "defaultRuntimeMode": "auto",
+        "providerDisplayNamesMigrated": true,
+        "enableAgentDeviceAccess": true,
+        "enableDeviceSupport": true,
+        "sidebarAutoSettleAfterDays": 1.0263898269191865,
+        "compactIdleThreads": "onReturn",
+        "snoozePresets": [],
+        "linkedEnvironmentsEnabled": true,
+        "threadGroupsEnabled": true,
+        "workflowsEnabled": true,
+        "workflowSkippedRunsKept": 938,
+        "automaticGitFetchInterval": 0,
+        "providerHealthRefreshInterval": -1.797693134862316e302,
+        "backgroundActivityProfile": "performance",
+        "defaultAppearance": "system",
+        "environmentIcon": "server",
+        "defaultThreadEnvMode": "local",
+        "newWorktreesStartFromOrigin": false,
+        "worktreeSubmodules": "recursive",
+        "ghqCloneLayout": true,
+        "textGenerationModelSelection": {
+          "instanceId": "B",
+          "model": "h"
+        },
+        "branchNamePrefix": "",
+        "removeAgentCreditsOnMerge": true,
+        "sourceControlWritingStyle": {
+          "mode": "conventional_commits"
+        },
+        "reviewGuidesEnabled": true,
+        "reviewGuideModelSelection": {
+          "instanceId": "K",
+          "model": "\u0000"
+        },
+        "usageHistoryRetentionDays": "unlimited"
+      }
     }
   ],
   "server.updateSettings.error": [
@@ -20182,6 +23652,514 @@
           "type": "identifier",
           "name": "\u0000"
         }
+      }
+    }
+  ],
+  "OrchestrationV2ShellSnapshot": [
+    {
+      "schemaVersion": 1,
+      "snapshotSequence": 2,
+      "threads": [],
+      "archivedThreads": [],
+      "projects": []
+    },
+    {
+      "schemaVersion": 4,
+      "snapshotSequence": 2,
+      "threads": [],
+      "archivedThreads": [],
+      "projects": [
+        {
+          "id": "�",
+          "title": "m~",
+          "workspaceRoot": "k",
+          "defaultModelSelection": {
+            "instanceId": "TKo",
+            "model": "-1"
+          },
+          "scripts": [
+            {
+              "id": "k`5",
+              "name": "0",
+              "command": "-1",
+              "icon": "play",
+              "runOnWorktreeCreate": false
+            },
+            {
+              "id": "w",
+              "name": "H",
+              "command": "-1",
+              "icon": "play",
+              "runOnWorktreeCreate": false
+            },
+            {
+              "id": "znK",
+              "name": ",",
+              "command": "X",
+              "icon": "lint",
+              "runOnWorktreeCreate": true
+            }
+          ],
+          "createdAt": ".",
+          "updatedAt": "6B"
+        },
+        {
+          "id": "t^5",
+          "title": "�",
+          "workspaceRoot": "{6*",
+          "defaultModelSelection": {
+            "instanceId": "Vpi",
+            "model": "😀"
+          },
+          "scripts": [],
+          "createdAt": "0",
+          "updatedAt": "�"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 8,
+      "snapshotSequence": 6,
+      "threads": [],
+      "archivedThreads": [
+        {
+          "createdBy": "system",
+          "creationSource": "provider",
+          "id": "A",
+          "projectId": "fhQ",
+          "title": " ",
+          "providerInstanceId": "V",
+          "modelSelection": {
+            "instanceId": "fHD",
+            "model": "9",
+            "options": [
+              {
+                "id": ";XK",
+                "value": "�"
+              },
+              {
+                "id": "e",
+                "value": "\u0000"
+              },
+              {
+                "id": "Jh",
+                "value": false
+              }
+            ]
+          },
+          "runtimeMode": "auto",
+          "interactionMode": "plan",
+          "branch": "😀",
+          "worktreePath": "\u0000",
+          "lineage": {
+            "parentThreadId": null,
+            "relationshipToParent": "fork",
+            "rootThreadId": "PMy"
+          },
+          "forkedFrom": null,
+          "activeProviderThreadId": "�",
+          "latestRunId": null,
+          "activeRunId": "�",
+          "status": "completed",
+          "pendingRuntimeRequest": {
+            "id": "�",
+            "kind": "command",
+            "createdAt": "+275760-09-12T23:59:59.965Z"
+          },
+          "latestVisibleMessage": {
+            "id": "nN",
+            "role": "assistant",
+            "text": "\n",
+            "updatedAt": "+113139-07-18T01:13:45.080Z"
+          },
+          "latestUserMessageAt": "+045334-05-05T06:45:45.223Z",
+          "hasActionableProposedPlan": false,
+          "pendingBackgroundTasks": [],
+          "providerInstanceHistory": [],
+          "itemCount": 3,
+          "visibleItemCount": 5,
+          "createdAt": "-047720-04-11T13:59:48.700Z",
+          "updatedAt": "+236521-09-19T02:50:13.179Z",
+          "archivedAt": "+275760-09-12T23:59:59.995Z",
+          "settledOverride": null,
+          "settledAt": "+022762-06-23T22:03:16.513Z",
+          "deletedAt": "1969-12-31T23:59:59.992Z"
+        }
+      ],
+      "projects": []
+    }
+  ],
+  "OrchestrationProjectShell": [
+    {
+      "id": "�",
+      "title": "\u0000",
+      "workspaceRoot": "0",
+      "defaultModelSelection": {
+        "instanceId": "Xj2",
+        "model": "_,4"
+      },
+      "scripts": [],
+      "createdAt": " ",
+      "updatedAt": ""
+    },
+    {
+      "id": "2)q",
+      "title": "iSi",
+      "workspaceRoot": "!#",
+      "defaultModelSelection": null,
+      "scripts": [],
+      "createdAt": "",
+      "updatedAt": ""
+    },
+    {
+      "id": "#}H",
+      "title": "-1",
+      "workspaceRoot": "m",
+      "defaultModelSelection": {
+        "instanceId": "le8",
+        "model": "�"
+      },
+      "scripts": [
+        {
+          "id": "2y",
+          "name": "(kE",
+          "command": "\u0000",
+          "icon": "build",
+          "runOnWorktreeCreate": true
+        }
+      ],
+      "createdAt": " ",
+      "updatedAt": "EX["
+    }
+  ],
+  "OrchestrationV2ThreadShellPatch": [
+    {
+      "unsettledAt": "1970-01-01T00:00:00.049Z"
+    },
+    {
+      "linkOrigin": {
+        "sessionId": "y",
+        "label": "",
+        "access": "auto"
+      },
+      "activeOrderAt": null
+    },
+    {
+      "lastTitleRegeneration": null
+    }
+  ],
+  "OrchestrationV2OlderSettledCount": [
+    {
+      "projectId": "�",
+      "count": 4
+    },
+    {
+      "projectId": "wz",
+      "count": 3
+    },
+    {
+      "projectId": "<c",
+      "count": 7
+    }
+  ],
+  "OrchestrationV2ThreadProjection": [
+    {
+      "thread": {
+        "createdBy": "agent",
+        "creationSource": "provider",
+        "id": "N",
+        "projectId": "�",
+        "title": "!",
+        "providerInstanceId": "H",
+        "modelSelection": {
+          "instanceId": "b",
+          "model": "0"
+        },
+        "runtimeMode": "full-access",
+        "interactionMode": "default",
+        "branch": "�",
+        "worktreePath": null,
+        "activeProviderThreadId": null,
+        "lineage": {
+          "parentThreadId": null,
+          "relationshipToParent": "subagent",
+          "rootThreadId": "\u0000"
+        },
+        "forkedFrom": null,
+        "createdAt": "+218374-09-19T06:40:44.970Z",
+        "updatedAt": "-271821-04-20T00:00:00.044Z",
+        "archivedAt": null,
+        "settledOverride": null,
+        "settledAt": "1969-12-31T23:59:59.949Z",
+        "lastVisitedAt": "-045759-08-15T02:18:46.537Z",
+        "deletedAt": "-046018-07-04T13:49:26.769Z"
+      },
+      "runs": [],
+      "attempts": [],
+      "nodes": [],
+      "subagents": [],
+      "providerSessions": [],
+      "providerThreads": [],
+      "providerTurns": [],
+      "runtimeRequests": [],
+      "messages": [],
+      "plans": [],
+      "turnItems": [],
+      "checkpointScopes": [],
+      "checkpoints": [],
+      "contextHandoffs": [],
+      "contextTransfers": [],
+      "visibleTurnItems": [],
+      "updatedAt": "-271821-04-20T00:00:00.035Z"
+    },
+    {
+      "thread": {
+        "createdBy": "agent",
+        "creationSource": "mobile",
+        "id": "�",
+        "projectId": "Q",
+        "title": "4",
+        "providerInstanceId": "o",
+        "modelSelection": {
+          "instanceId": "k",
+          "model": "0"
+        },
+        "runtimeMode": "approval-required",
+        "interactionMode": "default",
+        "branch": null,
+        "worktreePath": null,
+        "activeProviderThreadId": null,
+        "lineage": {
+          "parentThreadId": "V",
+          "relationshipToParent": null,
+          "rootThreadId": "8"
+        },
+        "forkedFrom": null,
+        "createdAt": "+275760-09-12T23:59:59.950Z",
+        "updatedAt": "+275760-09-12T23:59:59.962Z",
+        "archivedAt": null,
+        "settledOverride": "settled",
+        "settledAt": "1970-01-01T00:00:00.015Z",
+        "lastVisitedAt": null,
+        "deletedAt": "-271821-04-20T00:00:00.025Z"
+      },
+      "runs": [],
+      "attempts": [],
+      "nodes": [],
+      "subagents": [],
+      "providerSessions": [],
+      "providerThreads": [],
+      "providerTurns": [],
+      "runtimeRequests": [],
+      "messages": [],
+      "plans": [],
+      "turnItems": [],
+      "checkpointScopes": [],
+      "checkpoints": [],
+      "contextHandoffs": [],
+      "contextTransfers": [],
+      "visibleTurnItems": [],
+      "updatedAt": "1969-12-31T23:59:59.968Z"
+    },
+    {
+      "thread": {
+        "createdBy": "agent",
+        "creationSource": "mcp",
+        "id": "o",
+        "projectId": "0",
+        "title": "L",
+        "providerInstanceId": "A",
+        "modelSelection": {
+          "instanceId": "v",
+          "model": "�"
+        },
+        "runtimeMode": "auto-accept-edits",
+        "interactionMode": "default",
+        "branch": null,
+        "worktreePath": null,
+        "activeProviderThreadId": "B",
+        "lineage": {
+          "parentThreadId": null,
+          "relationshipToParent": "fork",
+          "rootThreadId": "�"
+        },
+        "forkedFrom": null,
+        "createdAt": "+197206-10-09T17:01:32.360Z",
+        "updatedAt": "+193264-12-12T05:54:07.573Z",
+        "archivedAt": "1970-01-01T00:00:00.050Z",
+        "settledOverride": null,
+        "settledAt": null,
+        "lastVisitedAt": "1970-01-01T00:00:00.037Z",
+        "deletedAt": null
+      },
+      "runs": [],
+      "attempts": [],
+      "nodes": [],
+      "subagents": [],
+      "providerSessions": [],
+      "providerThreads": [],
+      "providerTurns": [],
+      "runtimeRequests": [],
+      "messages": [],
+      "plans": [],
+      "turnItems": [],
+      "checkpointScopes": [],
+      "checkpoints": [],
+      "contextHandoffs": [],
+      "contextTransfers": [],
+      "visibleTurnItems": [],
+      "updatedAt": "+047126-02-13T13:11:13.047Z"
+    }
+  ],
+  "OrchestrationV2DomainEvent": [
+    {
+      "id": "/.?",
+      "threadId": "Vd",
+      "occurredAt": "-122852-02-15T12:41:37.104Z",
+      "type": "thread.guest-share-updated",
+      "payload": {
+        "createdBy": "system",
+        "creationSource": "server",
+        "id": "#",
+        "projectId": "�",
+        "title": "P$",
+        "providerInstanceId": "u",
+        "modelSelection": {
+          "instanceId": "H",
+          "model": "n"
+        },
+        "runtimeMode": "full-access",
+        "interactionMode": "plan",
+        "branch": "0",
+        "worktreePath": null,
+        "activeProviderThreadId": ",$",
+        "lineage": {
+          "parentThreadId": "?",
+          "relationshipToParent": "subagent",
+          "rootThreadId": "\u0000"
+        },
+        "forkedFrom": null,
+        "createdAt": "-165744-12-29T00:14:29.766Z",
+        "updatedAt": "-249872-07-06T05:45:01.166Z",
+        "archivedAt": "+275760-09-12T23:59:59.984Z",
+        "settledOverride": null,
+        "settledAt": "1970-01-01T00:00:00.027Z",
+        "lastVisitedAt": null,
+        "deletedAt": null
+      }
+    },
+    {
+      "id": "😀",
+      "threadId": "�",
+      "occurredAt": "-040291-12-11T17:20:26.655Z",
+      "type": "run.output-submitted",
+      "payload": {
+        "runId": ";",
+        "output": {
+          "value": true,
+          "submittedAt": ""
+        }
+      }
+    },
+    {
+      "id": "😀",
+      "threadId": ")",
+      "occurredAt": "-271821-04-20T00:00:00.017Z",
+      "type": "plan.updated",
+      "payload": {
+        "id": "�",
+        "threadId": "3",
+        "runId": null,
+        "nodeId": "FoR",
+        "status": "superseded",
+        "kind": "proposed_plan",
+        "markdown": ":jg"
+      }
+    }
+  ],
+  "OrchestrationV2ThreadTextDelta": [
+    {
+      "kind": "text-delta",
+      "sequence": 3,
+      "target": "turn-item",
+      "id": "0",
+      "offset": 8,
+      "chunk": "",
+      "occurredAt": "1969-12-31T23:59:59.982Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 0,
+      "target": "message",
+      "id": "gZ$",
+      "offset": 3,
+      "chunk": "�",
+      "occurredAt": "-271821-04-20T00:00:00.011Z"
+    },
+    {
+      "kind": "text-delta",
+      "sequence": 5,
+      "target": "message",
+      "id": "]",
+      "offset": 7,
+      "chunk": "",
+      "occurredAt": "-271821-04-20T00:00:00.001Z"
+    }
+  ],
+  "OrchestrationV2UnknownThreadStreamEvent": [
+    {
+      "kind": "event",
+      "sequence": 7,
+      "event": {
+        "type": "\n"
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 6,
+      "event": {
+        "type": "4X ",
+        "😀": false
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 1,
+      "event": {
+        "type": "\u0000"
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 0,
+      "event": {
+        "type": "turn-item.updated",
+        "payload": {
+          "type": ""
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 6,
+      "event": {
+        "type": "turn-item.updated",
+        "payload": {
+          "type": "",
+          " ": [],
+          "": -1e-323
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "sequence": 3,
+      "event": {
+        "type": "turn-item.updated",
+        "payload": {
+          "type": "�"
+        },
+        "": null
       }
     }
   ]

@@ -2,6 +2,7 @@ import * as C from "@t3tools/contracts";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
@@ -52,6 +53,7 @@ const encodeSample = Effect.fn("gpui.contracts.encodeSample")(function* (
 export const samples = Effect.fn("gpui.contracts.samples")(function* (
   key: string,
   raw: Schema.Codec<unknown, unknown>,
+  mode?: "expanded",
 ) {
   const codec = Schema.toCodecJson(raw);
   const arbitrary = Arbitrary.schema(samplingSchemas[key] ?? raw);
@@ -67,7 +69,17 @@ export const samples = Effect.fn("gpui.contracts.samples")(function* (
     );
     if (Result.isFailure(candidates)) continue;
     for (const candidate of candidates.success) {
-      const encoded = yield* Effect.result(encodeSample(codec, candidate));
+      let value = candidate;
+      if (mode && Predicate.isObject(candidate)) {
+        const {
+          compactShell: _shell,
+          idTable: _ids,
+          sparseWire: _settings,
+          ...expanded
+        } = candidate;
+        value = expanded;
+      }
+      const encoded = yield* Effect.result(encodeSample(codec, value));
       if (Result.isSuccess(encoded)) fixtures.push(encoded.success);
       if (fixtures.length === 3) return fixtures;
     }

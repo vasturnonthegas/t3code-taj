@@ -1,13 +1,15 @@
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
+use std::any::TypeId;
 use std::collections::{BTreeMap, BTreeSet};
 use t3_contracts::{METHODS, types};
 
-fn check<T: DeserializeOwned + Serialize>(
+fn check<T: DeserializeOwned + Serialize + 'static>(
     key: &str,
     bodies: &mut BTreeMap<String, Vec<Value>>,
     count: &mut usize,
 ) {
+    assert_ne!(TypeId::of::<T>(), TypeId::of::<Value>(), "untyped {key}");
     let cases = bodies
         .remove(key)
         .unwrap_or_else(|| panic!("no goldens for {key}"));
@@ -58,6 +60,31 @@ fn effect_encoded_bodies_round_trip() {
             .iter()
             .any(|v| v.get("node").is_some() || v.get("left").is_some())
     );
+    for body in &bodies["OrchestrationV2UnknownThreadStreamEvent"] {
+        let item: t3_contracts::orchestration_subscribe_thread::Success =
+            serde_json::from_value(body.clone()).unwrap();
+        assert_eq!(&serde_json::to_value(item).unwrap(), body);
+    }
+    for key in [
+        "orchestration.subscribeThread.success",
+        "peerLinks.subscribeThread.success",
+    ] {
+        for delta in bodies[key].iter().filter(|b| b["kind"] == "text-delta") {
+            let mut malformed = delta.clone();
+            malformed["target"] = json!("unknown-target");
+            assert!(
+                serde_json::from_value::<t3_contracts::orchestration_subscribe_thread::Success>(
+                    malformed
+                )
+                .is_err()
+            );
+        }
+    }
+    let mut envelope = bodies["SparseServerSettingsEnvelope"][0].clone();
+    envelope["_tag"] = json!("unknown-settings-format");
+    assert!(
+        serde_json::from_value::<t3_contracts::server_update_settings::Success>(envelope).is_err()
+    );
     assert!(serde_json::from_value::<t3_contracts::server_probe::Payload>(Value::Null).is_err());
     let mut count = 0;
     include!(concat!(env!("OUT_DIR"), "/cases.rs"));
@@ -79,6 +106,17 @@ fn family<T: DeserializeOwned>(name: &str, valid: &str, malformed: &str) {
 fn closed_tagged_families_reject_unknown_discriminants() {
     let count = include!(concat!(env!("OUT_DIR"), "/families.rs"));
     assert!(count > 0);
+    for event in [
+        json!({"type":"provider-session.detached", "payload":{}}),
+        json!({"type":"turn-item.updated", "payload":{"type":"system_notice"}}),
+    ] {
+        let body = json!({"kind":"event", "sequence":2, "event":event});
+        assert!(
+            serde_json::from_value::<t3_contracts::orchestration_subscribe_thread::Success>(body)
+                .is_err(),
+            "malformed known event accepted as a future event"
+        );
+    }
     println!("{count} tagged union families: valid controls accepted, malformed fixtures rejected");
 }
 
