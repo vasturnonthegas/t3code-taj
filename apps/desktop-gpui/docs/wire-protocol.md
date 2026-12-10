@@ -49,7 +49,7 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
 
 #### Client → Server (`FromClientEncoded`)
 
-1. **`Request`** (`RpcMessage.ts:76-87`, `RpcServer.ts:972-1021`):
+1. **`Request`** (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:76-87`, `.repos/effect/packages/effect/src/rpc/RpcServer.ts:972-1021`):
 
    ```json
    {
@@ -60,13 +60,13 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
      "headers": []
    }
    ```
-   - `id`: `string | number`. Preserve the JSON type exactly: `1` and `"1"` are different request IDs. Match replies and send `Ack`/`Interrupt` with the original type (`RpcMessage.ts:47-56,78`, `RpcServer.ts:980-988,1028-1039`). Use monotonic integers starting at `0`, like Effect's `RpcClient` (`.repos/effect/packages/effect/src/rpc/RpcClient.ts:208,262`). Duplicate in-flight `id`s are silently ignored (`RpcServer.ts:267-269`). Non-string/non-number `id` triggers a socket-level `Defect` (`RpcServer.ts:987`).
+   - `id`: `string | number`. Preserve the JSON type exactly: `1` and `"1"` are different request IDs. Match replies and send `Ack`/`Interrupt` with the original type (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:47-56,78`, `.repos/effect/packages/effect/src/rpc/RpcServer.ts:980-988,1028-1039`). Use monotonic integers starting at `0`, like Effect's `RpcClient` (`.repos/effect/packages/effect/src/rpc/RpcClient.ts:208,262`). Duplicate in-flight `id`s are silently ignored (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:267-269`). Non-string/non-number `id` triggers a socket-level `Defect` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:987`).
    - `tag`: RPC method name string from `WS_METHODS` (`packages/contracts/src/rpc.ts:520-790`) or `ORCHESTRATION_V2_WS_METHODS` (`packages/contracts/src/orchestrationV2.ts:4533-4557`). Currently **274** methods in `WsRpcGroup`: **240 unary** (45 with `Schema.Void` success) and **34 streaming** (`packages/contracts/src/rpc.ts:792-2965`). Every method has an explicit `payload` schema.
    - `payload`: JSON value matching `Schema.toCodecJson(rpc.payloadSchema)`.
-   - `headers`: **Required!** Must be `[]` or `Array<[string, string]>`. On every incoming `Request`, `makeSocketProtocol` executes `headers.concat(message.headers)` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:1836-1838`), where `headers` are the HTTP upgrade headers. Omitting `headers` appends `undefined` and causes `Headers.fromInput` to throw `"Invalid request headers"` (`RpcServer.ts:928-936`).
+   - `headers`: **Required!** Must be `[]` or `Array<[string, string]>`. On every incoming `Request`, `makeSocketProtocol` executes `headers.concat(message.headers)` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:1836-1838`), where `headers` are the HTTP upgrade headers. Omitting `headers` appends `undefined` and causes `Headers.fromInput` to throw `"Invalid request headers"` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:928-936`).
    - Optional fields: `isNotification?: true` (fire-and-forget, server sends no `Exit` or `Chunk`), `discard?: true` (server replies `Exit(Success(null))` once handler starts, suppresses subsequent output), `traceId?: string`, `spanId?: string`, `sampled?: boolean` (note: T3 sets `disableTracing: true` in `WS_RPC_SERVER_OPTIONS`, `apps/server/src/ws.ts:4717-4720`, so server ignores RPC span propagation).
 
-2. **`Ack`** (`RpcMessage.ts:143-146`, `RpcServer.ts:1028-1032`):
+2. **`Ack`** (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:143-146`, `.repos/effect/packages/effect/src/rpc/RpcServer.ts:1028-1032`):
 
    ```json
    { "_tag": "Ack", "requestId": 1 }
@@ -74,7 +74,7 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
 
    Acknowledges streamed `Chunk` delivery for `requestId` (see §3.2).
 
-3. **`Interrupt`** (`RpcMessage.ts:155-158`, `RpcServer.ts:1033-1039`):
+3. **`Interrupt`** (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:155-158`, `.repos/effect/packages/effect/src/rpc/RpcServer.ts:1033-1039`):
 
    ```json
    { "_tag": "Interrupt", "requestId": 1 }
@@ -82,7 +82,7 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
 
    Cancels an in-flight unary or streaming request (see §3.3).
 
-4. **`Ping`** (`RpcMessage.ts:180-182`, `RpcServer.ts:1022-1024`):
+4. **`Ping`** (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:180-182`, `.repos/effect/packages/effect/src/rpc/RpcServer.ts:1022-1024`):
 
    ```json
    { "_tag": "Ping" }
@@ -90,15 +90,15 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
 
    Application-level keepalive probe. Server replies immediately with `{"_tag":"Pong"}`.
 
-5. **`Eof`** (`RpcMessage.ts:168-170`, `RpcServer.ts:236-240,1025-1027`):
+5. **`Eof`** (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:168-170`, `.repos/effect/packages/effect/src/rpc/RpcServer.ts:236-240,1025-1027`):
    ```json
    { "_tag": "Eof" }
    ```
-   `Eof` drains active fibers; it is not a WebSocket half-close. The server marks the client ended but still accepts `Ack` and `Interrupt` for active requests. Once drained (immediately if idle), it deletes the client record; the socket protocol's `end` is a no-op. Do not send new requests after `Eof` or wait for socket close as acknowledgement. For a long-lived stream, interrupt it rather than expecting `Eof` to cancel it (`RpcServer.ts:198-213,236-255,446-450,751-754,1874-1876`).
+   `Eof` drains active fibers; it is not a WebSocket half-close. The server marks the client ended but still accepts `Ack` and `Interrupt` for active requests. Once drained (immediately if idle), it deletes the client record; the socket protocol's `end` is a no-op. Do not send new requests after `Eof` or wait for socket close as acknowledgement. For a long-lived stream, interrupt it rather than expecting `Eof` to cancel it (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:198-213,236-255,446-450,751-754,1874-1876`).
 
 #### Server → Client (`FromServerEncoded`)
 
-1. **`Chunk`** (streaming RPCs only; `RpcMessage.ts:265-269`, `RpcServer.ts:466-508`):
+1. **`Chunk`** (streaming RPCs only; `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:265-269`, `.repos/effect/packages/effect/src/rpc/RpcServer.ts:466-508`):
 
    ```json
    {
@@ -108,9 +108,9 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
    }
    ```
 
-   `values` is always a **non-empty** JSON array (`NonEmptyReadonlyArray`) of encoded stream items (`RpcServer.ts:551-556`).
+   `values` is always a **non-empty** JSON array (`NonEmptyReadonlyArray`) of encoded stream items (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:551-556`).
 
-2. **`Exit` (Success)** (`RpcMessage.ts:294-297,321-325`):
+2. **`Exit` (Success)** (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:294-297,321-325`):
 
    ```json
    {
@@ -122,7 +122,7 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
 
    Terminal response for a unary call or clean end of a stream. For `Schema.Void` unary methods and all streaming RPC completions, `exit.value` is **`null`** (`.repos/effect/packages/effect/src/rpc/Rpc.ts:1232-1236`, `.repos/effect/packages/effect/src/SchemaAST.ts:1054-1056`).
 
-3. **`Exit` (Failure)** (`RpcMessage.ts:298-311,321-325`):
+3. **`Exit` (Failure)** (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:298-311,321-325`):
 
    ```json
    {
@@ -147,7 +147,7 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
 
    `cause` is a flat array of `CauseReason` objects (`Fail | Die | Interrupt`; see §5).
 
-4. **`Defect`** (connection-level fatal defect; `RpcMessage.ts:364-367`, `RpcServer.ts:511-521,1847`):
+4. **`Defect`** (connection-level fatal defect; `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:364-367`, `.repos/effect/packages/effect/src/rpc/RpcServer.ts:511-521,1847`):
 
    ```json
    {
@@ -156,22 +156,22 @@ Defined in `.repos/effect/packages/effect/src/rpc/RpcMessage.ts:37-508` and hand
    }
    ```
 
-   Because `WS_RPC_SERVER_OPTIONS` sets `disableFatalDefects: true` (`apps/server/src/ws.ts:4717-4720`), handler defects do **not** emit socket-level `Defect` frames — they emit per-request `Exit` `Die` frames. Connection-level `Defect` is still emitted for malformed JSON frames, invalid `request.id` types, or unknown top-level `_tag`s (`RpcServer.ts:987,1041,1847`).
+   Because `WS_RPC_SERVER_OPTIONS` sets `disableFatalDefects: true` (`apps/server/src/ws.ts:4717-4720`), handler defects do **not** emit socket-level `Defect` frames — they emit per-request `Exit` `Die` frames. Connection-level `Defect` is still emitted for malformed JSON frames, invalid `request.id` types, or unknown top-level `_tag`s (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:987,1041,1847`).
 
-5. **`Pong`** (`RpcMessage.ts:450-452`):
+5. **`Pong`** (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:450-452`):
    ```json
    { "_tag": "Pong" }
    ```
-   Sent both in reply to client `Ping` (`RpcServer.ts:1022-1024`) and **unsolicited** every 20 seconds of server outbound inactivity (`apps/server/src/socketHeartbeat.ts:8-11,28-40`).
+   Sent both in reply to client `Ping` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:1022-1024`) and **unsolicited** every 20 seconds of server outbound inactivity (`apps/server/src/socketHeartbeat.ts:8-11,28-40`).
 
 ### 1.5 Ping / Pong & Heartbeat Semantics
 
 - **Server-side heartbeat (`withSocketHeartbeat`, `apps/server/src/socketHeartbeat.ts:8-59`):** Writes `{"_tag":"Pong"}` after `20 seconds` without any outbound write (keeps reverse proxies like nginx/ALB from closing idle sockets).
 - **Client-side idle-only pings (`withIdleOnlyClientPings`, `packages/client-runtime/src/rpc/session.ts:67-68,78-164`):**
-  - `DEFAULT_PING_INTERVAL = 5 seconds` (`session.ts:67`), `PING_TIMEOUT = 15 seconds` (`packages/client-runtime/src/rpc/protocol.ts:13`).
-  - Any inbound frame resets the idle timer (`session.ts:151-156`). Only if `5s` elapse with zero inbound frames does the client send `{"_tag":"Ping"}` (`session.ts:135-142`).
-  - Once at least one `Ping` has been sent, if no inbound frame arrives by `max(lastInbound + 15s, firstPingSent + 5s)`, the client fails the socket with `"ping timeout"` (`session.ts:109-124`).
-  - Note: Effect's built-in `RpcClient.makeProtocolSocket` ping timers are disabled (`pingInterval: Duration.infinity, pingTimeout: Duration.infinity`, `session.ts:449-452`) in favor of `withIdleOnlyClientPings`.
+  - `DEFAULT_PING_INTERVAL = 5 seconds` (`packages/client-runtime/src/rpc/session.ts:67`), `PING_TIMEOUT = 15 seconds` (`packages/client-runtime/src/rpc/protocol.ts:13`).
+  - Any inbound frame resets the idle timer (`packages/client-runtime/src/rpc/session.ts:151-156`). Only if `5s` elapse with zero inbound frames does the client send `{"_tag":"Ping"}` (`packages/client-runtime/src/rpc/session.ts:135-142`).
+  - Once at least one `Ping` has been sent, if no inbound frame arrives by `max(lastInbound + 15s, firstPingSent + 5s)`, the client fails the socket with `"ping timeout"` (`packages/client-runtime/src/rpc/session.ts:109-124`).
+  - Note: Effect's built-in `RpcClient.makeProtocolSocket` ping timers are disabled (`pingInterval: Duration.infinity, pingTimeout: Duration.infinity`, `packages/client-runtime/src/rpc/session.ts:449-452`) in favor of `withIdleOnlyClientPings`.
 
 ---
 
@@ -185,7 +185,7 @@ Before authenticating, a client can fetch the server descriptor:
 
 - **`GET /.well-known/t3/environment`** (`packages/contracts/src/environmentHttp.ts:607-609`, `apps/server/src/http.ts:575-580`)
 - Returns `ExecutionEnvironmentDescriptor` (`packages/contracts/src/environment.ts:257-273`): `environmentId`, `label`, `platform`, `serverVersion`, `orchestrationProtocolVersion` (`2`), `databaseMigration`, `alwaysOn`, and `capabilities` (including `wsAckWindow`, `accessTokenRenewal`, etc.).
-- Auth policy & session state check: **`GET /api/auth/session`** (`environmentHttp.ts:614-618`, `apps/server/src/auth/http.ts:294-326`) returns `AuthSessionState` (`packages/contracts/src/auth.ts:538`), including `auth: ServerAuthDescriptor` (`policy`, `bootstrapMethods`, `sessionMethods`, `sessionCookieName`, `serverUpdateScope`).
+- Auth policy & session state check: **`GET /api/auth/session`** (`packages/contracts/src/environmentHttp.ts:614-618`, `apps/server/src/auth/http.ts:294-326`) returns `AuthSessionState` (`packages/contracts/src/auth.ts:538`), including `auth: ServerAuthDescriptor` (`policy`, `bootstrapMethods`, `sessionMethods`, `sessionCookieName`, `serverUpdateScope`).
 - Server auth policies (`apps/server/src/auth/EnvironmentAuthPolicy.ts:22-41`):
   - `desktop-managed-local` (loopback + `mode: "desktop"`): `bootstrapMethods: ["desktop-bootstrap"]`
   - `remote-reachable` (non-loopback bind): `bootstrapMethods: ["desktop-bootstrap", "one-time-token"]` in desktop mode, or `["one-time-token"]` in web mode
@@ -199,7 +199,7 @@ Before authenticating, a client can fetch the server descriptor:
 This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to its bundled Node server, and how GPUI can do the exact same thing:
 
 1. **Prepare the launch credentials.** Electron generates a random `desktopBootstrapSecret` once per host service and derives `desktopBootstrapToken` from that secret and the current time window (step 4). It is not an independent random fallback. A launch without the control FD also needs a fresh, separate `desktopReadinessSecret` (`apps/desktop/src/backend/DesktopBackendConfiguration.ts:544-556,805-839`).
-2. **Spawn the Node server with `--bootstrap-fd 3`** (or `--bootstrap-fd 0` / `stdin` on WSL where extra FDs are dropped; `DesktopBackendConfiguration.ts:567-591`, `DesktopBackendManager.ts:82,517-528`):
+2. **Spawn the Node server with `--bootstrap-fd 3`** (or `--bootstrap-fd 0` / `stdin` on WSL where extra FDs are dropped; `apps/desktop/src/backend/DesktopBackendConfiguration.ts:567-591`, `apps/desktop/src/backend/DesktopBackendManager.ts:82,517-528`):
    - Write **one newline-delimited JSON object** matching `DesktopBackendBootstrap` (`packages/contracts/src/desktopBootstrap.ts:10-36`) to the bootstrap FD, then close it.
    - Example for a launch using the HTTP readiness proof rather than a control FD:
      ```json
@@ -224,8 +224,8 @@ This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to 
    - Window size: `DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS = 12 * 60 * 60 * 1000` (`43,200,000` ms = 12 hours).
    - Window index: `window = floor(nowEpochMs / 43_200_000)`.
    - Token: `hex(HMAC-SHA256(key = utf8(desktopBootstrapSecret), msg = utf8("t3-desktop-bootstrap:" + window)))`.
-   - Server accepts `[current - 1, current, current + 1]` windows (`desktopBootstrapToken.ts:32`) and grants `AuthAdministrativeClientScopes` with `subject: "desktop-bootstrap"` (`apps/server/src/auth/PairingGrantStore.ts:405-412,536-545`).
-   - _(Legacy fallback when `desktopBootstrapSecret` is omitted: `desktopBootstrapToken` is seeded with 24h TTL and `remainingUses: "unbounded"`, `PairingGrantStore.ts:414-426`.)_
+   - Server accepts `[current - 1, current, current + 1]` windows (`packages/shared/src/desktopBootstrapToken.ts:32`) and grants `AuthAdministrativeClientScopes` with `subject: "desktop-bootstrap"` (`apps/server/src/auth/PairingGrantStore.ts:405-412,536-545`).
+   - _(Legacy fallback when `desktopBootstrapSecret` is omitted: `desktopBootstrapToken` is seeded with 24h TTL and `remainingUses: "unbounded"`, `apps/server/src/auth/PairingGrantStore.ts:414-426`.)_
 5. **Exchange bootstrap token for a Bearer access token** (`apps/desktop/src/backend/DesktopLocalEnvironmentAuth.ts:95-134`, `packages/client-runtime/src/authorization/remote.ts:147-172`):
    - `POST /oauth/token` with `Content-Type: application/x-www-form-urlencoded` (`packages/contracts/src/auth.ts:231-242`):
      ```http
@@ -245,16 +245,16 @@ This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to 
        "scope": "orchestration:read orchestration:operate ... relay:configure"
      }
      ```
-   - `replaceActiveForSubjectAndMethod: true` (`EnvironmentAuth.ts:1189`) replaces any prior `desktop-bootstrap` bearer session cleanly on re-exchange.
+   - `replaceActiveForSubjectAndMethod: true` (`apps/server/src/auth/EnvironmentAuth.ts:1189`) replaces any prior `desktop-bootstrap` bearer session cleanly on re-exchange.
 
 #### Path B — Pairing with a Remote Server (One-Time Pairing Token / URL)
 
-1. A pairing URL looks like `http(s)://<host>/pair#token=<12-char-code>` (`apps/server/src/auth/EnvironmentAuth.ts:1550-1554`). The code is 12 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (`packages/contracts/src/auth.ts:293-294`), with a 5-minute TTL (`DEFAULT_ONE_TIME_TOKEN_TTL_MINUTES`, `apps/server/src/auth/PairingGrantStore.ts:326`) or 24h for dev startup (`PairingGrantStore.ts:345`).
-2. **Bearer or DPoP exchange via `POST /oauth/token`** (`apps/server/src/auth/http.ts:380-469`, `EnvironmentAuth.ts:1145-1214`):
+1. A pairing URL looks like `http(s)://<host>/pair#token=<12-char-code>` (`apps/server/src/auth/EnvironmentAuth.ts:1550-1554`). The code is 12 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (`packages/contracts/src/auth.ts:293-294`), with a 5-minute TTL (`DEFAULT_ONE_TIME_TOKEN_TTL_MINUTES`, `apps/server/src/auth/PairingGrantStore.ts:326`) or 24h for dev startup (`apps/server/src/auth/PairingGrantStore.ts:345`).
+2. **Bearer or DPoP exchange via `POST /oauth/token`** (`apps/server/src/auth/http.ts:380-469`, `apps/server/src/auth/EnvironmentAuth.ts:1145-1214`):
    - Same `application/x-www-form-urlencoded` body as Path A, with `subject_token=<pairing-code>` and optional space-separated `scope` (narrowing only — unknown scopes are stripped, empty intersection returns `400 invalid_scope` / `scope_not_granted` before consuming the code).
    - **Without `DPoP` header:** an ordinary unbound pairing code yields a 30-day `Bearer` token (`apps/server/src/auth/SessionStore.ts:492`). A code issued with `bindToSessionKey` requires a proof from the matching key at exchange. An absent or mismatched key fails; it cannot downgrade the grant to Bearer (`apps/server/src/auth/http.ts:518-525`, `apps/server/src/auth/PairingGrantStore.ts:646-655,696-700`).
-   - **With `DPoP: <compact ES256 JWT>` header:** binds the session to the client's P-256 public key thumbprint (`token_type: "DPoP"`, 1-hour access token TTL `RENEWABLE_ACCESS_TOKEN_TTL`, `EnvironmentAuth.ts:95,1185`). If the pairing grant is a plain one-time pairing link (`method === "one-time-token"`, `subject === "one-time-token"`), the server marks it renewable (`rnw: 1`) with a sliding 30-day renewal window (`RENEWABLE_SESSION_WINDOW`, `EnvironmentAuth.ts:96,1173-1188`).
-3. **Browser cookie exchange** (not needed by GPUI): `POST /api/auth/browser-session` with JSON `{ "credential": "<token>" }` sets an `HttpOnly; SameSite=Lax; Path=/` cookie (`apps/server/src/auth/http.ts:216-241,328-378`). Cookie auth enforces browser `Origin` checks (`EnvironmentAuth.ts:802-821,894-903`).
+   - **With `DPoP: <compact ES256 JWT>` header:** binds the session to the client's P-256 public key thumbprint (`token_type: "DPoP"`, 1-hour access token TTL `RENEWABLE_ACCESS_TOKEN_TTL`, `apps/server/src/auth/EnvironmentAuth.ts:95,1185`). If the pairing grant is a plain one-time pairing link (`method === "one-time-token"`, `subject === "one-time-token"`), the server marks it renewable (`rnw: 1`) with a sliding 30-day renewal window (`RENEWABLE_SESSION_WINDOW`, `apps/server/src/auth/EnvironmentAuth.ts:96,1173-1188`).
+3. **Browser cookie exchange** (not needed by GPUI): `POST /api/auth/browser-session` with JSON `{ "credential": "<token>" }` sets an `HttpOnly; SameSite=Lax; Path=/` cookie (`apps/server/src/auth/http.ts:216-241,328-378`). Cookie auth enforces browser `Origin` checks (`apps/server/src/auth/EnvironmentAuth.ts:802-821,894-903`).
 4. **Reusable dev credential** (`apps/server/src/auth/ReusableDevAuth.ts:14-33`): When running in `mode === "web"` with `--dev-url` and `T3CODE_DEV_AUTH_TOKEN`, that token can be presented directly as a `subject_token` at `/oauth/token` or as a `Bearer` token. Ignored in `desktop` mode and production servers.
 
 ### 2.3 Carrying Credentials on `/ws` Upgrade
@@ -263,21 +263,21 @@ This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to 
 
 1. **A nonblank `wsTicket` takes precedence over cookies and Authorization.** An invalid ticket, wrong audience, or failed ticket proof rejects the upgrade; the server does not retry with another credential (`apps/server/src/auth/EnvironmentAuth.ts:1597-1641`).
    - Minted over authenticated HTTP via `POST /api/auth/websocket-ticket/rpc` (`packages/contracts/src/environmentHttp.ts:643-649`, `apps/server/src/auth/http.ts:484-497`), returning `{ "ticket": "<payload>.<sig>", "expiresAt": "<ISO-UTC>" }` (`packages/contracts/src/auth.ts:253-257`). Older servers lacking `/:use` return 404 → fall back to `POST /api/auth/websocket-ticket` (`packages/client-runtime/src/authorization/remote.ts:201-215`).
-   - Ticket TTL: **5 minutes** (`DEFAULT_WEBSOCKET_TOKEN_TTL`, `SessionStore.ts:493,1049-1084`).
-   - For a DPoP session, minting the `rpc` ticket takes a POST proof hashing the **access token**. The ticket embeds `jkt`; upgrading requires a fresh proof by the same key, with `htm: "GET"`, `htu` the HTTP(S) `/ws` URL without query or fragment, and `ath = base64url(sha256(wsTicket))` (hash the **ticket**, not the access token). The server prefers the `DPoP` header over `?dpop=` and consumes the proof's `jti` (`packages/client-runtime/src/authorization/remote.ts:348-374`, `EnvironmentAuth.ts:1567-1571,1607-1627`, `packages/shared/src/dpopCommon.ts:11-20`).
-2. **Direct HTTP upgrade headers (Recommended for GPUI Rust client)** (`EnvironmentAuth.ts:1641` → `authenticateRequest`, `EnvironmentAuth.ts:762-788,886-936`):
+   - Ticket TTL: **5 minutes** (`DEFAULT_WEBSOCKET_TOKEN_TTL`, `apps/server/src/auth/SessionStore.ts:493,1049-1084`).
+   - For a DPoP session, minting the `rpc` ticket takes a POST proof hashing the **access token**. The ticket embeds `jkt`; upgrading requires a fresh proof by the same key, with `htm: "GET"`, `htu` the HTTP(S) `/ws` URL without query or fragment, and `ath = base64url(sha256(wsTicket))` (hash the **ticket**, not the access token). The server prefers the `DPoP` header over `?dpop=` and consumes the proof's `jti` (`packages/client-runtime/src/authorization/remote.ts:348-374`, `apps/server/src/auth/EnvironmentAuth.ts:1567-1571,1607-1627`, `packages/shared/src/dpopCommon.ts:11-20`).
+2. **Direct HTTP upgrade headers (Recommended for GPUI Rust client)** (`apps/server/src/auth/EnvironmentAuth.ts:1641` → `authenticateRequest`, `apps/server/src/auth/EnvironmentAuth.ts:762-788,886-936`):
    - Without a nonblank ticket, `/ws` uses ordinary HTTP credential selection: `Cookie` (`sessionCookieName`) → `Authorization: Bearer <access_token>` → `Authorization: DPoP <access_token>` (with `DPoP: <proof>` where `ath = base64url(sha256(access_token))`) → legacy cookie → dev cookie.
-   - `packages/client-runtime/src/authorization/remote.ts:279-298` and `service.ts:67-73,270-277` explicitly support `directWebSocketHeaders: true` to send `Authorization: Bearer <token>` on the WebSocket upgrade directly without minting a ticket!
+   - `packages/client-runtime/src/authorization/remote.ts:279-298` and `packages/client-runtime/src/authorization/service.ts:67-73,270-277` explicitly support `directWebSocketHeaders: true` to send `Authorization: Bearer <token>` on the WebSocket upgrade directly without minting a ticket!
 3. **DPoP proof format** (`packages/shared/src/dpop.ts:13-206`):
    - Compact JWS `<b64url(header)>.<b64url(payload)>.<b64url(raw-64-byte-r||s-ES256-sig)>`.
    - Header: `{ "typ": "dpop+jwt", "alg": "ES256", "jwk": { "kty": "EC", "crv": "P-256", "x": "<b64url-32B>", "y": "<b64url-32B>" } }` (must NOT contain `"d"`).
    - Payload: `{ "htm": "GET"|"POST", "htu": "https://host/path", "jti": "<unique-nonce>", "iat": <unix-seconds>, "ath"?: "<b64url-sha256-of-token>" }`.
-   - Thumbprint (`jkt`): `base64url(sha256('{"crv":"P-256","kty":"EC","x":"...","y":"..."}'))` (`dpop.ts:88-104`).
+   - Thumbprint (`jkt`): `base64url(sha256('{"crv":"P-256","kty":"EC","x":"...","y":"..."}'))` (`packages/shared/src/dpop.ts:88-104`).
    - Clock skew limit: `±300 seconds` (`DPOP_MAX_CLOCK_SKEW_SECONDS`, `packages/shared/src/dpop.ts:19,188-195`). Bootstrap exchange checks the proof but does **not** record its `jti`. Successful renewal consumes the `jti`; authenticated DPoP resource requests also consume it to prevent replay. Generate a fresh proof per request (`apps/server/src/auth/http.ts:393-426`, `apps/server/src/auth/dpop.ts:91-137`).
 
 ### 2.4 Token Refresh, Expiry, and Live Socket Invalidation
 
-- **Bearer / Desktop-bootstrap sessions (30-day TTL):** Never self-renew via `/oauth/token` with `subject_token_type=access_token` (`EnvironmentAuth.ts:1171-1176`). For desktop-bootstrap, simply derive a fresh rotating bootstrap token from `desktopBootstrapSecret` and re-exchange at `POST /oauth/token`.
+- **Bearer / Desktop-bootstrap sessions (30-day TTL):** Never self-renew via `/oauth/token` with `subject_token_type=access_token` (`apps/server/src/auth/EnvironmentAuth.ts:1171-1176`). For desktop-bootstrap, simply derive a fresh rotating bootstrap token from `desktopBootstrapSecret` and re-exchange at `POST /oauth/token`.
 - **Renewable DPoP pairing sessions (1-hour token TTL, 30-day sliding window):** Renew in place via `POST /oauth/token` with a fresh `DPoP` header (no `ath` required on `/oauth/token`, `apps/server/src/auth/http.ts:394-425`) and form body:
   - `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`
   - `subject_token=<current-access-token>`
@@ -286,7 +286,7 @@ This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to 
   - Client renews `60 seconds` before expiry (`DPOP_ACCESS_TOKEN_REFRESH_SKEW_MS = 60_000`, `packages/client-runtime/src/connection/model.ts:145`, `packages/client-runtime/src/authorization/service.ts:809-837`).
 - **Live socket survival on renewal vs. revocation:** `apps/server/src/ws.ts:4881-4895` races the WebSocket RPC loop against `sessions.awaitInvalidation(session.sessionId, session.proofKeyThumbprint)` (`apps/server/src/auth/SessionStore.ts:1260-1339`).
   - If the session is revoked or expires without renewal, the server immediately closes the WebSocket.
-  - If a DPoP session renews in place (extending `expiresAt`) or a successor session with the same `proofKeyThumbprint`, same `subject`, and a superset of original scopes is issued before expiry, `awaitInvalidation` chains onto it and **keeps the open WebSocket alive without interruption** (`SessionStore.ts:1304-1336`).
+  - If a DPoP session renews in place (extending `expiresAt`) or a successor session with the same `proofKeyThumbprint`, same `subject`, and a superset of original scopes is issued before expiry, `awaitInvalidation` chains onto it and **keeps the open WebSocket alive without interruption** (`apps/server/src/auth/SessionStore.ts:1304-1336`).
 
 ---
 
@@ -298,11 +298,11 @@ There are **34 streaming RPCs** (`stream: true` in `packages/contracts/src/rpc.t
 
 - The server pulls batches via `Stream.runForEachArray` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:503-508`) and emits `{"_tag":"Chunk","requestId":<id>,"values":[...]}` where `values` is a non-empty array of encoded items.
 - Initial snapshot items are delivered via `rpcInitialItems(...)` (`apps/server/src/rpcInitialItems.ts:4-14`) so the initial chunk is released from memory once sent and (when `requestCompletionMarker: true` is passed on `subscribeThread`) shares the initial chunk with `{ kind: "synchronized" }` (`apps/server/src/ws.ts:1491-1500`).
-- When a stream finishes cleanly, the server emits `{"_tag":"Exit","requestId":<id>,"exit":{"_tag":"Success","value":null}}` (`Rpc.ts:1232-1236`).
+- When a stream finishes cleanly, the server emits `{"_tag":"Exit","requestId":<id>,"exit":{"_tag":"Success","value":null}}` (`.repos/effect/packages/effect/src/rpc/Rpc.ts:1232-1236`).
 
 ### 3.2 Backpressure & `Ack` Semantics (`withOutputWindow`)
 
-Effect's base `makeSocketProtocol` enables `supportsAck: true` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:1879`), which normally blocks the server stream fiber on a per-request `Latch` after **every single `Chunk`** until the client sends `{"_tag":"Ack","requestId":<id>}` (`RpcServer.ts:475-508`).
+Effect's base `makeSocketProtocol` enables `supportsAck: true` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:1879`), which normally blocks the server stream fiber on a per-request `Latch` after **every single `Chunk`** until the client sends `{"_tag":"Ack","requestId":<id>}` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:475-508`).
 
 T3 Code wraps `RpcServer.Protocol` with **`withOutputWindow(protocol, { ackWindow })`** (`apps/server/src/terminal/OutputProtocol.ts:17-31,75-167`, wired at `apps/server/src/ws.ts:4778-4784`):
 
@@ -312,7 +312,7 @@ T3 Code wraps `RpcServer.Protocol` with **`withOutputWindow(protocol, { ackWindo
 | **Count-windowed streams** (`COUNT_WINDOWED_STREAMS`)      | `subscribeServerConfig`, `orchestration.subscribeShell`, `orchestration.subscribeThread`              | `MAX_PENDING_CHUNKS = 8`                                                                                            | `1 Ack` per `effectiveAckWindow` chunks (`1` if `?ackWindow` omitted; up to `4` when negotiated) | `apps/server/src/terminal/OutputProtocol.ts:27-31,120-128`                                                                                                                |
 | **All other 29 streams**                                   | `subscribeServerLifecycle`, `subscribeAuthAccess`, `subscribeVcsStatus`, `git.runStackedAction`, etc. | If `ackWindow == 1`: stop-and-wait (1 chunk in flight). If `ackWindow > 1`: lazily count-windowed up to `8` chunks! | `1 Ack` per `effectiveAckWindow` chunks                                                          | `apps/server/src/terminal/OutputProtocol.ts:158-162`, `packages/client-runtime/src/rpc/session.ts:464-526`                                                                |
 
-**How `withOutputWindow` works internally (`OutputProtocol.ts:120-163`):**
+**How `withOutputWindow` works internally (`apps/server/src/terminal/OutputProtocol.ts:120-163`):**
 
 - When the server sends a `Chunk` on a windowed stream and the window is **not yet full**, `withOutputWindow` immediately synthesizes an internal `Ack` into Effect's `RpcServer` latch so the server can keep producing up to `8` chunks without waiting for the network RTT.
 - Once the window becomes full, `withOutputWindow` stops auto-acking and waits for client `Ack` frames. Each client `Ack` pops `1` entry (for byte-windowed streams) or `ackWindow` entries (for count-windowed streams) and re-opens the latch once the window drops below full.
@@ -335,9 +335,9 @@ Send:
 { "_tag": "Interrupt", "requestId": 1 }
 ```
 
-- The server interrupts the fiber for `requestId` with `RpcSchema.ClientAbort.annotation` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:223-235,1033-1039`) and deletes its `withOutputWindow` state (`OutputProtocol.ts:118-119`).
-- Settle cancellation locally; never wait for a second `Exit`. A running request can end with an `Interrupt` cause, or its original result can win the race. Accept at most the original request's single terminal outcome. For an unknown or already-finished ID, the dispatcher constructs an interrupted exit, but the serializer drops it: there is no registered reply schema, and the original `Exit` deleted its entry (`RpcServer.ts:223-234,736-745`).
-- On disconnect, the server automatically interrupts every active fiber for that socket (`RpcServer.ts:183-192,1804-1808`).
+- The server interrupts the fiber for `requestId` with `RpcSchema.ClientAbort.annotation` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:223-235,1033-1039`) and deletes its `withOutputWindow` state (`apps/server/src/terminal/OutputProtocol.ts:118-119`).
+- Settle cancellation locally; never wait for a second `Exit`. A running request can end with an `Interrupt` cause, or its original result can win the race. Accept at most the original request's single terminal outcome. For an unknown or already-finished ID, the dispatcher constructs an interrupted exit, but the serializer drops it: there is no registered reply schema, and the original `Exit` deleted its entry (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:223-234,736-745`).
+- On disconnect, the server automatically interrupts every active fiber for that socket (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:183-192,1804-1808`).
 
 ---
 
@@ -346,17 +346,17 @@ Send:
 ### 4.1 Connection Lifecycle & Backoff (`packages/client-runtime`)
 
 - **Single transport owner (`packages/client-runtime/src/connection/supervisor.ts:53-107,233-236`):**
-  - Jittered exponential backoff: `ceiling = min(300_000, 1_000 * 2^(failureCount + 1))`, `delayMs = round(ceiling/2 + (ceiling/2) * random())` (`supervisor.ts:233-236`).
-  - First loss of an established session on a fresh retry ladder: jittered 125–250 ms, not a fixed 250 ms. It counts toward subsequent backoff (`supervisor.ts:56,1773-1790`).
-  - Backoff resets only after staying connected for `30 s` (`BACKOFF_RESET_AFTER_MS`, `supervisor.ts:96`).
-  - Timeouts: socket open `15 s` (`SOCKET_OPEN_TIMEOUT`, `session.ts:66`), establishment `15 s` (`supervisor.ts:63`), initial sync `75 s` (`supervisor.ts:65`).
-  - **Liveness probe before reconnecting:** Instead of blindly tearing down a socket on wake/unanswered request, call unary `server.probe({})` (`session.ts:889-906`, `apps/server/src/ws.ts:3219-3220`, returns `{ serverTime?: IsoDateTime }`).
+  - Jittered exponential backoff: `ceiling = min(300_000, 1_000 * 2^(failureCount + 1))`, `delayMs = round(ceiling/2 + (ceiling/2) * random())` (`packages/client-runtime/src/connection/supervisor.ts:233-236`).
+  - First loss of an established session on a fresh retry ladder: jittered 125–250 ms, not a fixed 250 ms. It counts toward subsequent backoff (`packages/client-runtime/src/connection/supervisor.ts:56,1773-1790`).
+  - Backoff resets only after staying connected for `30 s` (`BACKOFF_RESET_AFTER_MS`, `packages/client-runtime/src/connection/supervisor.ts:96`).
+  - Timeouts: socket open `15 s` (`SOCKET_OPEN_TIMEOUT`, `packages/client-runtime/src/rpc/session.ts:66`), establishment `15 s` (`packages/client-runtime/src/connection/supervisor.ts:63`), initial sync `75 s` (`packages/client-runtime/src/connection/supervisor.ts:65`).
+  - **Liveness probe before reconnecting:** Instead of blindly tearing down a socket on wake/unanswered request, call unary `server.probe({})` (`packages/client-runtime/src/rpc/session.ts:889-906`, `apps/server/src/ws.ts:3219-3220`, returns `{ serverTime?: IsoDateTime }`).
 - **Session readiness handshake (`packages/client-runtime/src/rpc/session.ts:683-821`):**
   - Immediately upon socket open, the client subscribes to **`subscribeServerConfig`**.
-  - A session is not considered `ready` until the first `snapshot` event arrives and `config.environment.environmentId === expectedEnvironmentId` (`session.ts:812-819`).
-  - The first snapshot's `config.serverTime` also calibrates client clock offset (`session.ts:737-744`).
+  - A session is not considered `ready` until the first `snapshot` event arrives and `config.environment.environmentId === expectedEnvironmentId` (`packages/client-runtime/src/rpc/session.ts:812-819`).
+  - The first snapshot's `config.serverTime` also calibrates client clock offset (`packages/client-runtime/src/rpc/session.ts:737-744`).
 - **Reconnect starts a new RPC session, not a continuation of Effect request IDs.** Never resume an old request ID or replay an in-flight mutation. The server may have committed it even if the reply was lost. Reconcile application state before an operation-specific retry (e.g., by `commandId`); resume subscriptions with application cursors, not RPC IDs (`packages/client-runtime/src/rpc/session.ts:805-820`, `packages/client-runtime/src/rpc/client.ts:243-253,357-379`, `docs/internals/09_connection-runtime.md:78-79`).
-- **Durable subscriptions (`subscribeDynamicMapped`, `packages/client-runtime/src/rpc/client.ts:315-523`):** Automatically resubscribe on each new `RpcSession` with freshly computed resume inputs (`makeInput(session)`). Expected `EnvironmentAuthorizationError` failures are **never** auto-retried (`client.ts:144-147,486-490`).
+- **Durable subscriptions (`subscribeDynamicMapped`, `packages/client-runtime/src/rpc/client.ts:315-523`):** Automatically resubscribe on each new `RpcSession` with freshly computed resume inputs (`makeInput(session)`). Expected `EnvironmentAuthorizationError` failures are **never** auto-retried (`packages/client-runtime/src/rpc/client.ts:144-147,486-490`).
 
 ### 4.2 Shell Sync (`orchestration.subscribeShell`)
 
@@ -365,8 +365,8 @@ Send:
 - **Server resume algorithm (`planShellResume`, `apps/server/src/orchestration-v2/ShellStream.ts:45-99`, `apps/server/src/ws.ts:1886-1965`):**
   1. **`afterSequence` omitted (cold start):** Server emits an authoritative snapshot, possibly a marked enrichment snapshot, then the optional bare `synchronized` marker and live stream.
   2. **`afterSequence === headSequence`:** Nothing to replay. After optional enrichment the requested marker is `{ kind: "synchronized" }` **without `throughSequence`**, then the live stream (`apps/server/src/ws.ts:1871-1874,1930-1932,1963`).
-  3. **Event replay (`0 < head - afterSequence <= 1000`):** If `afterSequence >= prunedThroughSequence` and stored raw payload bytes `<= 8 MiB` (`SHELL_RESUME_MAX_GAP = 1_000`, `SHELL_REPLAY_PAYLOAD_BUDGET_BYTES = 8 MiB`, `ShellStream.ts:47-49,78-82`), replays coalesced events from the event store, emits `{ kind: "synchronized", throughSequence: head }`, then live tail.
-  4. **Change-log replay:** A pruned shell cursor can still use the change log. When pruning or either cap rules out raw event replay, `shellChangesAfter(afterSequence)` can supply current rows/removals for changed entities if it covers the observed head. The requested marker then carries the log's `throughSequence`, even if filtering left no deltas (`ShellStream.ts:76-98`, `apps/server/src/ws.ts:1871-1877,1925-1934`).
+  3. **Event replay (`0 < head - afterSequence <= 1000`):** If `afterSequence >= prunedThroughSequence` and stored raw payload bytes `<= 8 MiB` (`SHELL_RESUME_MAX_GAP = 1_000`, `SHELL_REPLAY_PAYLOAD_BUDGET_BYTES = 8 MiB`, `apps/server/src/orchestration-v2/ShellStream.ts:47-49,78-82`), replays coalesced events from the event store, emits `{ kind: "synchronized", throughSequence: head }`, then live tail.
+  4. **Change-log replay:** A pruned shell cursor can still use the change log. When pruning or either cap rules out raw event replay, `shellChangesAfter(afterSequence)` can supply current rows/removals for changed entities if it covers the observed head. The requested marker then carries the log's `throughSequence`, even if filtering left no deltas (`apps/server/src/orchestration-v2/ShellStream.ts:76-98`, `apps/server/src/ws.ts:1871-1877,1925-1934`).
   5. **Snapshot fallback:** If the cursor is ahead, the change log cannot cover the range, or pruning overtakes the cursor during raw replay, the server sends an authoritative snapshot. With `httpSnapshotFallback: true` it instead emits `{ kind: "snapshot-required" }`; download `GET /api/orchestration/shell` with `x-t3-orchestration-protocol: 2` and resubscribe with its `snapshotSequence` (`apps/server/src/ws.ts:1896-1909,1945-1949`, `packages/contracts/src/environmentHttp.ts:810-816`).
 - **Server guarantees & caveats:**
   - The server subscribes to live events _before_ reading persisted state (`apps/server/src/ws.ts:1551,1838`); clients **must** deduplicate overlap by ignoring items with `sequence <= lastAppliedSequence`, and only advance the cursor atomically after applying an item (`docs/internals/09_connection-runtime.md:75-77`).
@@ -380,8 +380,8 @@ Send:
   2. **`afterSequence` present:** Replay is eligible only within these bounds:
      - `afterSequence <= highWater`,
      - if behind `highWater`, `afterSequence >= prunedThroughSequence`,
-     - `eventCount <= 128` (`THREAD_RESUME_MAX_REPLAY_EVENTS`, `ThreadStream.ts:31`),
-     - raw stored bytes `<= 1 MiB` (`THREAD_RESUME_MAX_RAW_PAYLOAD_BYTES`, `ThreadStream.ts:36`) and encoded wire bytes `<= 1 MiB` (`THREAD_RESUME_MAX_REPLAY_ENCODED_BYTES`, `ThreadStream.ts:33`).
+     - `eventCount <= 128` (`THREAD_RESUME_MAX_REPLAY_EVENTS`, `apps/server/src/orchestration-v2/ThreadStream.ts:31`),
+     - raw stored bytes `<= 1 MiB` (`THREAD_RESUME_MAX_RAW_PAYLOAD_BYTES`, `apps/server/src/orchestration-v2/ThreadStream.ts:36`) and encoded wire bytes `<= 1 MiB` (`THREAD_RESUME_MAX_REPLAY_ENCODED_BYTES`, `apps/server/src/orchestration-v2/ThreadStream.ts:33`).
        Passing the caps does not guarantee replay. A retained create event for an existing thread forces a snapshot; so does pruning that overtakes the cursor while the server reads the range. Accept a fresh snapshot on any resume (`apps/server/src/ws.ts:1604-1635`).
 - **Client reducer behavior (`packages/client-runtime/src/state/threadStream.ts:45-94`):**
   - `kind === "snapshot"`: replaces thread projection and sets `sequence = item.snapshotSequence`.
@@ -431,7 +431,7 @@ Send:
 
 - `{ "_tag": "Fail", "error": <encoded typed error> }`
 - `{ "_tag": "Die", "defect": <encoded Schema.Defect()> }`
-- `{ "_tag": "Interrupt", "fiberId": <number | null> }` (`UndefinedOr(Finite)` encodes `undefined` as `null` under `toCodecJson`, `.repos/effect/packages/effect/src/Schema.ts:11266`, `SchemaAST.ts:964-979`).
+- `{ "_tag": "Interrupt", "fiberId": <number | null> }` (`UndefinedOr(Finite)` encodes `undefined` as `null` under `toCodecJson`, `.repos/effect/packages/effect/src/Schema.ts:11266`, `.repos/effect/packages/effect/src/SchemaAST.ts:964-979`).
 
 ### 5.3 Typed RPC Failures (`Fail` Reason)
 
@@ -500,7 +500,7 @@ Because `WS_RPC_SERVER_OPTIONS.disableFatalDefects` is `true` (`apps/server/src/
     }
   }
   ```
-- **Unknown RPC method tag** (`RpcServer.ts:991-997`):
+- **Unknown RPC method tag** (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:991-997`):
   ```json
   {
     "_tag": "Exit",
@@ -511,7 +511,7 @@ Because `WS_RPC_SERVER_OPTIONS.disableFatalDefects` is `true` (`apps/server/src/
     }
   }
   ```
-- **Invalid/missing `headers` field** (`RpcServer.ts:928-936`): `defect: "Invalid request headers"`.
+- **Invalid/missing `headers` field** (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:928-936`): `defect: "Invalid request headers"`.
 - **Unhandled JS `Error` defect** (encoded via `Schema.Defect()` → `SchemaTransformation.defectFromJson`, `.repos/effect/packages/effect/src/SchemaTransformation.ts:1314-1363`):
   ```json
   {
@@ -528,11 +528,11 @@ Because `WS_RPC_SERVER_OPTIONS.disableFatalDefects` is `true` (`apps/server/src/
     }
   }
   ```
-  Note: `stack` is omitted by default (`options?.includeStack` is falsy); `cause` is recursively encoded if present; circular `Error` references encode as `"[Circular]"` (`SchemaTransformation.ts:1323-1343`).
+  Note: `stack` is omitted by default (`options?.includeStack` is falsy); `cause` is recursively encoded if present; circular `Error` references encode as `"[Circular]"` (`.repos/effect/packages/effect/src/SchemaTransformation.ts:1323-1343`).
 
 ### 5.5 Connection-Level Protocol Defects (`Defect` Frame)
 
-Emitted **without** a `requestId` when the frame itself cannot be dispatched — malformed JSON (`RpcServer.ts:1843-1848`), non-string/non-number `request.id` (`RpcServer.ts:986-988`), or unknown top-level `_tag` (`RpcServer.ts:1040-1042`):
+Emitted **without** a `requestId` when the frame itself cannot be dispatched — malformed JSON (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:1843-1848`), non-string/non-number `request.id` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:986-988`), or unknown top-level `_tag` (`.repos/effect/packages/effect/src/rpc/RpcServer.ts:1040-1042`):
 
 ```json
 {
@@ -549,24 +549,24 @@ Effect's `RpcClient` fails all in-flight requests upon receiving a `Defect` fram
 
 Every RPC payload, stream chunk, and exit passes through `Schema.toCodecJson` (`.repos/effect/packages/effect/src/internal/schema/toCodec.ts:12-127`). A Rust client using `serde_json` must honor these exact encodings:
 
-| Effect Schema Construct                                                           | Wire JSON Encoding                                                                                                                                                                                                                                                                                            | Concrete Example                                                                                                                         | Source / Contracts Usage                                                                                                                                                                     |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Branded IDs** (`Schema.brand`)                                                  | **Transparent** — plain JSON string (trimmed, non-empty) or integer. Zero wrapper.                                                                                                                                                                                                                            | `"thr_01JXYZ..."` (`ThreadId`), `42` (`RpcClientId`)                                                                                     | `packages/contracts/src/baseSchemas.ts:313-344`                                                                                                                                              |
-| **Tagged unions (`_tag`, `type`, `kind`)**                                        | Internally tagged flat JSON object (`#[serde(tag = "...")]`). Discriminator varies by schema: `_tag` (`Schema.TaggedStruct`, `Schema.TaggedError`, `RpcMessage`), `type` (`ServerConfigStreamEvent`, `OrchestrationV2Command`), `kind` (`OrchestrationV2ShellStreamItem`, `OrchestrationV2ThreadStreamItem`). | `{"_tag":"pairing-code","access":"auto","code":"AUTO-Q8RZ3NWD5KTC"}` or `{"kind":"synchronized","throughSequence":42}`                   | `packages/contracts/src/auth.ts:647-657`, `packages/contracts/src/orchestrationV2.ts:2892-2947`, `packages/contracts/src/server.ts:1445-1474`                                                |
-| **`ForwardCompatibleUnion`**                                                      | Same flat tagged object on wire, but newer servers may add unknown discriminator values. Rust decoders should include an `#[serde(other)]` / fallback variant on forward-compatible unions.                                                                                                                   | `{"kind":"unknown-future-variant", ...}`                                                                                                 | `packages/contracts/src/baseSchemas.ts:218-244`                                                                                                                                              |
-| **`Schema.Option(T)`**                                                            | **Tagged object — NOT `null`!** `Some` is `{"_tag":"Some","value":<T>}`; `None` is `{"_tag":"None"}`.                                                                                                                                                                                                         | `{"_tag":"Some","value":"2026-12-10T12:00:00.000Z"}` / `{"_tag":"None"}`                                                                 | `.repos/effect/packages/effect/src/Schema.ts:16036-16078`; used in `packages/contracts/src/resourceTelemetry.ts:605-614`, `vcs.ts:18,50`, `sourceControl.ts:34,119-144`, `server.ts:864-997` |
-| **`Schema.OptionFromNullOr(T)`** & **`Schema.NullOr(T)`**                         | Nullable JSON value: `<T>` or `null`.                                                                                                                                                                                                                                                                         | `80` or `null`                                                                                                                           | `.repos/effect/packages/effect/src/Schema.ts:16101-16106`; `packages/contracts/src/resourceTelemetry.ts:401`                                                                                 |
-| **`Schema.optionalKey(T)` vs `Schema.optional(T)`**                               | `optionalKey(T)` permits absence; a present key must satisfy `T`. `optional(T)` also permits `undefined` (JSON `null` via `toCodecJson`). For `optionalKey(NullOr(T))`, a present `null` is a real value, not a missing key.                                                                                  | `{}`, `{"environmentIcon":null}`, `{"environmentIcon":"laptop"}` are distinct patches (see §9.7).                                        | `.repos/effect/packages/effect/src/Schema.ts:2407-2409,2472-2475`, `SchemaAST.ts:964-979`, `packages/contracts/src/settings.ts:2298`                                                         |
-| **`IsoDateTime`**                                                                 | Plain `Schema.String`: commonly an ISO timestamp, but no date parsing, UTC requirement, or format validation at the wire boundary.                                                                                                                                                                            | `"not-a-date"` also satisfies this schema.                                                                                               | `packages/contracts/src/baseSchemas.ts:104`                                                                                                                                                  |
-| **`Schema.DateTimeUtc` / `DateTimeUtcFromString`**                                | Encode UTC date-time values as ISO strings. These are date-time codecs, unlike `IsoDateTime`.                                                                                                                                                                                                                 | `"2026-12-10T20:01:24.123Z"`                                                                                                             | `.repos/effect/packages/effect/src/Schema.ts:11539-11555,11646-11672,11746-11753`; `packages/contracts/src/orchestrationV2.ts:350-352`                                                       |
-| **`Schema.DateTimeZoned`**                                                        | A named zone appends `[zoneId]`; a fixed offset has no brackets.                                                                                                                                                                                                                                              | `"2026-12-10T12:01:24.123-08:00[America/Los_Angeles]"` vs `"2026-12-10T12:01:24.123-08:00"`                                              | `.repos/effect/packages/effect/src/Schema.ts:11556-11572`, `.repos/effect/packages/effect/src/internal/dateTime.ts:1386-1393`                                                                |
-| **`Schema.BigInt`**                                                               | Base-10 decimal JSON **string** (`toCodecStringTree` → `bigIntToString`). _(Not currently used in WS contracts.)_                                                                                                                                                                                             | `"9007199254740993"`                                                                                                                     | `.repos/effect/packages/effect/src/internal/schema/toCodec.ts:100-101`, `SchemaAST.ts:2247-2249,5034-5037`                                                                                   |
-| **`Schema.Uint8Array`**                                                           | **Standard Base64 string** (RFC 4648) under `toCodecJson`. _(In T3 Code, `Schema.Uint8Array` appears in HTTP raw-body routes with `HttpApiSchema.asUint8Array()` at `environmentHttp.ts:1027,1126` and Electron IPC `ipc.ts:1097-1120`, not currently in WS RPCs.)_                                           | `"SGVsbG8="`                                                                                                                             | `.repos/effect/packages/effect/src/Schema.ts:10608-10619`                                                                                                                                    |
-| **`Schema.Class` / `Schema.TaggedClass` / `Schema.Error` / `Schema.TaggedError`** | **Flat JSON object** containing only the declared struct fields (plus `"_tag"` for `TaggedClass`/`TaggedError`). No wrapper object; `Schema.Error`/`TaggedError` do **not** emit JS `name` or `stack` unless declared as fields.                                                                              | `{"_tag":"EnvironmentAuthorizationError","message":"...","requiredScope":"orchestration:operate","requiredPermission":"settings:write"}` | `.repos/effect/packages/effect/src/Schema.ts:17329-17447,17577-17792`; `packages/contracts/src/auth.ts:103-123,448-455`                                                                      |
-| **`Data.TaggedError` as a defect**                                                | `Data.TaggedError("Foo")` sets the Error name to `"Foo"`. `Schema.Defect()` encodes `name`, `message`, and optional `cause`, not `_tag` or custom fields. Non-Error `Data.Class`/`Data.TaggedClass` values take the ordinary JSON path.                                                                       | `{"name":"Foo","message":"..."}` (defect), not `{"_tag":"Foo",...}` (typed failure).                                                     | `.repos/effect/packages/effect/src/internal/core.ts:710-718`, `.repos/effect/packages/effect/src/SchemaTransformation.ts:1314-1346`                                                          |
-| **`Schema.Void` & `Schema.Undefined`**                                            | JSON **`null`** (`undefinedToNull`).                                                                                                                                                                                                                                                                          | `{"_tag":"Success","value":null}`                                                                                                        | `.repos/effect/packages/effect/src/SchemaAST.ts:964-979,1054-1056`                                                                                                                           |
-| **`Schema.Number`** (without `isFinite`/`isInt`)                                  | Finite JSON number, OR string literals `"NaN"`, `"Infinity"`, `"-Infinity"`. (`Schema.Int` / `NonNegativeInt` / `Schema.Finite` stay plain JSON numbers.)                                                                                                                                                     | `3.14` or `"NaN"` or `"Infinity"`                                                                                                        | `.repos/effect/packages/effect/src/SchemaAST.ts:1995-2003,4302-4308`                                                                                                                         |
-| **`Schema.RedactedFromValue(S)`**                                                 | Transparent unwrapped wire encoding of `S` (redaction is in-memory only).                                                                                                                                                                                                                                     | `"eyJ2IjoxLCJraW5kIjoid2Vic29ja2V0Ii...sig"` (`AuthWebSocketTicketResult.ticket`)                                                        | `.repos/effect/packages/effect/src/Schema.ts:16907-16926`; `packages/contracts/src/auth.ts:253-257`                                                                                          |
+| Effect Schema Construct                                                           | Wire JSON Encoding                                                                                                                                                                                                                                                                                                | Concrete Example                                                                                                                         | Source / Contracts Usage                                                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Branded IDs** (`Schema.brand`)                                                  | **Transparent** — plain JSON string (trimmed, non-empty) or integer. Zero wrapper.                                                                                                                                                                                                                                | `"thr_01JXYZ..."` (`ThreadId`), `42` (`RpcClientId`)                                                                                     | `packages/contracts/src/baseSchemas.ts:313-344`                                                                                                                                                                                                                   |
+| **Tagged unions (`_tag`, `type`, `kind`)**                                        | Internally tagged flat JSON object (`#[serde(tag = "...")]`). Discriminator varies by schema: `_tag` (`Schema.TaggedStruct`, `Schema.TaggedError`, `RpcMessage`), `type` (`ServerConfigStreamEvent`, `OrchestrationV2Command`), `kind` (`OrchestrationV2ShellStreamItem`, `OrchestrationV2ThreadStreamItem`).     | `{"_tag":"pairing-code","access":"auto","code":"AUTO-Q8RZ3NWD5KTC"}` or `{"kind":"synchronized","throughSequence":42}`                   | `packages/contracts/src/auth.ts:647-657`, `packages/contracts/src/orchestrationV2.ts:2892-2947`, `packages/contracts/src/server.ts:1445-1474`                                                                                                                     |
+| **`ForwardCompatibleUnion`**                                                      | Same flat tagged object on wire, but newer servers may add unknown discriminator values. Rust decoders should include an `#[serde(other)]` / fallback variant on forward-compatible unions.                                                                                                                       | `{"kind":"unknown-future-variant", ...}`                                                                                                 | `packages/contracts/src/baseSchemas.ts:218-244`                                                                                                                                                                                                                   |
+| **`Schema.Option(T)`**                                                            | **Tagged object — NOT `null`!** `Some` is `{"_tag":"Some","value":<T>}`; `None` is `{"_tag":"None"}`.                                                                                                                                                                                                             | `{"_tag":"Some","value":"2026-12-10T12:00:00.000Z"}` / `{"_tag":"None"}`                                                                 | `.repos/effect/packages/effect/src/Schema.ts:16036-16078`; used in `packages/contracts/src/resourceTelemetry.ts:605-614`, `packages/contracts/src/vcs.ts:18,50`, `packages/contracts/src/sourceControl.ts:34,119-144`, `packages/contracts/src/server.ts:864-997` |
+| **`Schema.OptionFromNullOr(T)`** & **`Schema.NullOr(T)`**                         | Nullable JSON value: `<T>` or `null`.                                                                                                                                                                                                                                                                             | `80` or `null`                                                                                                                           | `.repos/effect/packages/effect/src/Schema.ts:16101-16106`; `packages/contracts/src/resourceTelemetry.ts:401`                                                                                                                                                      |
+| **`Schema.optionalKey(T)` vs `Schema.optional(T)`**                               | `optionalKey(T)` permits absence; a present key must satisfy `T`. `optional(T)` also permits `undefined` (JSON `null` via `toCodecJson`). For `optionalKey(NullOr(T))`, a present `null` is a real value, not a missing key.                                                                                      | `{}`, `{"environmentIcon":null}`, `{"environmentIcon":"laptop"}` are distinct patches (see §9.7).                                        | `.repos/effect/packages/effect/src/Schema.ts:2407-2409,2472-2475`, `.repos/effect/packages/effect/src/SchemaAST.ts:964-979`, `packages/contracts/src/settings.ts:2298`                                                                                            |
+| **`IsoDateTime`**                                                                 | Plain `Schema.String`: commonly an ISO timestamp, but no date parsing, UTC requirement, or format validation at the wire boundary.                                                                                                                                                                                | `"not-a-date"` also satisfies this schema.                                                                                               | `packages/contracts/src/baseSchemas.ts:104`                                                                                                                                                                                                                       |
+| **`Schema.DateTimeUtc` / `DateTimeUtcFromString`**                                | Encode UTC date-time values as ISO strings. These are date-time codecs, unlike `IsoDateTime`.                                                                                                                                                                                                                     | `"2026-12-10T20:01:24.123Z"`                                                                                                             | `.repos/effect/packages/effect/src/Schema.ts:11539-11555,11646-11672,11746-11753`; `packages/contracts/src/orchestrationV2.ts:350-352`                                                                                                                            |
+| **`Schema.DateTimeZoned`**                                                        | A named zone appends `[zoneId]`; a fixed offset has no brackets.                                                                                                                                                                                                                                                  | `"2026-12-10T12:01:24.123-08:00[America/Los_Angeles]"` vs `"2026-12-10T12:01:24.123-08:00"`                                              | `.repos/effect/packages/effect/src/Schema.ts:11556-11572`, `.repos/effect/packages/effect/src/internal/dateTime.ts:1386-1393`                                                                                                                                     |
+| **`Schema.BigInt`**                                                               | Base-10 decimal JSON **string** (`toCodecStringTree` → `bigIntToString`). _(Not currently used in WS contracts.)_                                                                                                                                                                                                 | `"9007199254740993"`                                                                                                                     | `.repos/effect/packages/effect/src/internal/schema/toCodec.ts:100-101`, `.repos/effect/packages/effect/src/SchemaAST.ts:2247-2249,5034-5037`                                                                                                                      |
+| **`Schema.Uint8Array`**                                                           | **Standard Base64 string** (RFC 4648) under `toCodecJson`. _(In T3 Code, `Schema.Uint8Array` appears in HTTP raw-body routes with `HttpApiSchema.asUint8Array()` at `packages/contracts/src/environmentHttp.ts:1027,1126` and Electron IPC `packages/contracts/src/ipc.ts:1097-1120`, not currently in WS RPCs.)_ | `"SGVsbG8="`                                                                                                                             | `.repos/effect/packages/effect/src/Schema.ts:10608-10619`                                                                                                                                                                                                         |
+| **`Schema.Class` / `Schema.TaggedClass` / `Schema.Error` / `Schema.TaggedError`** | **Flat JSON object** containing only the declared struct fields (plus `"_tag"` for `TaggedClass`/`TaggedError`). No wrapper object; `Schema.Error`/`TaggedError` do **not** emit JS `name` or `stack` unless declared as fields.                                                                                  | `{"_tag":"EnvironmentAuthorizationError","message":"...","requiredScope":"orchestration:operate","requiredPermission":"settings:write"}` | `.repos/effect/packages/effect/src/Schema.ts:17329-17447,17577-17792`; `packages/contracts/src/auth.ts:103-123,448-455`                                                                                                                                           |
+| **`Data.TaggedError` as a defect**                                                | `Data.TaggedError("Foo")` sets the Error name to `"Foo"`. `Schema.Defect()` encodes `name`, `message`, and optional `cause`, not `_tag` or custom fields. Non-Error `Data.Class`/`Data.TaggedClass` values take the ordinary JSON path.                                                                           | `{"name":"Foo","message":"..."}` (defect), not `{"_tag":"Foo",...}` (typed failure).                                                     | `.repos/effect/packages/effect/src/internal/core.ts:710-718`, `.repos/effect/packages/effect/src/SchemaTransformation.ts:1314-1346`                                                                                                                               |
+| **`Schema.Void` & `Schema.Undefined`**                                            | JSON **`null`** (`undefinedToNull`).                                                                                                                                                                                                                                                                              | `{"_tag":"Success","value":null}`                                                                                                        | `.repos/effect/packages/effect/src/SchemaAST.ts:964-979,1054-1056`                                                                                                                                                                                                |
+| **`Schema.Number`** (without `isFinite`/`isInt`)                                  | Finite JSON number, OR string literals `"NaN"`, `"Infinity"`, `"-Infinity"`. (`Schema.Int` / `NonNegativeInt` / `Schema.Finite` stay plain JSON numbers.)                                                                                                                                                         | `3.14` or `"NaN"` or `"Infinity"`                                                                                                        | `.repos/effect/packages/effect/src/SchemaAST.ts:1995-2003,4302-4308`                                                                                                                                                                                              |
+| **`Schema.RedactedFromValue(S)`**                                                 | Transparent unwrapped wire encoding of `S` (redaction is in-memory only).                                                                                                                                                                                                                                         | `"eyJ2IjoxLCJraW5kIjoid2Vic29ja2V0Ii...sig"` (`AuthWebSocketTicketResult.ticket`)                                                        | `.repos/effect/packages/effect/src/Schema.ts:16907-16926`; `packages/contracts/src/auth.ts:253-257`                                                                                                                                                               |
 
 **Opt-in wire compaction schemas:** `withCompactShellStreamItemWire` (`packages/contracts/src/orchestrationV2ShellWire.ts:10-120`), `withRecordIdTable` (`packages/contracts/src/orchestrationV2IdTable.ts:4-120`), and compact `subscribeServerConfig` (`compactSnapshot`, `settingsPatched`, `providerStatusDeltas`, `checkStampDeltas`) only activate when the client explicitly sets opt-in boolean flags in the subscription request payload (`compactShell`, `compactIds`, `acceptCompactIds`, `sparseSettings`, `modelCapabilityProfiles`, etc.). Omitting those flags guarantees standard uncompacted JSON matching the base schemas.
 
@@ -589,28 +589,28 @@ Every RPC payload, stream chunk, and exit passes through `Schema.toCodecJson` (`
 ### 7.2 Client-Side Guard (`CLIENT_GUARDED_RPC_SCOPES`)
 
 - Defined in `packages/contracts/src/clientRpcPermissions.ts:21-155` and invoked by `authorizeRequest` before transmitting an RPC in `packages/client-runtime/src/rpc/client.ts:207-230,243,292`.
-- Purpose: fast UX gating and preventing unauthorized UI mutations before round-tripping; covers an incremental subset of sensitive mutating methods plus 5 payload-aware rules in `clientRpcRequiredScopes` (`clientRpcPermissions.ts:123-155`):
+- Purpose: fast UX gating and preventing unauthorized UI mutations before round-tripping; covers an incremental subset of sensitive mutating methods plus 5 payload-aware rules in `clientRpcRequiredScopes` (`packages/contracts/src/clientRpcPermissions.ts:123-155`):
   - `git.preparePullRequestThread` with `mode === "worktree" && threadId !== undefined` → `[source-control:write, orchestration:operate]`
   - `git.runStackedAction` with `threadId !== undefined && action in ["create_pr", "commit_push_pr"]` → `[source-control:write, orchestration:read]`
   - `peerLinks.pairLink` → `[access:write, ...mcpClientScopes(input.access)]`
   - `guestShare.create` → `[access:write, orchestration:read]`
   - `server.checkSecretSource` → `[settings:write, providers:manage]`
-- Clients check permissions via `sessionGrantsScope(session, scope)` (`packages/contracts/src/auth.ts:133-143`), preferring `session.permissions` when present and falling back to legacy parent scopes (`legacyParents`, `auth.ts:103-113`) only for older servers.
+- Clients check permissions via `sessionGrantsScope(session, scope)` (`packages/contracts/src/auth.ts:133-143`), preferring `session.permissions` when present and falling back to legacy parent scopes (`legacyParents`, `packages/contracts/src/auth.ts:103-113`) only for older servers.
 
 ### 7.3 Authoritative Server Enforcement (`RpcScopeAuthorization`)
 
 Every RPC in `WsRpcGroup` passes through `RpcScopeAuthorization` middleware (`packages/contracts/src/rpc.ts:2685-2688,2965`), implemented in `apps/server/src/auth/RpcAuthorization.ts:45-401`:
 
-1. **Exhaustive static map (`RPC_REQUIRED_SCOPES`, `RpcAuthorization.ts:45-268`):** Spreads `CLIENT_GUARDED_RPC_SCOPES` and statically maps **every single one of the 274 methods** in `WsRpcGroup` (`satisfies Readonly<Record<WsRpcMethod, AuthEnvironmentScope>>`). Any undeclared method throws (`RpcAuthorization.ts:270-279`).
-2. **Additional server-enforced payload-dependent checks (`requiredScopesForRpcCall`, `RpcAuthorization.ts:333-377`):**
+1. **Exhaustive static map (`RPC_REQUIRED_SCOPES`, `apps/server/src/auth/RpcAuthorization.ts:45-268`):** Spreads `CLIENT_GUARDED_RPC_SCOPES` and statically maps **every single one of the 274 methods** in `WsRpcGroup` (`satisfies Readonly<Record<WsRpcMethod, AuthEnvironmentScope>>`). Any undeclared method throws (`apps/server/src/auth/RpcAuthorization.ts:270-279`).
+2. **Additional server-enforced payload-dependent checks (`requiredScopesForRpcCall`, `apps/server/src/auth/RpcAuthorization.ts:333-377`):**
    - `server.retryResourceTelemetry` → `[environment:maintain, diagnostics:read]`
    - `assets.createUrl` → `filesystem:read` for `workspace-file` / `media-file` / `draft-workspace-file` / `native-app-icon` (`app-path`), else `orchestration:read`
    - `server.updateSettings` → dynamic scopes from `requiredScopesForServerSettingsPatch` (e.g., project scripts require `orchestration:operate`; secret references or `providerInstanceMutation` require `providers:manage`)
    - `device.simlockIdentity`, `device.easAccount`, `server.listTextGeneratorModels` when payload contains a secret reference → `[settings:write, providers:manage]`
    - `secrets.answerRequest` with `answer.type === "reference"` → `[orchestration:operate, providers:manage]`
    - `projects.mutate` → `requiredScopesForProjectMutation` (project scripts require `orchestration:operate`)
-   - `orchestration.launchThread` / `orchestration.dispatchCommand` sending a provider sign-out prompt → appends `providers:manage` (`RpcAuthorization.ts:311-331,374-376`)
-   - Handler-level check in `device.list` (`requiredScopeForDeviceList`, `RpcAuthorization.ts:398-401`): `retryHostId` or `updateTool` requires `orchestration:operate` instead of `orchestration:read`.
+   - `orchestration.launchThread` / `orchestration.dispatchCommand` sending a provider sign-out prompt → appends `providers:manage` (`apps/server/src/auth/RpcAuthorization.ts:311-331,374-376`)
+   - Handler-level check in `device.list` (`requiredScopeForDeviceList`, `apps/server/src/auth/RpcAuthorization.ts:398-401`): `retryHostId` or `updateTool` requires `orchestration:operate` instead of `orchestration:read`.
 3. **Rejection:** Fails the request with typed `EnvironmentAuthorizationError` (see §5.3) carrying both legacy `requiredScope` and exact `requiredPermission` (`authScopeRequiredResponse`, `packages/contracts/src/auth.ts:116-124`).
 
 ---
@@ -798,6 +798,6 @@ No server changes are required to speak the core RPC protocol today, but the fol
 7. **`Schema.Number` non-finite strings & `Schema.optional` vs. `Schema.optionalKey`:**
    Under `toCodecJson`, unconstrained `Schema.Number` can serialize `"NaN"`, `"Infinity"`, or `"-Infinity"` as JSON strings (`.repos/effect/packages/effect/src/SchemaAST.ts:1995-2003,4302-4308`). Model nullable patch fields with a tri-state type: `Absent` omits the key (leave alone), `Null` writes JSON `null` (reset), and `Value(T)` sets the value. Skip only `Absent`, not every Rust `None`. For example, the settings picker sends `environmentIcon: null` to restore the detected icon; `{}` leaves the override unchanged (`packages/contracts/src/settings.ts:2298`, `apps/web/src/components/settings/EnvironmentIconPicker.tsx:73-78`).
 8. **`RequestId` wire type (`string | number`):**
-   Use one ID family per connection (prefer integers). Preserve the original JSON type for correlation and control messages; Effect does not coerce IDs. Only the window bookkeeping stringifies keys (`RpcMessage.ts:47-56`, `apps/server/src/terminal/OutputProtocol.ts:112-122,137-140`).
+   Use one ID family per connection (prefer integers). Preserve the original JSON type for correlation and control messages; Effect does not coerce IDs. Only the window bookkeeping stringifies keys (`.repos/effect/packages/effect/src/rpc/RpcMessage.ts:47-56`, `apps/server/src/terminal/OutputProtocol.ts:112-122,137-140`).
 9. **Live verification coverage:**
    The [isolated loopback probe](./wire-protocol-probe.md) exercises launch proof, protocol rejection, desktop Bearer exchange, direct and ticket upgrades, unary and streaming frames, cancellation, a request-scoped defect, and liveness. DPoP, WSL, reconnect, and snapshot/replay rules here are source-derived, not end-to-end results from that probe.
