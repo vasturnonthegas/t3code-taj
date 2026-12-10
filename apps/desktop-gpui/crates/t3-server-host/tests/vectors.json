@@ -1,0 +1,122 @@
+{
+  "generatedBy": "node --input-type=module from packages/shared against src/desktopBootstrapToken.ts and src/desktopReadinessProof.ts (empty HMAC keys die in TS, so none appear)",
+  "windowMs": 43200000,
+  "tokens": [
+    {
+      "secret": "k",
+      "nowMs": 0,
+      "token": "384b7edd14cd83b1cfd97ecf62c62b910aa072abffcfe1531ca377c1dda4c8d0"
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "nowMs": 0,
+      "token": "6bc0804c0077654dbdf14d8a3521c1ad0754e949667408c139655573623b14b3"
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "nowMs": 43199999,
+      "token": "6bc0804c0077654dbdf14d8a3521c1ad0754e949667408c139655573623b14b3"
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "nowMs": 43200000,
+      "token": "0f52034a825a1c46007282d0473b7b30c6764c471091e76df952ae6feea513ae"
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "nowMs": 1765324800000,
+      "token": "42cb7cd648faef16fdf6b9ea15135a834a78df3f9247b8bb8a1b7a39b05444e2"
+    },
+    {
+      "secret": "s3crét-☃",
+      "nowMs": 1765324800000,
+      "token": "f5c011dd3a65369c782013914c96971d0d01bed5ae8a505746883f9c0da8eea7"
+    }
+  ],
+  "validity": [
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "token": "42cb7cd648faef16fdf6b9ea15135a834a78df3f9247b8bb8a1b7a39b05444e2",
+      "nowMs": 1765238400000,
+      "valid": false
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "token": "42cb7cd648faef16fdf6b9ea15135a834a78df3f9247b8bb8a1b7a39b05444e2",
+      "nowMs": 1765281600000,
+      "valid": true
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "token": "42cb7cd648faef16fdf6b9ea15135a834a78df3f9247b8bb8a1b7a39b05444e2",
+      "nowMs": 1765324800000,
+      "valid": true
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "token": "42cb7cd648faef16fdf6b9ea15135a834a78df3f9247b8bb8a1b7a39b05444e2",
+      "nowMs": 1765368000000,
+      "valid": true
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "token": "42cb7cd648faef16fdf6b9ea15135a834a78df3f9247b8bb8a1b7a39b05444e2",
+      "nowMs": 1765411200000,
+      "valid": false
+    }
+  ],
+  "proofs": [
+    {
+      "secret": "k",
+      "challenge": "",
+      "proof": "e4299ae8c494e7cd58c59af01adfc260d2cb0830a552223e770a6583c3fc87d5"
+    },
+    {
+      "secret": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "challenge": "00112233445566778899aabbccddeeff",
+      "proof": "2787cec90c70c229846ffb46422188d613e233760648733d5c645afa54099383"
+    },
+    {
+      "secret": "k",
+      "challenge": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "proof": "5b2ff1985a17983d647c6bca621b71b78766273668a48ff25f2c957a29f14e77"
+    },
+    {
+      "secret": "s3crét-☃",
+      "challenge": "ünicode",
+      "proof": "828f0ffec0e175d19886dbbc274c99d831c4ed3b854073c16c32297770bdd01e"
+    }
+  ],
+  "proofChecks": [
+    {
+      "secret": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "challenge": "00112233445566778899aabbccddeeff",
+      "presented": "2787cec90c70c229846ffb46422188d613e233760648733d5c645afa54099383\n",
+      "valid": true
+    },
+    {
+      "secret": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "challenge": "00112233445566778899aabbccddeeff",
+      "presented": "  2787cec90c70c229846ffb46422188d613e233760648733d5c645afa54099383",
+      "valid": true
+    },
+    {
+      "secret": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "challenge": "00112233445566778899aabbccddeeff",
+      "presented": "2787CEC90C70C229846FFB46422188D613E233760648733D5C645AFA54099383",
+      "valid": false
+    },
+    {
+      "secret": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "challenge": "other",
+      "presented": "2787cec90c70c229846ffb46422188d613e233760648733d5c645afa54099383",
+      "valid": false
+    },
+    {
+      "secret": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "challenge": "00112233445566778899aabbccddeeff",
+      "presented": "",
+      "valid": false
+    }
+  ]
+}
