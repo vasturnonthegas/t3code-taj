@@ -1,0 +1,874 @@
+{
+  "schema": 1,
+  "driver": "electron",
+  "description": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)",
+  "measuredAt": "2026-12-10T20:38:20.971Z",
+  "commit": "5c30b614e70bf648a840c76aee085615614174a0",
+  "machine": {
+    "chip": "Apple M5 Max",
+    "cores": "18 (6 Super and 12 Performance)",
+    "memory": "48 GB",
+    "os": "Darwin 25.6.0 (darwin arm64)",
+    "node": "v26.5.0"
+  },
+  "config": {
+    "driver": "electron",
+    "runs": 5,
+    "messages": 5000,
+    "profile": "chat",
+    "idleSeconds": 30,
+    "scrollSeconds": 20,
+    "keys": 200,
+    "quick": false
+  },
+  "seed": {
+    "threadId": "mcp:fdab19b7-3ba1-4905-856e-83fdd859a5a9",
+    "runs": 2500,
+    "messages": 5000,
+    "turnItems": 5032,
+    "nodes": 5030,
+    "profile": "chat"
+  },
+  "displayHz": {
+    "runs": 5,
+    "median": 120.48,
+    "p95": 120.48,
+    "min": 120.48,
+    "max": 120.48,
+    "values": [120.48, 120.48, 120.48, 120.48, 120.48]
+  },
+  "metrics": {
+    "rssIdleMb": {
+      "runs": 5,
+      "median": 686.03,
+      "p95": 769.15,
+      "min": 677.88,
+      "max": 787.11,
+      "values": [681.5, 686.03, 677.88, 697.33, 787.11]
+    },
+    "rssAfterScrollMb": {
+      "runs": 5,
+      "median": 591.64,
+      "p95": 694.17,
+      "min": 507.25,
+      "max": 702,
+      "values": [512.69, 591.64, 662.83, 507.25, 702]
+    },
+    "rssIdleByRoleMb": {
+      "main": 174,
+      "gpu": 66.5,
+      "utility:utility": 44.3,
+      "renderer": 192.9,
+      "server-or-child": 206.7
+    },
+    "rssAfterScrollByRoleMb": {
+      "main": 149.2,
+      "gpu": 76.6,
+      "utility:utility": 43.4,
+      "renderer": 244.4,
+      "server-or-child": 101.2
+    },
+    "footprintIdleMb": {
+      "runs": 5,
+      "median": 679.1,
+      "p95": 689.82,
+      "min": 621.3,
+      "max": 691,
+      "values": [675.9, 679.1, 691, 685.1, 621.3]
+    },
+    "footprintAfterScrollMb": {
+      "runs": 5,
+      "median": 867.9,
+      "p95": 881.02,
+      "min": 838,
+      "max": 882,
+      "values": [867.9, 882, 877.1, 865.1, 838]
+    },
+    "coldStartMs": {
+      "runs": 5,
+      "median": 2192.87,
+      "p95": 3247.03,
+      "min": 1749.75,
+      "max": 3424.78,
+      "values": [3424.78, 2142.09, 2192.87, 1749.75, 2536.03]
+    },
+    "threadOpenMs": {
+      "runs": 5,
+      "median": 203.7,
+      "p95": 298.67,
+      "min": 182.06,
+      "max": 320.98,
+      "values": [209.45, 320.98, 198.71, 182.06, 203.7]
+    },
+    "scrollFrameWork": {
+      "pooledMs": {
+        "n": 9268,
+        "p50": 1.1,
+        "p95": 6.7,
+        "p99": 8.1,
+        "max": 63.9,
+        "mean": 1.87
+      },
+      "perRunP50Ms": {
+        "runs": 5,
+        "median": 1.1,
+        "p95": 1.26,
+        "min": 1.1,
+        "max": 1.3,
+        "values": [1.1, 1.3, 1.1, 1.1, 1.1]
+      },
+      "perRunP95Ms": {
+        "runs": 5,
+        "median": 6.7,
+        "p95": 7.2,
+        "min": 6.3,
+        "max": 7.3,
+        "values": [6.5, 7.3, 6.7, 6.8, 6.3]
+      },
+      "perRunP99Ms": {
+        "runs": 5,
+        "median": 8.1,
+        "p95": 8.54,
+        "min": 7.2,
+        "max": 8.65,
+        "values": [7.81, 8.65, 8.1, 8.1, 7.2]
+      }
+    },
+    "scrollFrameInterval": {
+      "pooledMs": {
+        "n": 9268,
+        "p50": 8.3,
+        "p95": 15.8,
+        "p99": 17.7,
+        "max": 83.4,
+        "mean": 8.98
+      },
+      "perRunP95Ms": {
+        "runs": 5,
+        "median": 15.93,
+        "p95": 16.5,
+        "min": 10.4,
+        "max": 16.6,
+        "values": [15.2, 16.6, 16.1, 15.93, 10.4]
+      }
+    },
+    "keypressToPaint": {
+      "pooledMs": {
+        "n": 1000,
+        "p50": 3.8,
+        "p95": 5.91,
+        "p99": 16.41,
+        "max": 53.8,
+        "mean": 4.29
+      },
+      "perRunP50Ms": {
+        "runs": 5,
+        "median": 3.6,
+        "p95": 4.08,
+        "min": 3.3,
+        "max": 4.1,
+        "values": [3.6, 4.1, 3.6, 4, 3.3]
+      },
+      "perRunP95Ms": {
+        "runs": 5,
+        "median": 5.12,
+        "p95": 9.86,
+        "min": 5,
+        "max": 10.01,
+        "values": [9.24, 5, 10.01, 5.12, 5.12]
+      }
+    }
+  },
+  "runs": [
+    {
+      "run": 1,
+      "coldStartMs": 3424.7845000000016,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 6,
+        "rssMb": 1014.34375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 248.6
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 90.3
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 46.8
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 223.6
+          },
+          "server-or-child": {
+            "processes": 2,
+            "rssMb": 405
+          }
+        },
+        "footprintMb": 1035.8
+      },
+      "displayHz": 120.48192771084074,
+      "threadOpenMs": 209.44704199999978,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 681.5,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 172.8
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 66.5
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 44.3
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 191.2
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 206.7
+          }
+        },
+        "footprintMb": 675.9
+      },
+      "memoryAfterScroll": {
+        "processes": 5,
+        "rssMb": 512.6875,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 102.4
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 63.2
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 29.9
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 239
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 78.2
+          }
+        },
+        "footprintMb": 867.9
+      },
+      "scroll": {
+        "frameWorkMs": {
+          "n": 1889,
+          "p50": 1.1,
+          "p95": 6.5,
+          "p99": 7.81,
+          "max": 27.6,
+          "mean": 1.82
+        },
+        "frameIntervalMs": {
+          "n": 1889,
+          "p50": 8.3,
+          "p95": 15.2,
+          "p99": 17.6,
+          "max": 59,
+          "mean": 8.9
+        },
+        "frames": 1889,
+        "scrolledPx": 151855,
+        "gestures": 17,
+        "timelineHeightPx": [25472, 75422],
+        "framesOver16_7ms": 3,
+        "framesOver8ms": 14
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 3.6,
+          "p95": 9.24,
+          "p99": 16.58,
+          "max": 41.8,
+          "mean": 4.34
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.3,
+          "p95": 0.41,
+          "p99": 1.25,
+          "max": 35.9,
+          "mean": 0.52
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
+    },
+    {
+      "run": 2,
+      "coldStartMs": 2142.087083000006,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 7,
+        "rssMb": 1042.734375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 253.7
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 90.6
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 47
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 245.8
+          },
+          "server-or-child": {
+            "processes": 3,
+            "rssMb": 405.6
+          }
+        },
+        "footprintMb": 1041.1
+      },
+      "displayHz": 120.48192771084074,
+      "threadOpenMs": 320.9774170000019,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 686.03125,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 174
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 68.4
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 44.3
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 192.6
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 206.7
+          }
+        },
+        "footprintMb": 679.1
+      },
+      "memoryAfterScroll": {
+        "processes": 5,
+        "rssMb": 591.640625,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 152.1
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 76.6
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 43.4
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 216.4
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 103.2
+          }
+        },
+        "footprintMb": 882
+      },
+      "scroll": {
+        "frameWorkMs": {
+          "n": 1851,
+          "p50": 1.3,
+          "p95": 7.3,
+          "p99": 8.65,
+          "max": 20,
+          "mean": 2.02
+        },
+        "frameIntervalMs": {
+          "n": 1851,
+          "p50": 8.4,
+          "p95": 16.6,
+          "p99": 18.05,
+          "max": 65.4,
+          "mean": 9.16
+        },
+        "frames": 1851,
+        "scrolledPx": 151860,
+        "gestures": 17,
+        "timelineHeightPx": [25472, 75422],
+        "framesOver16_7ms": 2,
+        "framesOver8ms": 38
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 4.1,
+          "p95": 5,
+          "p99": 11.61,
+          "max": 27.2,
+          "mean": 4.4
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.3,
+          "p95": 0.5,
+          "p99": 0.6,
+          "max": 3.2,
+          "mean": 0.36
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
+    },
+    {
+      "run": 3,
+      "coldStartMs": 2192.874959000008,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 6,
+        "rssMb": 996.765625,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 255.1
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 91.4
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 47.1
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 221.8
+          },
+          "server-or-child": {
+            "processes": 2,
+            "rssMb": 381.3
+          }
+        },
+        "footprintMb": 1042.7
+      },
+      "displayHz": 120.48192771084074,
+      "threadOpenMs": 198.71395800000755,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 677.875,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 171.5
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 64.3
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 42.8
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 192.9
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 206.4
+          }
+        },
+        "footprintMb": 691
+      },
+      "memoryAfterScroll": {
+        "processes": 5,
+        "rssMb": 662.828125,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 149.2
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 77.9
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 44.1
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 288.8
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 102.9
+          }
+        },
+        "footprintMb": 877.1
+      },
+      "scroll": {
+        "frameWorkMs": {
+          "n": 1846,
+          "p50": 1.1,
+          "p95": 6.7,
+          "p99": 8.1,
+          "max": 20.6,
+          "mean": 1.91
+        },
+        "frameIntervalMs": {
+          "n": 1846,
+          "p50": 8.3,
+          "p95": 16.1,
+          "p99": 17.35,
+          "max": 83.4,
+          "mean": 9.03
+        },
+        "frames": 1846,
+        "scrolledPx": 151853,
+        "gestures": 17,
+        "timelineHeightPx": [25472, 75422],
+        "framesOver16_7ms": 3,
+        "framesOver8ms": 20
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 3.6,
+          "p95": 10.01,
+          "p99": 22.02,
+          "max": 40.7,
+          "mean": 4.46
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.3,
+          "p95": 0.5,
+          "p99": 2.01,
+          "max": 16.7,
+          "mean": 0.43
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
+    },
+    {
+      "run": 4,
+      "coldStartMs": 1749.7504999999946,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 7,
+        "rssMb": 1157.578125,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 326
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 97.3
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 52.8
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 268.4
+          },
+          "server-or-child": {
+            "processes": 3,
+            "rssMb": 413
+          }
+        },
+        "footprintMb": 1037.4
+      },
+      "displayHz": 120.48192771084403,
+      "threadOpenMs": 182.0588749999879,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 697.328125,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 175.6
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 65.8
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 43.8
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 201.5
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 210.7
+          }
+        },
+        "footprintMb": 685.1
+      },
+      "memoryAfterScroll": {
+        "processes": 5,
+        "rssMb": 507.25,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 112.9
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 59.4
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 23.9
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 244.4
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 66.7
+          }
+        },
+        "footprintMb": 865.1
+      },
+      "scroll": {
+        "frameWorkMs": {
+          "n": 1738,
+          "p50": 1.1,
+          "p95": 6.8,
+          "p99": 8.1,
+          "max": 63.9,
+          "mean": 1.91
+        },
+        "frameIntervalMs": {
+          "n": 1738,
+          "p50": 8.3,
+          "p95": 15.93,
+          "p99": 17.9,
+          "max": 74.6,
+          "mean": 9.06
+        },
+        "frames": 1738,
+        "scrolledPx": 145759,
+        "gestures": 16,
+        "timelineHeightPx": [25472, 75422],
+        "framesOver16_7ms": 2,
+        "framesOver8ms": 19
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 4,
+          "p95": 5.12,
+          "p99": 11.99,
+          "max": 53.8,
+          "mean": 4.57
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.3,
+          "p95": 0.4,
+          "p99": 0.9,
+          "max": 4.9,
+          "mean": 0.35
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
+    },
+    {
+      "run": 5,
+      "coldStartMs": 2536.0349169999827,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 7,
+        "rssMb": 1037.1875,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 234.5
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 90.6
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 47.3
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 256.9
+          },
+          "server-or-child": {
+            "processes": 3,
+            "rssMb": 407.8
+          }
+        },
+        "footprintMb": 1057.7
+      },
+      "displayHz": 120.48192771084074,
+      "threadOpenMs": 203.70054200000595,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 787.109375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 192.1
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 77.3
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 47.2
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 231.8
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 238.6
+          }
+        },
+        "footprintMb": 621.3
+      },
+      "memoryAfterScroll": {
+        "processes": 5,
+        "rssMb": 702,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 151.3
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 77.6
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 44
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 328
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 101.2
+          }
+        },
+        "footprintMb": 838
+      },
+      "scroll": {
+        "frameWorkMs": {
+          "n": 1944,
+          "p50": 1.1,
+          "p95": 6.3,
+          "p99": 7.2,
+          "max": 12.7,
+          "mean": 1.7
+        },
+        "frameIntervalMs": {
+          "n": 1944,
+          "p50": 8.3,
+          "p95": 10.4,
+          "p99": 16.9,
+          "max": 26.6,
+          "mean": 8.77
+        },
+        "frames": 1944,
+        "scrolledPx": 151853,
+        "gestures": 17,
+        "timelineHeightPx": [25472, 75422],
+        "framesOver16_7ms": 0,
+        "framesOver8ms": 3
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 3.3,
+          "p95": 5.12,
+          "p99": 11.4,
+          "max": 16.2,
+          "mean": 3.68
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.3,
+          "p95": 0.4,
+          "p99": 0.5,
+          "max": 2.2,
+          "mean": 0.3
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
+    }
+  ]
+}
