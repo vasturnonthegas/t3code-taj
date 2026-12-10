@@ -198,11 +198,10 @@ Before authenticating, a client can fetch the server descriptor:
 
 This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to its bundled Node server, and how GPUI can do the exact same thing:
 
-1. **Generate secrets in the desktop host** (`apps/desktop/src/backend/DesktopBackendConfiguration.ts:544-565`):
-   - Generate a random `desktopBootstrapSecret` (and `desktopBootstrapToken` fallback; optional `desktopReadinessSecret` for WSL/no-control-FD launches).
+1. **Prepare the launch credentials.** Electron generates a random `desktopBootstrapSecret` once per host service and derives `desktopBootstrapToken` from that secret and the current time window (step 4). It is not an independent random fallback. A launch without the control FD also needs a fresh, separate `desktopReadinessSecret` (`apps/desktop/src/backend/DesktopBackendConfiguration.ts:544-556,805-839`).
 2. **Spawn the Node server with `--bootstrap-fd 3`** (or `--bootstrap-fd 0` / `stdin` on WSL where extra FDs are dropped; `DesktopBackendConfiguration.ts:567-591`, `DesktopBackendManager.ts:82,517-528`):
    - Write **one newline-delimited JSON object** matching `DesktopBackendBootstrap` (`packages/contracts/src/desktopBootstrap.ts:10-36`) to the bootstrap FD, then close it.
-   - Minimal required fields:
+   - Example for a launch using the HTTP readiness proof rather than a control FD:
      ```json
      {
        "mode": "desktop",
@@ -210,16 +209,17 @@ This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to 
        "port": 3773,
        "t3Home": "/path/to/t3-home",
        "host": "127.0.0.1",
-       "desktopBootstrapToken": "<random-fallback-token>",
+       "desktopBootstrapToken": "<current-hex-hmac>",
        "desktopBootstrapSecret": "<random-hmac-secret>",
+       "desktopReadinessSecret": "<fresh-per-launch-secret>",
        "tailscaleServeEnabled": false,
        "tailscaleServePort": 443
      }
      ```
    - The server reads one line (1,000 ms timeout) via `readBootstrapEnvelope` (`apps/server/src/bootstrap.ts:74-146`) and binds `config.desktopBootstrapSecret` / `config.desktopBootstrapToken` (`apps/server/src/cli/config.ts:392-394,550-552`).
-3. **(Optional) Verify launch readiness** when using `desktopReadinessSecret`:
-   - `GET /.well-known/t3/desktop-readiness?challenge=<random>` (`packages/shared/src/desktopReadinessProof.ts:6-29`, `apps/server/src/http.ts:586-605`).
-   - Server responds `200 text/plain` with lowercase hex `HMAC-SHA256(key = utf8(desktopReadinessSecret), msg = utf8("t3-desktop-readiness:" + challenge))`.
+3. **Verify that the listener belongs to the spawned child before sending a credential over HTTP.** Discovery (§2.1) tells you the listener's advertised protocol; a descriptor returning 200 on a fixed port does not identify the child. Electron waits for readiness before computing the exchange credential and checks readiness again on each exchange attempt (`apps/desktop/src/backend/DesktopLocalEnvironmentAuth.ts:84-110`).
+   - Local Electron: wait for `serverReady` on the child's private control FD (FD 5), sent after HTTP starts (`apps/desktop/src/backend/DesktopBackendManager.ts:550-562,640-655`).
+   - WSL/no control FD: send a fresh random challenge to `GET /.well-known/t3/desktop-readiness?challenge=<challenge>`. Verify the response is 200 **and** its body matches hex `HMAC-SHA256(key = utf8(desktopReadinessSecret), msg = utf8("t3-desktop-readiness:" + challenge))` for this launch. The secret is never sent in the URL. Abort on child exit or readiness timeout; do not fall back to discovery (`apps/desktop/src/backend/DesktopBackendConfiguration.ts:818-831`, `packages/shared/src/desktopReadinessProof.ts:6-29`, `apps/server/src/http.ts:586-605`).
 4. **Derive the current rotating desktop bootstrap token** (`packages/shared/src/desktopBootstrapToken.ts:6-36`):
    - Window size: `DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS = 12 * 60 * 60 * 1000` (`43,200,000` ms = 12 hours).
    - Window index: `window = floor(nowEpochMs / 43_200_000)`.
@@ -252,7 +252,7 @@ This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to 
 1. A pairing URL looks like `http(s)://<host>/pair#token=<12-char-code>` (`apps/server/src/auth/EnvironmentAuth.ts:1550-1554`). The code is 12 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (`packages/contracts/src/auth.ts:293-294`), with a 5-minute TTL (`DEFAULT_ONE_TIME_TOKEN_TTL_MINUTES`, `apps/server/src/auth/PairingGrantStore.ts:326`) or 24h for dev startup (`PairingGrantStore.ts:345`).
 2. **Bearer or DPoP exchange via `POST /oauth/token`** (`apps/server/src/auth/http.ts:380-469`, `EnvironmentAuth.ts:1145-1214`):
    - Same `application/x-www-form-urlencoded` body as Path A, with `subject_token=<pairing-code>` and optional space-separated `scope` (narrowing only — unknown scopes are stripped, empty intersection returns `400 invalid_scope` / `scope_not_granted` before consuming the code).
-   - **Without `DPoP` header:** issues a 30-day `Bearer` token (`DEFAULT_SESSION_TTL`, `apps/server/src/auth/SessionStore.ts:492`).
+   - **Without `DPoP` header:** an ordinary unbound pairing code yields a 30-day `Bearer` token (`apps/server/src/auth/SessionStore.ts:492`). A code issued with `bindToSessionKey` requires a proof from the matching key at exchange. An absent or mismatched key fails; it cannot downgrade the grant to Bearer (`apps/server/src/auth/http.ts:518-525`, `apps/server/src/auth/PairingGrantStore.ts:646-655,696-700`).
    - **With `DPoP: <compact ES256 JWT>` header:** binds the session to the client's P-256 public key thumbprint (`token_type: "DPoP"`, 1-hour access token TTL `RENEWABLE_ACCESS_TOKEN_TTL`, `EnvironmentAuth.ts:95,1185`). If the pairing grant is a plain one-time pairing link (`method === "one-time-token"`, `subject === "one-time-token"`), the server marks it renewable (`rnw: 1`) with a sliding 30-day renewal window (`RENEWABLE_SESSION_WINDOW`, `EnvironmentAuth.ts:96,1173-1188`).
 3. **Browser cookie exchange** (not needed by GPUI): `POST /api/auth/browser-session` with JSON `{ "credential": "<token>" }` sets an `HttpOnly; SameSite=Lax; Path=/` cookie (`apps/server/src/auth/http.ts:216-241,328-378`). Cookie auth enforces browser `Origin` checks (`EnvironmentAuth.ts:802-821,894-903`).
 4. **Reusable dev credential** (`apps/server/src/auth/ReusableDevAuth.ts:14-33`): When running in `mode === "web"` with `--dev-url` and `T3CODE_DEV_AUTH_TOKEN`, that token can be presented directly as a `subject_token` at `/oauth/token` or as a `Bearer` token. Ignored in `desktop` mode and production servers.
@@ -261,24 +261,24 @@ This is how Electron (`apps/desktop/src/backend/*`) spawns and authenticates to 
 
 `authenticateWebSocketUpgrade(request, "rpc")` (`apps/server/src/auth/EnvironmentAuth.ts:1590-1642`) checks credentials in this exact precedence order:
 
-1. **Query `?wsTicket=<ticket>`** (with optional `&dpop=<proof>` or `DPoP` header if DPoP-bound):
+1. **A nonblank `wsTicket` takes precedence over cookies and Authorization.** An invalid ticket, wrong audience, or failed ticket proof rejects the upgrade; the server does not retry with another credential (`apps/server/src/auth/EnvironmentAuth.ts:1597-1641`).
    - Minted over authenticated HTTP via `POST /api/auth/websocket-ticket/rpc` (`packages/contracts/src/environmentHttp.ts:643-649`, `apps/server/src/auth/http.ts:484-497`), returning `{ "ticket": "<payload>.<sig>", "expiresAt": "<ISO-UTC>" }` (`packages/contracts/src/auth.ts:253-257`). Older servers lacking `/:use` return 404 → fall back to `POST /api/auth/websocket-ticket` (`packages/client-runtime/src/authorization/remote.ts:201-215`).
    - Ticket TTL: **5 minutes** (`DEFAULT_WEBSOCKET_TOKEN_TTL`, `SessionStore.ts:493,1049-1084`).
-   - For DPoP sessions, the `rpc` ticket embeds `jkt` (proof key thumbprint; `EnvironmentAuth.ts:1569-1571`). At `/ws` upgrade, the server requires a DPoP proof (`DPoP` header or `?dpop=` query param) whose `htm` is `"GET"`, `htu` is the normalized HTTP(S) URL of `/ws` (scheme + host + `/ws`, query & fragment stripped, `packages/shared/src/dpopCommon.ts:11-20`), and `ath = base64url(sha256(wsTicket))` (`EnvironmentAuth.ts:1607-1627`).
+   - For a DPoP session, minting the `rpc` ticket takes a POST proof hashing the **access token**. The ticket embeds `jkt`; upgrading requires a fresh proof by the same key, with `htm: "GET"`, `htu` the HTTP(S) `/ws` URL without query or fragment, and `ath = base64url(sha256(wsTicket))` (hash the **ticket**, not the access token). The server prefers the `DPoP` header over `?dpop=` and consumes the proof's `jti` (`packages/client-runtime/src/authorization/remote.ts:348-374`, `EnvironmentAuth.ts:1567-1571,1607-1627`, `packages/shared/src/dpopCommon.ts:11-20`).
 2. **Direct HTTP upgrade headers (Recommended for GPUI Rust client)** (`EnvironmentAuth.ts:1641` → `authenticateRequest`, `EnvironmentAuth.ts:762-788,886-936`):
-   - If `?wsTicket` is absent, `/ws` accepts the exact same credentials as HTTP routes, in order: `Cookie` (`sessionCookieName`) → `Authorization: Bearer <access_token>` → `Authorization: DPoP <access_token>` (with `DPoP: <proof>` header where `ath = base64url(sha256(access_token))`) → legacy cookie → dev cookie.
+   - Without a nonblank ticket, `/ws` uses ordinary HTTP credential selection: `Cookie` (`sessionCookieName`) → `Authorization: Bearer <access_token>` → `Authorization: DPoP <access_token>` (with `DPoP: <proof>` where `ath = base64url(sha256(access_token))`) → legacy cookie → dev cookie.
    - `packages/client-runtime/src/authorization/remote.ts:279-298` and `service.ts:67-73,270-277` explicitly support `directWebSocketHeaders: true` to send `Authorization: Bearer <token>` on the WebSocket upgrade directly without minting a ticket!
 3. **DPoP proof format** (`packages/shared/src/dpop.ts:13-206`):
    - Compact JWS `<b64url(header)>.<b64url(payload)>.<b64url(raw-64-byte-r||s-ES256-sig)>`.
    - Header: `{ "typ": "dpop+jwt", "alg": "ES256", "jwk": { "kty": "EC", "crv": "P-256", "x": "<b64url-32B>", "y": "<b64url-32B>" } }` (must NOT contain `"d"`).
    - Payload: `{ "htm": "GET"|"POST", "htu": "https://host/path", "jti": "<unique-nonce>", "iat": <unix-seconds>, "ath"?: "<b64url-sha256-of-token>" }`.
    - Thumbprint (`jkt`): `base64url(sha256('{"crv":"P-256","kty":"EC","x":"...","y":"..."}'))` (`dpop.ts:88-104`).
-   - Clock skew limit: `±300 seconds` (`DPOP_MAX_CLOCK_SKEW_SECONDS`, `dpop.ts:19,188-195`). Every `jti` is recorded per thumbprint to block replay (`apps/server/src/auth/dpop.ts:91-130`).
+   - Clock skew limit: `±300 seconds` (`DPOP_MAX_CLOCK_SKEW_SECONDS`, `packages/shared/src/dpop.ts:19,188-195`). Bootstrap exchange checks the proof but does **not** record its `jti`. Successful renewal consumes the `jti`; authenticated DPoP resource requests also consume it to prevent replay. Generate a fresh proof per request (`apps/server/src/auth/http.ts:393-426`, `apps/server/src/auth/dpop.ts:91-137`).
 
 ### 2.4 Token Refresh, Expiry, and Live Socket Invalidation
 
 - **Bearer / Desktop-bootstrap sessions (30-day TTL):** Never self-renew via `/oauth/token` with `subject_token_type=access_token` (`EnvironmentAuth.ts:1171-1176`). For desktop-bootstrap, simply derive a fresh rotating bootstrap token from `desktopBootstrapSecret` and re-exchange at `POST /oauth/token`.
-- **DPoP pairing sessions (1-hour token TTL, 30-day sliding window):** Renew in place via `POST /oauth/token` with `DPoP` header (no `ath` required on `/oauth/token`, `apps/server/src/auth/http.ts:394-425`) and form body:
+- **Renewable DPoP pairing sessions (1-hour token TTL, 30-day sliding window):** Renew in place via `POST /oauth/token` with a fresh `DPoP` header (no `ath` required on `/oauth/token`, `apps/server/src/auth/http.ts:394-425`) and form body:
   - `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`
   - `subject_token=<current-access-token>`
   - `subject_token_type=urn:ietf:params:oauth:token-type:access_token`
@@ -615,7 +615,7 @@ Every RPC in `WsRpcGroup` passes through `RpcScopeAuthorization` middleware (`pa
 
 ## 8. Minimal Worked Example
 
-Annotated end-to-end sequence for a native Rust client connecting to a local server (`http://127.0.0.1:3773`) with `desktop-bootstrap` or a pairing token, using direct `Authorization: Bearer` headers (no `wsTicket` round trip), default `ackWindow=1` (omitted), and unsplit frames (`frameParts` omitted).
+Annotated end-to-end sequence for a native Rust client connecting to a local server (`http://127.0.0.1:3773`) with `desktop-bootstrap` or an unbound pairing code, using direct `Authorization: Bearer` headers (no `wsTicket` round trip), default `ackWindow=1` (omitted), and unsplit frames (`frameParts` omitted).
 
 ### Step 1 — Discover Environment (`HTTP`)
 
@@ -638,7 +638,7 @@ Content-Type: application/json
 }
 ```
 
-Verify `orchestrationProtocolVersion === 2` (`packages/client-runtime/src/connection/compatibility.ts:14-36`).
+Verify `orchestrationProtocolVersion === 2` (`packages/client-runtime/src/connection/compatibility.ts:14-36`). For desktop bootstrap, independently verify child readiness as in §2.2 before step 2.
 
 ### Step 2 — Exchange Bootstrap Credential for Bearer Access Token (`HTTP`)
 
