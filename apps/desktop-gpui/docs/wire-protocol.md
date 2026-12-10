@@ -347,7 +347,7 @@ Send:
 
 - **Single transport owner (`packages/client-runtime/src/connection/supervisor.ts:53-107,233-236`):**
   - Jittered exponential backoff: `ceiling = min(300_000, 1_000 * 2^(failureCount + 1))`, `delayMs = round(ceiling/2 + (ceiling/2) * random())` (`supervisor.ts:233-236`).
-  - Immediate retry after loss of an established session: `250 ms` (`SESSION_LOSS_RETRY_DELAY_MS`, `supervisor.ts:56`).
+  - First loss of an established session on a fresh retry ladder: jittered 125–250 ms, not a fixed 250 ms. It counts toward subsequent backoff (`supervisor.ts:56,1773-1790`).
   - Backoff resets only after staying connected for `30 s` (`BACKOFF_RESET_AFTER_MS`, `supervisor.ts:96`).
   - Timeouts: socket open `15 s` (`SOCKET_OPEN_TIMEOUT`, `session.ts:66`), establishment `15 s` (`supervisor.ts:63`), initial sync `75 s` (`supervisor.ts:65`).
   - **Liveness probe before reconnecting:** Instead of blindly tearing down a socket on wake/unanswered request, call unary `server.probe({})` (`session.ts:889-906`, `apps/server/src/ws.ts:3219-3220`, returns `{ serverTime?: IsoDateTime }`).
@@ -355,33 +355,34 @@ Send:
   - Immediately upon socket open, the client subscribes to **`subscribeServerConfig`**.
   - A session is not considered `ready` until the first `snapshot` event arrives and `config.environment.environmentId === expectedEnvironmentId` (`session.ts:812-819`).
   - The first snapshot's `config.serverTime` also calibrates client clock offset (`session.ts:737-744`).
-- **Mutations are never auto-replayed (`docs/internals/09_connection-runtime.md:78-79`):** If the socket drops while a unary mutation is in flight (`isLostTransportCause`, `packages/client-runtime/src/rpc/client.ts:124-128`), the server may or may not have committed it; idempotency/retry belongs to the caller (e.g., `commandId` on `orchestration.dispatchCommand`).
+- **Reconnect starts a new RPC session, not a continuation of Effect request IDs.** Never resume an old request ID or replay an in-flight mutation. The server may have committed it even if the reply was lost. Reconcile application state before an operation-specific retry (e.g., by `commandId`); resume subscriptions with application cursors, not RPC IDs (`packages/client-runtime/src/rpc/session.ts:805-820`, `packages/client-runtime/src/rpc/client.ts:243-253,357-379`, `docs/internals/09_connection-runtime.md:78-79`).
 - **Durable subscriptions (`subscribeDynamicMapped`, `packages/client-runtime/src/rpc/client.ts:315-523`):** Automatically resubscribe on each new `RpcSession` with freshly computed resume inputs (`makeInput(session)`). Expected `EnvironmentAuthorizationError` failures are **never** auto-retried (`client.ts:144-147,486-490`).
 
 ### 4.2 Shell Sync (`orchestration.subscribeShell`)
 
-- **Sequence space:** Global monotonic SQLite `applicationSequence` (`NonNegativeInt`). Tracked from `snapshot.snapshotSequence`, every delta's `sequence`, and `synchronized.throughSequence`.
+- **Two kinds of `snapshot`.** Test for the presence of `resolvedRepositoryIdentityRoots`, not the length of a row list. An unmarked snapshot is authoritative for the requested shell view: install its structure and `snapshotSequence`. A marked snapshot is metadata-only: its `threads` and `archivedThreads` are deliberately empty. Merge repository identities only, matching existing projects by ID and workspace root (accept explicit null for resolved roots); never replace rows or advance the cursor. Apply enrichment even if its sequence is already current (`apps/server/src/orchestration-v2/ShellStream.ts:785-830,833-840`, `packages/client-runtime/src/state/shellReducer.ts:65-108`).
+- **Sequence space:** Global monotonic SQLite `applicationSequence` (`NonNegativeInt`). Advance on an authoritative snapshot, applied delta, or replay marker with `throughSequence`. A bare `synchronized` marks completion, not a cursor update. The server only emits these markers if `requestCompletionMarker: true` (`apps/server/src/ws.ts:1839-1845,1871-1877`).
 - **Server resume algorithm (`planShellResume`, `apps/server/src/orchestration-v2/ShellStream.ts:45-99`, `apps/server/src/ws.ts:1886-1965`):**
-  1. **`afterSequence` omitted (cold start):** Server emits `{ kind: "snapshot", snapshot, resolvedRepositoryIdentityRoots? }`, then `{ kind: "synchronized" }` (if `requestCompletionMarker: true`), then live deltas (`project.updated`, `project.removed`, `thread.updated`, `thread.patched`, `thread.removed`, `cursor`).
-  2. **`afterSequence === headSequence`:** Zero missed events; emits optional project enrichment refresh, `{ kind: "synchronized", throughSequence: head }`, then live stream.
+  1. **`afterSequence` omitted (cold start):** Server emits an authoritative snapshot, possibly a marked enrichment snapshot, then the optional bare `synchronized` marker and live stream.
+  2. **`afterSequence === headSequence`:** Nothing to replay. After optional enrichment the requested marker is `{ kind: "synchronized" }` **without `throughSequence`**, then the live stream (`apps/server/src/ws.ts:1871-1874,1930-1932,1963`).
   3. **Event replay (`0 < head - afterSequence <= 1000`):** If `afterSequence >= prunedThroughSequence` and stored raw payload bytes `<= 8 MiB` (`SHELL_RESUME_MAX_GAP = 1_000`, `SHELL_REPLAY_PAYLOAD_BUDGET_BYTES = 8 MiB`, `ShellStream.ts:47-49,78-82`), replays coalesced events from the event store, emits `{ kind: "synchronized", throughSequence: head }`, then live tail.
-  4. **Change-log replay:** If past the event caps, queries `ShellChangeLog` (`shellChangesAfter(afterSequence)`, `ShellStream.ts:95-98`) and emits one current row per changed project/thread, then `synchronized`, then live tail.
-  5. **Snapshot fallback:** If cursor > head, pruned, or change-log insufficient, falls back to a full `snapshot` — **unless** client passed `httpSnapshotFallback: true`, in which case server emits `{ kind: "snapshot-required" }` (`apps/server/src/ws.ts:1896-1909`) so the client can download the gzipped snapshot over HTTP (`GET /api/orchestration/shell` with header `x-t3-orchestration-protocol: 2`, `packages/contracts/src/environmentHttp.ts:810-816`) and resubscribe with the new `snapshotSequence`.
+  4. **Change-log replay:** A pruned shell cursor can still use the change log. When pruning or either cap rules out raw event replay, `shellChangesAfter(afterSequence)` can supply current rows/removals for changed entities if it covers the observed head. The requested marker then carries the log's `throughSequence`, even if filtering left no deltas (`ShellStream.ts:76-98`, `apps/server/src/ws.ts:1871-1877,1925-1934`).
+  5. **Snapshot fallback:** If the cursor is ahead, the change log cannot cover the range, or pruning overtakes the cursor during raw replay, the server sends an authoritative snapshot. With `httpSnapshotFallback: true` it instead emits `{ kind: "snapshot-required" }`; download `GET /api/orchestration/shell` with `x-t3-orchestration-protocol: 2` and resubscribe with its `snapshotSequence` (`apps/server/src/ws.ts:1896-1909,1945-1949`, `packages/contracts/src/environmentHttp.ts:810-816`).
 - **Server guarantees & caveats:**
   - The server subscribes to live events _before_ reading persisted state (`apps/server/src/ws.ts:1551,1838`); clients **must** deduplicate overlap by ignoring items with `sequence <= lastAppliedSequence`, and only advance the cursor atomically after applying an item (`docs/internals/09_connection-runtime.md:75-77`).
   - If opting into `omitIdleSubagents: true` or `omitOlderSettled: true`, snapshots are intentionally partial — absence of a thread row does **not** mean deletion (`docs/internals/09_connection-runtime.md:50-57`).
 
 ### 4.3 Thread Detail Sync (`orchestration.subscribeThread`)
 
-- **Sequence space:** Per-thread monotonic `agentSequence` (`NonNegativeInt`).
+- **Sequence space:** The global event-store sequence filtered by thread, not a contiguous per-thread counter. Its high-water is `MAX(sequence)` for that thread's v2 events (zero if none). A jump from 10 to 15 need not mean data loss; use the last applied sequence, not an expected `previous + 1` (`apps/server/src/persistence/OrchestrationEventStore.ts:670-695`).
 - **Server resume algorithm (`decideThreadResume`, `apps/server/src/orchestration-v2/ThreadStream.ts:31-40,119-138`, `apps/server/src/ws.ts:1552-1654`):**
   1. **`afterSequence` omitted:** Sends `{ kind: "snapshot", snapshotSequence, projection, ... }` (bounded window if `acceptBoundedSnapshot: true`, full projection otherwise), optional `{ kind: "synchronized" }` (if `requestCompletionMarker: true`), then live `event` (and `text-delta` if `acceptTextDeltas: true`) items.
-  2. **`afterSequence` present:** Server replays missed events if and only if:
+  2. **`afterSequence` present:** Replay is eligible only within these bounds:
      - `afterSequence <= highWater`,
      - if behind `highWater`, `afterSequence >= prunedThroughSequence`,
      - `eventCount <= 128` (`THREAD_RESUME_MAX_REPLAY_EVENTS`, `ThreadStream.ts:31`),
      - raw stored bytes `<= 1 MiB` (`THREAD_RESUME_MAX_RAW_PAYLOAD_BYTES`, `ThreadStream.ts:36`) and encoded wire bytes `<= 1 MiB` (`THREAD_RESUME_MAX_REPLAY_ENCODED_BYTES`, `ThreadStream.ts:33`).
-       Otherwise, falls back transparently to emitting a fresh `snapshot` item!
+       Passing the caps does not guarantee replay. A retained create event for an existing thread forces a snapshot; so does pruning that overtakes the cursor while the server reads the range. Accept a fresh snapshot on any resume (`apps/server/src/ws.ts:1604-1635`).
 - **Client reducer behavior (`packages/client-runtime/src/state/threadStream.ts:45-94`):**
   - `kind === "snapshot"`: replaces thread projection and sets `sequence = item.snapshotSequence`.
   - `kind === "synchronized"` or `item.sequence <= state.sequence`: ignored (deduped).
