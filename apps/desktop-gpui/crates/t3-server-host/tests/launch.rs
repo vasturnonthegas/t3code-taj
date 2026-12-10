@@ -7,13 +7,16 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use t3_server_host::{HostEvent, ReadinessMode, ServerHost, ServerHostConfig, ServerLayout};
+use t3_server_host::{
+    DatabaseMigrationProgress, HostEvent, ReadinessMode, ServerHost, ServerHostConfig, ServerLayout,
+};
 use tungstenite::client::IntoClientRequest;
 use tungstenite::http::header::AUTHORIZATION;
 
@@ -53,12 +56,20 @@ fn next_event(
 }
 
 fn process_exists(pid: u32) -> bool {
-    // SAFETY: signal 0 only checks existence.
-    unsafe { libc::kill(pid as i32, 0) == 0 }
+    unsafe { libc::getpgid(pid as i32) >= 0 }
 }
 
 fn group_exists(pid: u32) -> bool {
-    unsafe { libc::kill(-(pid as i32), 0) == 0 }
+    // Read the process table instead of issuing even signal 0 against a freed PGID.
+    let list = Command::new("ps")
+        .args(["-A", "-o", "pgid="])
+        .output()
+        .unwrap();
+    assert!(list.status.success());
+    String::from_utf8(list.stdout)
+        .unwrap()
+        .lines()
+        .any(|line| line.trim().parse() == Ok(pid))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -264,6 +275,97 @@ fn exit_78_stops_supervision_instead_of_restarting() {
     assert!(!host.snapshot().desired_running);
     host.shutdown();
     std::fs::remove_dir_all(root).unwrap();
+}
+
+fn scripted_host(body: &str) -> (ServerHost, std::fs::File, PathBuf) {
+    let (config, root) = impostor_config(ReadinessMode::ControlChannel, false, 0);
+    let path = root.join("steps");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&path)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let steps = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .unwrap();
+    std::fs::write(
+        &config.node,
+        format!("#!/bin/sh\nexec 4<steps\nread -r _ <&4\n{body}\n"),
+    )
+    .unwrap();
+    (ServerHost::launch(config).unwrap(), steps, root)
+}
+
+#[test]
+fn migration_screen_tracks_output_and_clears_on_finish_and_exit() {
+    let (host, mut steps, root) = scripted_host(
+        r#"while IFS= read -r line <&4; do
+              case "$line" in
+                exit) exit 78 ;;
+                *) printf '%s\n' "$line" >&2 ;;
+              esac
+           done"#,
+    );
+    let events = host.events();
+    writeln!(steps, "start").unwrap();
+    for (line, current) in [
+        ("Upgrading database (1 of 3)", Some(1)),
+        (r#"Upgrading database progress="2 of 3""#, Some(2)),
+        ("Migrations ran successfully", None),
+        (
+            r#"{"message":"Upgrading database","progress": "3 of 3"}"#,
+            Some(3),
+        ),
+        ("exit", None),
+    ] {
+        writeln!(steps, "{line}").unwrap();
+        let expected = current.map(|current| DatabaseMigrationProgress { current, total: 3 });
+        let event = next_event(&events, Duration::from_secs(5), |e| {
+            matches!(e, HostEvent::DatabaseMigrationProgress(_))
+        });
+        assert_eq!(event, HostEvent::DatabaseMigrationProgress(expected));
+        assert_eq!(host.snapshot().migration_progress, expected);
+    }
+    host.shutdown();
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn restart_failure_includes_only_the_failing_runs_last_4000_chars() {
+    for code in [1, 77] {
+        let (host, mut steps, root) =
+            scripted_host(&format!("printf '%04005d:end:%s' 0 $$ >&2\nexit {code}"));
+        let events = host.events();
+        writeln!(steps, "start").unwrap();
+        let mut exited = None;
+        let mut attempt = 0;
+        let HostEvent::StartupFailure(failure) =
+            next_event(&events, Duration::from_secs(10), |e| {
+                match e {
+                    HostEvent::Exited { pid, .. } => exited = Some(*pid),
+                    HostEvent::RestartScheduled { attempt: n, .. } => {
+                        attempt = *n;
+                        writeln!(steps, "start").unwrap();
+                    }
+                    HostEvent::StartupFailure(_) => return true,
+                    _ => {}
+                }
+                false
+            })
+        else {
+            unreachable!()
+        };
+        let suffix = format!(":end:{}", exited.unwrap());
+        assert_eq!(failure.managed_policy, code == 77);
+        assert_eq!(attempt, if code == 77 { 1 } else { 3 });
+        assert_eq!(failure.output, "0".repeat(4000 - suffix.len()) + &suffix);
+        host.shutdown();
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

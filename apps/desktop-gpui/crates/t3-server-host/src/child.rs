@@ -67,60 +67,86 @@ pub struct SpawnSpec {
 }
 
 pub struct Spawned {
-    pub group: ProcessGroup,
+    pub group: Arc<ProcessGroup>,
     pub control: Option<File>,
     pub stdout: ChildStdout,
     pub stderr: ChildStderr,
 }
 
 /// Signals reach the group only while its leader is unreaped, so the pid cannot have been reused.
-#[derive(Clone)]
 pub struct ProcessGroup {
     pid: i32,
-    leader_reaped: Arc<Mutex<bool>>,
+    leader_reaped: Mutex<bool>,
+    #[cfg(test)]
+    before_kill: Option<Box<dyn Fn(i32, i32) + Send + Sync>>,
 }
 
 impl ProcessGroup {
+    fn new(pid: i32) -> Self {
+        Self {
+            pid,
+            leader_reaped: Mutex::new(false),
+            #[cfg(test)]
+            before_kill: None,
+        }
+    }
+
     pub fn pid(&self) -> u32 {
         self.pid as u32
     }
 
-    /// Signals the group if the leader has not been reaped. Returns whether a signal was sent.
-    pub fn signal_while_leader_alive(&self, signal: i32) -> bool {
+    /// `setsid` makes the child the permanent leader. Serialize even signal 0 with `waitpid`.
+    pub fn signal(&self, signal: i32) -> bool {
         let reaped = self.leader_reaped.lock().unwrap_or_else(|e| e.into_inner());
         if *reaped {
             return false;
         }
-        // SAFETY: plain syscall; the unreaped leader keeps `pid` and its group id ours.
-        unsafe {
-            if libc::kill(-self.pid, signal) != 0 {
-                libc::kill(self.pid, signal);
-            }
+        #[cfg(test)]
+        if let Some(observe) = &self.before_kill {
+            observe(-self.pid, signal);
         }
-        true
+        unsafe { libc::kill(-self.pid, signal) == 0 }
     }
 
-    /// After the leader exits, stops anything left in its group: SIGTERM, up to `grace`, then
-    /// SIGKILL (Effect's release of an exited, group-owning child). EPERM means only zombies remain.
-    pub fn sweep_after_exit(&self, grace: Duration) {
-        let alive = || unsafe { libc::kill(-self.pid, 0) == 0 };
-        if !alive() {
+    fn sweep_before_reap(&self, grace: Duration) {
+        // Darwin returns EPERM for a group containing only the unreaped zombie leader.
+        if !self.signal(libc::SIGTERM) {
             return;
         }
-        // SAFETY: plain syscalls on our own group id; members keep it from being reused.
-        unsafe { libc::kill(-self.pid, libc::SIGTERM) };
-        let deadline = Instant::now() + grace;
-        while alive() && Instant::now() < deadline {
-            thread::sleep(GROUP_POLL_INTERVAL);
-        }
-        if alive() {
-            unsafe { libc::kill(-self.pid, libc::SIGKILL) };
-            let deadline = Instant::now() + Duration::from_secs(1);
-            while alive() && Instant::now() < deadline {
+        let wait = |duration| {
+            let deadline = Instant::now() + duration;
+            while self.signal(0) {
+                // On Linux even a lone zombie passes kill(-pgid, 0).
+                #[cfg(target_os = "linux")]
+                if !linux_has_other_group_members(self.pid).unwrap_or(true) {
+                    break;
+                }
+                if Instant::now() >= deadline {
+                    break;
+                }
                 thread::sleep(GROUP_POLL_INTERVAL);
             }
+        };
+        wait(grace);
+        // Also covers a member that forked as the Linux process-table scan passed it.
+        if self.signal(libc::SIGKILL) {
+            wait(Duration::from_secs(1));
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+fn linux_has_other_group_members(leader: i32) -> io::Result<bool> {
+    for entry in std::fs::read_dir("/proc")? {
+        let name = entry?.file_name();
+        let Some(pid) = name.to_str().and_then(|s| s.parse::<i32>().ok()) else {
+            continue;
+        };
+        if pid != leader && unsafe { libc::getpgid(pid) } == leader {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn high_cloexec_dup(fd: OwnedFd) -> io::Result<OwnedFd> {
@@ -200,16 +226,15 @@ pub fn spawn(
     let _ = bootstrap_write.write_all(spec.bootstrap_line.as_bytes());
     drop(bootstrap_write);
 
-    let leader_reaped = Arc::new(Mutex::new(false));
-    let watcher_reaped = Arc::clone(&leader_reaped);
-    let group = ProcessGroup { pid, leader_reaped };
+    let group = Arc::new(ProcessGroup::new(pid));
+    let watcher_group = Arc::clone(&group);
     let watcher = thread::Builder::new()
         .name(format!("t3-server-exit-{pid}"))
-        .spawn(move || on_exit(wait_for_exit(pid, &watcher_reaped)));
+        .spawn(move || on_exit(wait_for_exit(&watcher_group, super::TERMINATE_GRACE)));
     if let Err(error) = watcher {
         // Without a watcher nobody could reap or report this child; do not leave it running.
-        group.signal_while_leader_alive(libc::SIGKILL);
-        let _ = wait_for_exit(pid, &group.leader_reaped);
+        group.signal(libc::SIGKILL);
+        let _ = wait_for_exit(&group, super::TERMINATE_GRACE);
         return Err(error);
     }
 
@@ -221,9 +246,10 @@ pub fn spawn(
     })
 }
 
-/// Blocks until `pid` exits without reaping it, marks it reaped under the lock that guards
-/// signalling, then reaps it. A signal can therefore never reach a recycled pid.
-fn wait_for_exit(pid: i32, leader_reaped: &Mutex<bool>) -> ExitStatus {
+/// An empty group's numeric id could be reused after reap (NodeChildProcessSpawner.ts:32-33).
+/// The sole waiter keeps the leader a zombie until the last group sweep syscall has returned.
+fn wait_for_exit(group: &ProcessGroup, grace: Duration) -> ExitStatus {
+    let pid = group.pid;
     loop {
         // SAFETY: zeroed siginfo_t is a valid out-parameter for waitid.
         let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
@@ -235,11 +261,18 @@ fn wait_for_exit(pid: i32, leader_reaped: &Mutex<bool>) -> ExitStatus {
                 libc::WEXITED | libc::WNOWAIT,
             )
         };
-        if result == 0 || io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+        if result == 0 {
+            group.sweep_before_reap(grace);
+            break;
+        }
+        if io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
             break;
         }
     }
-    let mut reaped = leader_reaped.lock().unwrap_or_else(|e| e.into_inner());
+    let mut reaped = group
+        .leader_reaped
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let mut raw = 0;
     loop {
         // SAFETY: reaps our own child.
@@ -253,5 +286,58 @@ fn wait_for_exit(pid: i32, leader_reaped: &Mutex<bool>) -> ExitStatus {
         ExitStatus::Signal(libc::WTERMSIG(raw))
     } else {
         ExitStatus::Code(libc::WEXITSTATUS(raw))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exit_watcher_sweeps_grandchild_before_reaping_leader() {
+        // The background sleep inherits the pipe; EOF proves it died, without probing a stale pid.
+        let mut child = Command::new("sh")
+            .args(["-c", "trap '' TERM; sleep 8 & exit 17"])
+            .process_group(0)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let pid = child.id() as i32;
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut group = ProcessGroup::new(pid);
+        group.before_kill = Some(Box::new({
+            let calls = Arc::clone(&calls);
+            move |target, signal| {
+                assert_eq!(target, -pid);
+                let mut info = unsafe { std::mem::zeroed() };
+                let result = unsafe {
+                    libc::waitid(
+                        libc::P_PID,
+                        pid as libc::id_t,
+                        &mut info,
+                        libc::WEXITED | libc::WNOWAIT | libc::WNOHANG,
+                    )
+                };
+                let reaped = result != 0;
+                calls.lock().unwrap().push((signal, reaped));
+                assert!(!reaped, "must not issue a syscall against a recycled pgid");
+                assert_eq!(unsafe { info.si_pid() }, pid, "sweep must follow exit");
+            }
+        }));
+        assert_eq!(
+            wait_for_exit(&group, Duration::from_millis(200)),
+            ExitStatus::Code(17)
+        );
+        assert!(!group.signal(libc::SIGKILL), "late stop must not signal");
+        assert_eq!(child.wait().unwrap_err().raw_os_error(), Some(libc::ECHILD));
+        assert!(calls.lock().unwrap().contains(&(libc::SIGTERM, false)));
+        assert!(calls.lock().unwrap().contains(&(libc::SIGKILL, false)));
+        let mut pipe = libc::pollfd {
+            fd: child.stdout.as_ref().unwrap().as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        assert_eq!(unsafe { libc::poll(&mut pipe, 1, 500) }, 1);
+        assert_ne!(pipe.revents & libc::POLLHUP, 0);
     }
 }

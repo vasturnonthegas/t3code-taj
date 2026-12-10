@@ -14,11 +14,11 @@ mod child;
 pub mod config;
 pub mod crypto;
 mod http;
+mod output;
 
-use std::collections::VecDeque;
 use std::fmt;
 use std::fs::{File, OpenOptions};
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{self, BufRead, BufReader, Write};
 use std::net::{SocketAddr, SocketAddrV4};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -33,14 +33,14 @@ pub use config::{
 
 use child::{ExitStatus, ProcessGroup, SpawnSpec};
 use config::LaunchSecrets;
+pub use output::DatabaseMigrationProgress;
+use output::RunOutput;
 
 /// `INITIAL_RESTART_DELAY` / `MAX_RESTART_DELAY` (`DesktopBackendManager.ts:43-44`).
 const INITIAL_RESTART_DELAY: Duration = Duration::from_millis(500);
 const MAX_RESTART_DELAY: Duration = Duration::from_secs(10);
 /// `STARTUP_FAILURE_RESTART_ATTEMPTS` (`DesktopBackendManager.ts:61`).
 const STARTUP_FAILURE_RESTART_ATTEMPTS: u32 = 3;
-/// `STARTUP_FAILURE_OUTPUT_CHARS` (`DesktopBackendManager.ts:62`).
-const STARTUP_FAILURE_OUTPUT_CHARS: usize = 4_000;
 /// `DEFAULT_BACKEND_TERMINATE_GRACE` (`DesktopBackendManager.ts:51`).
 const TERMINATE_GRACE: Duration = Duration::from_secs(5);
 /// Readiness poll interval and per-request timeout (`DesktopBackendManager.ts:48-49`).
@@ -57,11 +57,6 @@ const LISTENER_PROOF_TIMEOUT: Duration = Duration::from_secs(5);
 /// `SERVER_EXIT_CODE_*` (`packages/contracts/src/desktopBootstrap.ts:5-8`).
 pub const SERVER_EXIT_CODE_STATE_DIR_OWNED: i32 = 78;
 pub const SERVER_EXIT_CODE_MANAGED_POLICY: i32 = 77;
-/// `packages/shared/src/databaseMigrationLog.ts:5-7`.
-const MIGRATIONS_STARTED: &str = "Running database migrations";
-const MIGRATION_PROGRESS: &str = "Upgrading database";
-const MIGRATIONS_FINISHED: &str = "Migrations ran successfully";
-const OUTPUT_TAIL_BYTES: usize = 4 * STARTUP_FAILURE_OUTPUT_CHARS;
 
 /// What a client needs to talk to the ready server.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -92,6 +87,8 @@ pub enum HostEvent {
         pid: u32,
     },
     Ready(Connection),
+    /// Startup migration step changed; `None` clears the migration screen.
+    DatabaseMigrationProgress(Option<DatabaseMigrationProgress>),
     Exited {
         pid: u32,
         reason: String,
@@ -118,6 +115,7 @@ pub enum HostEvent {
 pub struct Snapshot {
     pub desired_running: bool,
     pub ready: bool,
+    pub migration_progress: Option<DatabaseMigrationProgress>,
     pub active_pid: Option<u32>,
     pub restart_attempt: u32,
     pub restart_scheduled: bool,
@@ -156,6 +154,7 @@ impl std::error::Error for HostError {}
 struct State {
     desired_running: bool,
     ready: bool,
+    migration_progress: Option<DatabaseMigrationProgress>,
     active_pid: Option<u32>,
     restart_attempt: u32,
     restart_scheduled: bool,
@@ -280,6 +279,7 @@ impl ServerHost {
         Snapshot {
             desired_running: state.desired_running,
             ready: state.ready,
+            migration_progress: state.migration_progress,
             active_pid: state.active_pid,
             restart_attempt: state.restart_attempt,
             restart_scheduled: state.restart_scheduled,
@@ -373,13 +373,14 @@ struct Supervisor {
 impl Supervisor {
     fn run(mut self) {
         loop {
+            let output = Arc::new(RunOutput::new(Arc::clone(&self.shared)));
             let (reason, code) = if !self.entry.entry.is_file() {
                 (
                     format!("missing server entry at {}", self.entry.entry.display()),
                     None,
                 )
             } else {
-                match self.run_once() {
+                match self.run_once(&output) {
                     RunEnd::Stopped => break,
                     RunEnd::SpawnFailed(reason) => (reason, None),
                     RunEnd::Exited(status) => {
@@ -395,7 +396,7 @@ impl Supervisor {
                     }
                 }
             };
-            if !self.wait_before_restart(&reason, code) {
+            if !self.wait_before_restart(&reason, code, &output) {
                 break;
             }
         }
@@ -411,7 +412,7 @@ impl Supervisor {
     }
 
     /// `scheduleRestart` (`DesktopBackendManager.ts:1191-1255`). Returns false if stopped meanwhile.
-    fn wait_before_restart(&mut self, reason: &str, code: Option<i32>) -> bool {
+    fn wait_before_restart(&mut self, reason: &str, code: Option<i32>, output: &RunOutput) -> bool {
         let (attempt, delay) = self.shared.update(|s| {
             let delay = INITIAL_RESTART_DELAY
                 .saturating_mul(2u32.saturating_pow(s.restart_attempt))
@@ -430,7 +431,7 @@ impl Supervisor {
             self.shared.emit(HostEvent::StartupFailure(StartupFailure {
                 reason: format!("The server could not start ({reason})."),
                 managed_policy,
-                output: String::new(),
+                output: output.tail(),
             }));
         }
         let deadline = Instant::now() + delay;
@@ -449,7 +450,7 @@ impl Supervisor {
         }
     }
 
-    fn run_once(&mut self) -> RunEnd {
+    fn run_once(&mut self, output: &Arc<RunOutput>) -> RunEnd {
         self.next_run += 1;
         let run = self.next_run;
         // A secret per launch: only the backend started with it can pass that launch's probe.
@@ -494,15 +495,6 @@ impl Supervisor {
         let pid = group.pid();
         let run_alive = Arc::new(AtomicBool::new(true));
         let run_ready = Arc::new(AtomicBool::new(false));
-        let output_tail = Arc::new(Mutex::new(VecDeque::with_capacity(OUTPUT_TAIL_BYTES)));
-        let log = self.open_output_log(pid);
-        drain_output(
-            spawned.stdout,
-            Arc::clone(&output_tail),
-            log.as_ref().and_then(|f| f.try_clone().ok()),
-        );
-        drain_output(spawned.stderr, Arc::clone(&output_tail), log);
-
         self.shared.update(|s| {
             s.active_pid = Some(pid);
             s.ready = false;
@@ -510,6 +502,14 @@ impl Supervisor {
             s.auth_error = None;
         });
         self.shared.emit(HostEvent::Started { pid });
+        let log = self.open_output_log(pid);
+        let (draining, drained) = mpsc::channel();
+        output.drain(
+            spawned.stdout,
+            log.as_ref().and_then(|f| f.try_clone().ok()),
+            draining.clone(),
+        );
+        output.drain(spawned.stderr, log, draining);
 
         if let Some(control) = spawned.control {
             read_control_channel(control, run, self.outbox.clone());
@@ -556,7 +556,7 @@ impl Supervisor {
                     if control_channel && !verify_listener(self.addr, &readiness_secret) {
                         self.report_startup_failure(
                             "The server signalled readiness but the listener at its port did not prove it belongs to this launch.",
-                            &output_tail,
+                            output,
                         );
                         run_alive.store(false, Ordering::SeqCst);
                         let (status, stop_requested) = self.terminate(&group, run);
@@ -567,6 +567,7 @@ impl Supervisor {
                         break RunEnd::Exited(status.unwrap_or(ExitStatus::Signal(libc::SIGTERM)));
                     }
                     run_ready.store(true, Ordering::SeqCst);
+                    output.finish_startup();
                     // Electron resets restartAttempt on ready (DesktopBackendManager.ts:1090-1105).
                     self.shared.update(|s| {
                         s.ready = true;
@@ -591,10 +592,10 @@ impl Supervisor {
                         *deadline = Instant::now() + self.config.readiness_timeout;
                     }
                     // DesktopBackendManager.ts:1124-1142: a migrating database is slow, not stuck.
-                    if !is_running_database_migrations(&tail_text(&output_tail)) {
+                    if !output.migrating() {
                         self.report_startup_failure(
                             "The server started but did not become ready in time.",
-                            &output_tail,
+                            output,
                         );
                     }
                 }
@@ -613,16 +614,21 @@ impl Supervisor {
                 Msg::Exited { run: r, status } if r == run => {
                     run_alive.store(false, Ordering::SeqCst);
                     run_ready.store(false, Ordering::SeqCst);
-                    group.sweep_after_exit(TERMINATE_GRACE);
                     break RunEnd::Exited(status);
                 }
                 _stale => {}
             }
         };
         let status = match &end {
-            RunEnd::Exited(status) => Some(*status),
+            RunEnd::Exited(status) => {
+                // Pipes can still contain the final diagnostic after waitpid. Like Electron
+                // (DesktopBackendManager.ts:58,763-769), don't hang on an inherited writer.
+                let _ = drained.recv_timeout(Duration::from_secs(5));
+                Some(*status)
+            }
             _ => None,
         };
+        output.finish_startup();
         self.shared.update(|s| {
             s.ready = false;
             s.connection = None;
@@ -652,17 +658,11 @@ impl Supervisor {
         self.shared.emit(HostEvent::Ready(connection));
     }
 
-    fn report_startup_failure(&self, reason: &str, tail: &Mutex<VecDeque<u8>>) {
-        let output = tail_text(tail);
-        let start = output
-            .char_indices()
-            .rev()
-            .nth(STARTUP_FAILURE_OUTPUT_CHARS - 1)
-            .map_or(0, |(i, _)| i);
+    fn report_startup_failure(&self, reason: &str, output: &RunOutput) {
         self.shared.emit(HostEvent::StartupFailure(StartupFailure {
             reason: reason.to_owned(),
             managed_policy: false,
-            output: output[start..].to_owned(),
+            output: output.tail(),
         }));
     }
 
@@ -677,7 +677,7 @@ impl Supervisor {
             Msg::Stop => stop_requested = true,
             _ => {}
         };
-        if group.signal_while_leader_alive(libc::SIGTERM) {
+        if group.signal(libc::SIGTERM) {
             let deadline = Instant::now() + TERMINATE_GRACE;
             while status.is_none() {
                 let remaining = deadline.saturating_duration_since(Instant::now());
@@ -687,7 +687,7 @@ impl Supervisor {
                 }
             }
             if status.is_none() {
-                group.signal_while_leader_alive(libc::SIGKILL);
+                group.signal(libc::SIGKILL);
             }
         }
         // SIGKILL cannot be ignored; wait for the exit so nothing is orphaned.
@@ -697,7 +697,6 @@ impl Supervisor {
                 Err(_) => break,
             }
         }
-        group.sweep_after_exit(TERMINATE_GRACE);
         (status, stop_requested)
     }
 
@@ -725,43 +724,6 @@ fn spawn_named(name: &str, f: impl FnOnce() + Send + 'static) {
     if let Err(error) = thread::Builder::new().name(name.into()).spawn(f) {
         eprintln!("t3-server-host: could not start {name}: {error}");
     }
-}
-
-fn drain_output(
-    mut stream: impl Read + Send + 'static,
-    tail: Arc<Mutex<VecDeque<u8>>>,
-    mut log: Option<File>,
-) {
-    spawn_named("t3-server-output", move || {
-        let mut buffer = [0u8; 8192];
-        loop {
-            let read = match stream.read(&mut buffer) {
-                Ok(0) => return,
-                Ok(read) => read,
-                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-                Err(_) => return,
-            };
-            if let Some(file) = &mut log {
-                let _ = file.write_all(&buffer[..read]);
-            }
-            let mut tail = tail.lock().unwrap_or_else(|e| e.into_inner());
-            tail.extend(&buffer[..read]);
-            let excess = tail.len().saturating_sub(OUTPUT_TAIL_BYTES);
-            tail.drain(..excess);
-        }
-    });
-}
-
-fn tail_text(tail: &Mutex<VecDeque<u8>>) -> String {
-    let tail = tail.lock().unwrap_or_else(|e| e.into_inner());
-    let bytes: Vec<u8> = tail.iter().copied().collect();
-    String::from_utf8_lossy(&bytes).into_owned()
-}
-
-/// `isRunningDatabaseMigrations` (`packages/shared/src/databaseMigrationLog.ts:9-16`).
-fn is_running_database_migrations(output: &str) -> bool {
-    let last = |needle: &str| output.rfind(needle).map_or(-1, |index| index as isize);
-    last(MIGRATIONS_STARTED).max(last(MIGRATION_PROGRESS)) > last(MIGRATIONS_FINISHED)
 }
 
 /// Reads the private control channel until EOF; only `serverReady` matters to the host
@@ -934,6 +896,7 @@ fn parse_access_token(body: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::output::is_running_database_migrations;
 
     #[test]
     fn migration_detection_matches_typescript_rules() {
