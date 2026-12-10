@@ -1,0 +1,40 @@
+{
+  "payload": [
+    {
+      "threadId": "thread-contract-spike"
+    }
+  ],
+  "success": [
+    null,
+    {
+      "threadId": "thread-contract-spike",
+      "phase": "running",
+      "startedAt": "2026-03-14T12:05:07.123Z",
+      "endedAt": null,
+      "branch": "feature/demo",
+      "baseRef": "main",
+      "worktreePath": "/work/demo-feature",
+      "setupScript": null,
+      "stages": [
+        {
+          "id": "checkout",
+          "status": "running",
+          "startedAt": "2026-03-14T12:05:07.123Z",
+          "endedAt": null,
+          "percent": 50,
+          "detail": null,
+          "tail": ["Preparing worktree"]
+        }
+      ],
+      "error": null,
+      "sequence": 2
+    }
+  ],
+  "error": [
+    {
+      "_tag": "EnvironmentAuthorizationError",
+      "message": "Missing orchestration:read",
+      "requiredScope": "orchestration:read"
+    }
+  ]
+}

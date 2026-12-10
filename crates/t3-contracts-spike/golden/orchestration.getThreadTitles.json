@@ -1,0 +1,19 @@
+{
+  "payload": [
+    {
+      "threadIds": ["thread-contract-spike", "thread-archived"]
+    }
+  ],
+  "success": [
+    {
+      "thread-contract-spike": "Investigate checkout failure",
+      "thread-archived": "Upgrade CLI"
+    }
+  ],
+  "error": [
+    {
+      "_tag": "OrchestrationV2GetShellSnapshotError",
+      "message": "State unavailable"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "payload": [{}],
+  "success": [
+    {
+      "serverPid": 401,
+      "readAt": "2026-03-14T12:05:07.123Z",
+      "processCount": 1,
+      "totalRssBytes": 8388608,
+      "totalCpuPercent": 2.75,
+      "processes": [
+        {
+          "pid": 401,
+          "startTimeMs": 1773489300000,
+          "ppid": 1,
+          "pgid": {
+            "_tag": "Some",
+            "value": 400
+          },
+          "status": "running",
+          "cpuPercent": 2.75,
+          "rssBytes": 8388608,
+          "elapsed": "00:07",
+          "command": "node server.js",
+          "depth": 0,
+          "childPids": []
+        }
+      ],
+      "error": {
+        "_tag": "None"
+      }
+    }
+  ],
+  "error": [
+    {
+      "_tag": "EnvironmentAuthorizationError",
+      "message": "Missing diagnostics:read",
+      "requiredScope": "diagnostics:read"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - apps/mobile-nitro/Modules/*
+  - crates/t3-contracts-spike/scripts
   - evals
   - infra/*
   - oxlint-plugin-t3code

@@ -1,0 +1,34 @@
+{
+  "payload": [
+    {
+      "threadId": "thread-contract-spike"
+    }
+  ],
+  "success": [
+    {
+      "options": [
+        {
+          "environmentId": "env-build",
+          "label": "Build host",
+          "projectId": null,
+          "reason": null,
+          "projectSelectionRequired": true,
+          "projectChoices": [
+            {
+              "id": "project-demo",
+              "title": "Demo",
+              "workspaceRoot": "/work/demo"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "error": [
+    {
+      "_tag": "ThreadHandoffError",
+      "reason": "not_found",
+      "message": "Thread no longer exists"
+    }
+  ]
+}
