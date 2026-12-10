@@ -48,7 +48,7 @@ export const createDriver = ({
   env = process.env,
 }) => {
   const bin = binaryPath(repoRoot, env);
-  const socketPath = NodePath.join(runDir, SOCKET_NAME);
+  let socketPath;
   let child;
   let client;
   let startedAt;
@@ -71,11 +71,20 @@ export const createDriver = ({
             `Is the binary built with the control-socket feature?\n${child.tail()}`,
         );
       }
-      if (NodeFS.existsSync(socketPath)) {
+      const stat = NodeFS.lstatSync(socketPath, { throwIfNoEntry: false });
+      if (stat) {
+        if (!stat.isSocket() || stat.uid !== process.geteuid() || (stat.mode & 0o177) !== 0)
+          throw new Error(`unsafe control socket: ${socketPath}`);
+        let connected;
         try {
-          return await ControlClient.connect(socketPath);
-        } catch {
-          // file exists but nobody is accepting yet
+          connected = await ControlClient.connect(socketPath);
+        } catch (error) {
+          if (error.code !== "ECONNREFUSED" && error.code !== "ENOENT") throw error;
+        }
+        if (connected) {
+          if (connected.hello.pid === child.child.pid) return connected;
+          connected.close();
+          throw new Error("control socket hello PID differs from spawned app");
         }
       }
       await sleep(10);
@@ -87,6 +96,9 @@ export const createDriver = ({
     description: `Native GPUI client (${NodePath.relative(repoRoot, bin) || bin}), release build with the debug control socket`,
     get versions() {
       return { ...readyInfo.versions, protocol: client?.hello?.protocol, binary: bin };
+    },
+    get interactiveMs() {
+      return readyInfo.interactiveMs;
     },
     method: {
       launch: `The release binary with \`T3_GPUI_CONTROL_SOCKET=<runDir>/${SOCKET_NAME}\`, \`T3CODE_PORT\` on a free port and auto-update off; it spawns its bundled server as a child. Pids are captured at spawn; teardown kills only that tree.`,
@@ -106,12 +118,17 @@ export const createDriver = ({
     /** Spawns the app; resolves with its root PID. Everything below it is measured. */
     async launch() {
       preflight({ repoRoot, env });
+      const dir = NodeFS.lstatSync(runDir);
+      if (!dir.isDirectory() || dir.uid !== process.geteuid() || (dir.mode & 0o022) !== 0)
+        throw new Error(`unsafe socket directory: ${runDir}`);
+      socketPath = NodePath.join(NodeFS.realpathSync(runDir), SOCKET_NAME);
       if (Buffer.byteLength(socketPath) > MAX_SOCKET_PATH) {
         throw new Error(
           `control socket path is ${Buffer.byteLength(socketPath)} bytes, macOS allows ${MAX_SOCKET_PATH}: ${socketPath}. Use a shorter TMPDIR.`,
         );
       }
-      NodeFS.rmSync(socketPath, { force: true });
+      if (NodeFS.lstatSync(socketPath, { throwIfNoEntry: false }))
+        throw new Error(`socket path already exists: ${socketPath}`);
       const serverPort = await freePort();
       const childEnv = { ...env, HOME: NodePath.join(runDir, "home") };
       for (const name of ["VITE_HTTP_URL", "VITE_WS_URL", "ELECTRON_RUN_AS_NODE"])
@@ -120,6 +137,7 @@ export const createDriver = ({
       childEnv.T3CODE_PORT = `${serverPort}`;
       childEnv.T3CODE_DISABLE_AUTO_UPDATE = "1";
       childEnv.T3_GPUI_CONTROL_SOCKET = socketPath;
+      childEnv.T3_GPUI_WINDOW_SIZE = "1100x780";
       startedAt = performance.now();
       child = spawnLogged(bin, [], { cwd: runDir, env: childEnv });
       return child.child.pid;
@@ -226,7 +244,7 @@ export const createDriver = ({
         { target: "composer", text, gapMs: KEY_GAP_MS, maxPaintWaitMs: KEY_MAX_PAINT_WAIT_MS },
         { timeoutMs: count * (KEY_GAP_MS + KEY_MAX_PAINT_WAIT_MS) + 10_000 },
       );
-      return { latenciesMs: result.latenciesMs };
+      return { latenciesMs: result.latenciesMs, timedOut: result.timedOut };
     },
 
     async close() {

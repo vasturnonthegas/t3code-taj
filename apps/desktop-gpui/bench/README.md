@@ -7,10 +7,10 @@ workload) and [baseline-electron-heavy.md](./baseline-electron-heavy.md) / [.jso
 
 ```sh
 vp run build:desktop                                 # production bundles the Electron driver runs
-node apps/desktop-gpui/bench/run.mjs                 # full baseline: 5 launches, writes baseline-<driver>.{json,md} here
+node apps/desktop-gpui/bench/run.mjs --keep          # full baseline: 5 launches; prints the golden path for reuse
 node apps/desktop-gpui/bench/run.mjs --profile heavy  # tool calls, diffs, command output; writes baseline-<driver>-heavy.*
 node apps/desktop-gpui/bench/run.mjs --quick         # 1 launch, short windows, writes to a temp dir; never a gate input
-node apps/desktop-gpui/bench/run.mjs --driver gpui   # drivers/gpui.mjs, against the debug control socket
+node apps/desktop-gpui/bench/run.mjs --driver gpui --golden <same-golden-dir>
 node apps/desktop-gpui/bench/run.mjs --compare apps/desktop-gpui/bench/baseline-electron.json apps/desktop-gpui/bench/baseline-gpui.json
 node apps/desktop-gpui/bench/report.mjs apps/desktop-gpui/bench/baseline-electron.json   # print one result's gate block
 node --test apps/desktop-gpui/bench/test/gpui-driver.test.mjs                            # driver framing vs a fake socket server
@@ -35,6 +35,14 @@ The pooled p95 of `frameWorkMs` is printed next to it. Everything else is **repo
 With N=5 a p95 across runs is the worst run, so no gate statistic uses one. `run.mjs --compare` prints PASS, FAIL
 or INVALID (non-eligible inputs: quick mode, N≠5, non-`chat` profile, different machine, message count, seed or
 viewport) with both numbers and the threshold; exit code 0, 1, 2.
+
+Every run on both sides must use the full contract below, verify 5,000 messages in its copied database,
+measure positive finite idle RSS and physical footprint, and return a positive finite frame-work p95.
+Starting at the bottom, it must record at least **100 scrolling frames** (five samples in the top 5%)
+and **60,000 logical px** of actual movement (half the nominal 20 s × 6,000 px/s). These floors reject
+empty or token gestures; they do not assert that all 5,000 messages were displayed. A missing measurement
+invalidates the comparison, not just that run. A max/min idle RSS ratio above 1.25 prints a warning,
+not a different verdict; footprint alongside RSS helps distinguish noisy RSS from a change in memory use.
 
 ## Driver contract
 
@@ -94,6 +102,13 @@ get new ids (including tool-call and plan uuids) and one of the 24 markdown temp
 [lib/seed-content.mjs](./lib/seed-content.mjs) (several code languages, lists, tables) with its own numbers, plus a
 distinct user prompt, so replies are not byte-identical. The server is registered for cleanup so SIGINT kills it, and
 git runs with an isolated environment (no global config, signing or hooks).
+
+The golden directory contains `bench-seed.json`: counts from the seeded thread and the SHA-256 of its closed,
+checkpointed `statev2.sqlite`. Each launch checks its private copy against this manifest **before timing**.
+The result records the manifest plus the verified count and hash for each run. Reuse the same golden for
+both drivers; independently replayed seeds have different ids/timestamps even at the same message count.
+Keep the golden private (it contains an isolated app home). If it is lost, collect a new pair; old results
+without seed identity are not valid gate inputs.
 
 - `chat` (default, the gate workload): user and assistant messages.
 - `heavy`: also every tool call, file diff, command output, reasoning and plan item of the cloned turns.

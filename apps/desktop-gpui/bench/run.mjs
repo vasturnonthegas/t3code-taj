@@ -11,9 +11,9 @@ import * as NodeUtil from "node:util";
 
 import { sampleMemory } from "./lib/memory.mjs";
 import { killTree, run, sleep } from "./lib/proc.mjs";
-import { seedGolden } from "./lib/seed.mjs";
+import { seedGolden, verifySeed } from "./lib/seed.mjs";
 import { percentile, summarize } from "./lib/stats.mjs";
-import { compareResults, computeGate, renderGate, renderMarkdown } from "./report.mjs";
+import { compareFiles, computeGate, renderGate, renderMarkdown } from "./report.mjs";
 
 const benchDir = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
 const repoRoot = NodePath.resolve(benchDir, "../../..");
@@ -56,15 +56,16 @@ if (flags.compare) {
     console.error("usage: run.mjs --compare <baseline-electron.json> <baseline-gpui.json>");
     process.exit(2);
   }
-  const [electron, gpui] = positionals.map((file) =>
-    JSON.parse(NodeFS.readFileSync(NodePath.resolve(file), "utf8")),
-  );
-  const verdict = compareResults(electron, gpui);
-  console.log(verdict.text);
-  process.exit(verdict.verdict === "PASS" ? 0 : verdict.verdict === "FAIL" ? 1 : 2);
+  process.exit(compareFiles(positionals));
 }
 
 const quick = flags.quick;
+if (flags.build && flags.driver !== "electron") {
+  console.error(
+    "--build only builds Electron; build GPUI with --release --features control-socket",
+  );
+  process.exit(2);
+}
 const config = {
   driver: flags.driver,
   runs: Number(flags.runs ?? (quick ? 1 : 5)),
@@ -129,16 +130,20 @@ const timed = async (label, ms) => {
   await sleep(ms);
 };
 
-const oneRun = async (driverModule, index, goldenDir) => {
+const oneRun = async (driverModule, index, goldenDir, expectedSeed) => {
   const runDir = NodePath.join(root, `run-${index}`);
   NodeFS.cpSync(goldenDir, runDir, { recursive: true });
+  const seed = await verifySeed(runDir, config);
+  if (expectedSeed && seed.dbSha256 !== expectedSeed.dbSha256)
+    throw new Error("golden database changed between runs");
   const driver = driverModule.createDriver({ repoRoot, runDir });
-  const sample = { run: index };
+  const sample = { run: index, seededMessages: seed.messages, dbSha256: seed.dbSha256 };
   let pid;
   try {
     pid = await driver.launch();
     spawned.add(pid);
     sample.coldStartMs = await driver.waitInteractive();
+    sample.interactiveMs = driver.interactiveMs;
     log(`run ${index}: interactive in ${Math.round(sample.coldStartMs)} ms`);
     sample.viewport = await driver.viewport?.();
     sample.memoryAtInteractive = sampleMemory(pid);
@@ -157,15 +162,15 @@ const oneRun = async (driverModule, index, goldenDir) => {
         "the timeline was not at the bottom when scrolling began; the workload would differ",
       );
     }
-    if (scroll.frameWorkMs.length === 0)
-      throw new Error("scroll produced no frames; nothing to gate on");
+    if (!scroll.frameWorkMs.every((ms) => Number.isFinite(ms) && ms >= 0))
+      throw new Error("scroll returned an invalid frame work duration");
     sample.scroll = {
       startedAtBottom: scroll.startedAtBottom ?? null,
       gpuTimeMs: scroll.gpuTimeMs?.length ? summarize(scroll.gpuTimeMs) : null,
-      frameWorkMs: summarize(scroll.frameWorkMs),
+      frameWorkMs: { ...summarize(scroll.frameWorkMs), p95: percentile(scroll.frameWorkMs, 95) },
       frameIntervalMs: summarize(scroll.frameIntervalMs),
       frames: scroll.frameWorkMs.length,
-      scrolledPx: Math.round(scroll.scrolledPx),
+      scrolledPx: scroll.scrolledPx,
       gestures: scroll.gestures,
       timelineHeightPx: [scroll.scrollHeightBeforePx, scroll.scrollHeightAfterPx],
       framesOver16_7ms: scroll.frameWorkMs.filter((ms) => ms > 16.7).length,
@@ -175,13 +180,13 @@ const oneRun = async (driverModule, index, goldenDir) => {
     sample.rawFrameIntervalMs = scroll.frameIntervalMs;
     log(`run ${index}: typing`);
     const keys = await driver.typeKeys({ count: config.keys });
-    sample.keypress = { latencyMs: summarize(keys.latenciesMs) };
+    sample.keypress = { latencyMs: summarize(keys.latenciesMs), timedOut: keys.timedOut };
     sample.rawKeyLatencyMs = keys.latenciesMs;
     sample.keypress.eventTimeSkewMs = summarize(keys.eventTimeSkewMs ?? []);
     sample.driverVersions = driver.versions;
     sample.driverDescription = driver.description;
     sample.driverMethod = driver.method;
-    return sample;
+    return { sample, seed };
   } finally {
     await driver.close();
     if (pid !== undefined) spawned.delete(pid);
@@ -261,17 +266,20 @@ const main = async () => {
       messages: config.messages,
       profile: config.profile,
       onSpawn: (pid) => spawned.add(pid),
+      onStop: (pid) => spawned.delete(pid),
     });
     log(`seeded ${JSON.stringify(seed)}`);
   }
   const samples = [];
   for (let index = 1; index <= config.runs; index++) {
-    samples.push(await oneRun(driverModule, index, goldenDir));
+    const { sample, seed: verified } = await oneRun(driverModule, index, goldenDir, seed);
+    seed ??= verified;
+    samples.push(sample);
   }
 
   const pooled = (key) => samples.flatMap((sample) => sample[key]);
   const result = {
-    schema: 2,
+    schema: 3,
     driver: config.driver,
     description: samples[0]?.driverDescription,
     driverVersions: samples[0]?.driverVersions,
@@ -320,6 +328,7 @@ const main = async () => {
   NodeFS.writeFileSync(`${base}.json`, `${JSON.stringify(result, null, 2)}\n`);
   NodeFS.writeFileSync(`${base}.md`, renderMarkdown(result));
   log(`wrote ${base}.json and ${base}.md`);
+  if (flags.keep || flags.golden) log(`reuse this seed with --golden ${goldenDir}`);
   console.log(JSON.stringify(result, null, 2));
   console.error(`\n${renderGate(result.gate)}`);
 };

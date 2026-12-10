@@ -10,17 +10,18 @@ get per-frame timings out of the app.
 
 ## Principles
 
-- **Debug only.** The listener exists only in debug builds or builds with the `control-socket` cargo feature, and
-  only when `T3_GPUI_CONTROL_SOCKET` is set. Release builds must not contain the code path. The benchmark runs a
-  release build **with** the feature, so it measures the shipped render path plus a quiet listener (an idle
-  `accept` loop; nothing runs per frame unless a `scroll` or `type` command is active).
+- **Never shipped.** Compile the listener only with the non-default `control-socket` Cargo feature, and start
+  it only when `T3_GPUI_CONTROL_SOCKET` is set. The packaging build must fail before signing or bundling if
+  the resolved features of the app being packaged include `control-socket` (including transitive activation).
+  Package only the output of that checked build. The benchmark's `--release --features control-socket` binary
+  measures the release render path plus an idle listener; it is never distributed.
 - **Real input path.** `act`, `scroll` and `type` inject events at the platform event boundary, the same place an
   OS event enters (`NSEvent` → GPUI window → handlers). They never call view methods directly. Otherwise the
   benchmark would skip input handling and the tests would skip focus and hit-testing.
 - **Same clock for measurements.** All durations are `f64` milliseconds from a monotonic clock
   (`std::time::Instant`).
-- **No auth beyond the filesystem.** The socket is `0600` in a directory the caller owns. Anyone who can connect
-  can drive the app, which is the point; do not set the variable outside tests and benchmarks.
+- **Same-user control only.** A connection can fully drive the app. Enforce both filesystem restrictions and
+  kernel peer credentials; do not set the variable outside tests and benchmarks.
 
 ## Transport
 
@@ -28,7 +29,16 @@ get per-frame timings out of the app.
   sets. The benchmark puts it inside its run directory (`<runDir>/ctl.sock`), tests inside their temp dir.
 - macOS limits socket paths to 103 bytes. The app fails to start the listener with a clear stderr line
   (`control socket path too long (N > 103): <path>`) rather than truncating; callers keep temp roots short.
-- The app removes a stale file at that path before binding, `chmod 0600`s the new socket, and unlinks it on exit.
+- Before listening, `lstat` the parent and refuse unless it is a real directory (not a symlink), owned by the
+  effective uid and not group- or other-writable. Use its canonical path and hold a directory descriptor for
+  file operations. The driver starts in a fresh run directory and refuses an occupied socket name.
+- Bind with **umask `0o177`** so the socket is never more permissive than `0600`; `chmod` after bind is too late.
+  Set the mask before starting threads (it is process-wide). Never unlink a pre-existing entry unless `lstat`
+  identifies a socket owned by the effective uid and it is stale (no listener). Never follow symlinks or replace
+  files. On exit unlink only the socket this process bound, checking its device and inode.
+- On every accept, verify the peer's effective uid against the app's effective uid with `getpeereid` on macOS/BSD
+  or `SO_PEERCRED` on Linux. Drop the connection **before hello or any command** on mismatch, lookup failure,
+  or lack of platform support. A uid or pid in JSON is not authentication.
 - **Framing: newline-delimited JSON (NDJSON).** One JSON value per line, UTF-8, terminated by `\n`. JSON itself
   never contains a raw newline, so no length prefix is needed. Maximum line length is 16 MiB in either direction;
   a longer line is a `bad_request` and the connection stays usable once the line ends.
@@ -316,9 +326,15 @@ Result:
 
 ### `screenshot`
 
-Params: `{"path":"/abs/path/inside/run/dir/shot.png","region":"timeline"}`. `region` is an optional node id;
-default is the whole window. `path` must resolve inside the directory containing the socket, otherwise
-`path_not_allowed`. The app renders the current frame to PNG at device resolution.
+Params: `{"path":"/canonical/socket/dir/shot.png","region":"timeline"}`. `region` is an optional node id;
+default is the whole window. The app renders the current frame to PNG at device resolution.
+
+For **every filesystem path parameter**, require a direct child of the socket directory. Reject `..` components
+before normalization, symlink components, and paths whose canonical parent is not the verified directory.
+For output files the leaf must not exist: use `openat` on the held directory descriptor with the validated
+basename, `O_WRONLY | O_NOFOLLOW | O_CREAT | O_EXCL` and mode `0600`, then write via that descriptor. Never
+reopen the pathname, overwrite an existing file, or rely on a string prefix or a prior existence check.
+Return `path_not_allowed` without writing on rejection.
 
 Result: `{"path":"…","width":2200,"height":1560,"scaleFactor":2}`.
 

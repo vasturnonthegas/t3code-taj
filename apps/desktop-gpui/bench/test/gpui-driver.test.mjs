@@ -178,7 +178,9 @@ const writeFakeApp = (dir, { serve = true } = {}) => {
     script,
     `
 import * as Net from "node:net";
+process.umask(0o177);
 const path = process.env.T3_GPUI_CONTROL_SOCKET;
+if (process.env.T3_GPUI_WINDOW_SIZE !== "1100x780") throw new Error("viewport not requested");
 const state = { offsetY: 18000, contentHeight: 19000, viewportHeight: 640, mounted: false };
 const scrollState = () => ({ ...state, atStart: false, atEnd: state.offsetY + state.viewportHeight >= state.contentHeight - 2 });
 const handlers = {
@@ -192,7 +194,7 @@ const handlers = {
     state.offsetY = Math.max(0, Math.min(state.contentHeight - state.viewportHeight, state.offsetY + p.distancePx));
     return { scrolledPx: Math.abs(p.distancePx), frames, frameWorkMs: [1, 2, 3, 4, 5], frameIntervalMs: [8, 8, 8, 8, 8], gpuTimeMs: [0.5, null, 0.5, 0.5, 0.5], contentHeightAfterPx: state.contentHeight };
   },
-  type: (p) => ({ latenciesMs: Array.from(p.text, () => 3), timedOut: [] }),
+  type: (p) => ({ latenciesMs: Array.from(p.text, (_, i) => i === 1 ? 500 : 3), timedOut: [1] }),
 };
 const server = Net.createServer((socket) => {
   socket.setEncoding("utf8");
@@ -219,6 +221,29 @@ ${serve ? "server.listen(path);" : "setInterval(() => {}, 1000);"}
 };
 
 describe("gpui driver", () => {
+  it("refuses an unsafe socket parent or occupied path without unlinking anything", async () => {
+    const dir = NodeFS.mkdtempSync(NodePath.join(tmp, "safe-"));
+    const bin = writeFakeApp(dir);
+    const launch = async (runDir) => {
+      const driver = createDriver({ repoRoot, runDir, env: { ...process.env, T3_GPUI_BIN: bin } });
+      try {
+        await driver.launch();
+      } finally {
+        await driver.close();
+      }
+    };
+    const file = NodePath.join(dir, "ctl.sock");
+    NodeFS.writeFileSync(file, "keep");
+    await NodeAssert.rejects(launch(dir), /socket path already exists/);
+    NodeAssert.equal(NodeFS.readFileSync(file, "utf8"), "keep");
+    NodeFS.chmodSync(dir, 0o770);
+    await NodeAssert.rejects(launch(dir), /unsafe socket directory/);
+    NodeFS.chmodSync(dir, 0o700);
+    const link = NodePath.join(tmp, "dir-link");
+    NodeFS.symlinkSync(dir, link);
+    await NodeAssert.rejects(launch(link), /unsafe socket directory/);
+  });
+
   it("fails fast with a clear message when the app binary is absent", () => {
     NodeAssert.throws(
       () => preflight({ repoRoot, env: { T3_GPUI_BIN: NodePath.join(tmp, "missing") } }),
@@ -234,6 +259,7 @@ describe("gpui driver", () => {
     try {
       NodeAssert.ok(Number.isInteger(await driver.launch()));
       NodeAssert.ok((await driver.waitInteractive()) > 0);
+      NodeAssert.equal(driver.interactiveMs, 100);
       NodeAssert.deepEqual(await driver.viewport(), {
         width: 1100,
         height: 780,
@@ -251,6 +277,7 @@ describe("gpui driver", () => {
       NodeAssert.ok(scroll.scrolledPx > 6000 && scroll.scrolledPx <= scroll.gestures * 6000);
       const keys = await driver.typeKeys({ count: 10 });
       NodeAssert.equal(keys.latenciesMs.length, 10);
+      NodeAssert.deepEqual(keys.timedOut, [1]);
       NodeAssert.equal(driver.versions.gpui, "fake");
       NodeAssert.equal(driver.versions.protocol, 1);
     } finally {

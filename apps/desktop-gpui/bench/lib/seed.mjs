@@ -208,22 +208,62 @@ export const cloneTurns = (dbPath, { turns, profile }) => {
       firstOrdinal + turns - 1,
     );
     db.exec("commit");
+  } finally {
+    db.close();
+  }
+};
 
-    const count = (table) => db.prepare(`select count(*) c from orchestration_v2_${table}`).get().c;
-    return {
+const databasePath = (dir) => NodePath.join(dir, "t3", "userdata", "statev2.sqlite");
+const manifestPath = (dir) => NodePath.join(dir, "bench-seed.json");
+
+const identifySeed = async (dir, profile) => {
+  const path = databasePath(dir);
+  for (const suffix of ["-wal", "-journal"]) {
+    if (NodeFS.statSync(path + suffix, { throwIfNoEntry: false })?.size)
+      throw new Error("golden database must be closed and checkpointed before hashing");
+  }
+  const db = new NodeSqlite.DatabaseSync(path, { readOnly: true });
+  let stats;
+  try {
+    const threads = db
+      .prepare("select distinct thread_id from orchestration_v2_projection_runs")
+      .all();
+    if (threads.length !== 1) throw new Error("expected one seeded thread");
+    const threadId = threads[0].thread_id;
+    const count = (table) =>
+      db
+        .prepare(`select count(*) c from orchestration_v2_${table} where thread_id = ?`)
+        .get(threadId).c;
+    stats = {
+      threadId,
+      profile,
       runs: count("projection_runs"),
       messages: count("projection_messages"),
       turnItems: count("projection_turn_items"),
       nodes: count("projection_nodes"),
       distinctAssistantTexts: db
         .prepare(
-          "select count(distinct json_extract(payload_json, '$.text')) c from orchestration_v2_projection_messages where role = 'assistant'",
+          "select count(distinct json_extract(payload_json, '$.text')) c from orchestration_v2_projection_messages where thread_id = ? and role = 'assistant'",
         )
-        .get().c,
+        .get(threadId).c,
     };
   } finally {
     db.close();
   }
+  const hash = NodeCrypto.createHash("sha256");
+  for await (const chunk of NodeFS.createReadStream(path)) hash.update(chunk);
+  return { ...stats, dbSha256: hash.digest("hex") };
+};
+
+/** Check the actual copy about to launch, not just the original golden's manifest. */
+export const verifySeed = async (dir, config) => {
+  const stored = JSON.parse(NodeFS.readFileSync(manifestPath(dir), "utf8"));
+  const actual = await identifySeed(dir, config.profile);
+  if (Object.entries(actual).some(([key, value]) => stored?.[key] !== value))
+    throw new Error("golden seed metadata does not match the copied database or requested profile");
+  if (actual.messages !== config.messages)
+    throw new Error(`golden contains ${actual.messages} messages; expected ${config.messages}`);
+  return actual;
 };
 
 /**
@@ -237,11 +277,12 @@ export const seedGolden = async ({
   profile,
   node = process.execPath,
   onSpawn = () => {},
+  onStop = () => {},
 }) => {
   const baseDir = NodePath.join(golden, "t3");
   const home = NodePath.join(golden, "home");
   const project = NodePath.join(golden, "project");
-  NodeFS.rmSync(golden, { recursive: true, force: true });
+  NodeFS.mkdirSync(golden, { mode: 0o700 });
   NodeFS.mkdirSync(NodePath.join(baseDir, "userdata"), { recursive: true });
   NodeFS.mkdirSync(home, { recursive: true });
   NodeFS.mkdirSync(project, { recursive: true });
@@ -351,16 +392,12 @@ export const seedGolden = async ({
       }
     }
     cli("thread", "send", started.threadId, "Turn 2", "--wait", "--json");
-    return await (async () => {
-      await killTree(server.child.pid);
-      await sleep(500);
-      const stats = cloneTurns(NodePath.join(baseDir, "userdata", "statev2.sqlite"), {
-        turns: Math.max(0, Math.ceil(messages / 2) - 2),
-        profile,
-      });
-      return { threadId: started.threadId, ...stats, profile };
-    })();
   } finally {
     await killTree(server.child.pid);
+    onStop(server.child.pid);
   }
+  cloneTurns(databasePath(golden), { turns: Math.max(0, Math.ceil(messages / 2) - 2), profile });
+  const seed = await identifySeed(golden, profile);
+  NodeFS.writeFileSync(manifestPath(golden), `${JSON.stringify(seed, null, 2)}\n`, { flag: "wx" });
+  return seed;
 };

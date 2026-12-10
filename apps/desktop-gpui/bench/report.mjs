@@ -12,21 +12,68 @@ export const GATE = Object.freeze({
   runs: 5,
   rssRatioMax: 0.6,
   frameWorkP95MaxMs: 8.0,
+  minScrollFrames: 100,
+  minScrolledPx: 60_000,
 });
 
 const round = (value, digits = 2) =>
-  value === null || value === undefined ? null : Math.round(value * 10 ** digits) / 10 ** digits;
-const median = (values) => round(percentile(values, 50));
-const ms = (value) => (value === null || value === undefined ? "UNMEASURED" : `${value}`);
+  Number.isFinite(value) ? Math.round(value * 10 ** digits) / 10 ** digits : null;
+const positive = (value) => Number.isFinite(value) && value > 0;
+const median = (values) => (values.every(positive) ? percentile(values, 50) : null);
+const ms = (value) => (Number.isFinite(value) ? `${value}` : "UNMEASURED");
+const seedCounts = ["messages", "runs", "turnItems", "nodes", "distinctAssistantTexts"];
 
 /** Why this result cannot serve as a gate input; empty when it can. */
 const gateIneligibility = (result) => {
   const reasons = [];
-  const { config } = result;
-  if (config.quick) reasons.push("quick mode");
+  const config = result.config ?? {};
+  const { seed } = result;
+  if (config.quick !== false) reasons.push("not full mode");
   if (config.runs !== GATE.runs) reasons.push(`N=${config.runs}, gate needs N=${GATE.runs}`);
   if (config.profile !== "chat") reasons.push(`profile "${config.profile}", gate uses "chat"`);
-  if (result.runs.length !== config.runs) reasons.push("fewer samples than configured runs");
+  if (
+    config.messages !== 5000 ||
+    config.idleSeconds !== 30 ||
+    config.scrollSeconds !== 20 ||
+    config.keys !== 200
+  )
+    reasons.push("not the full 5000-message, 30s idle, 20s scroll, 200-key workload");
+  if (
+    !seed ||
+    typeof seed.dbSha256 !== "string" ||
+    !/^[a-f0-9]{64}$/.test(seed.dbSha256) ||
+    typeof seed.threadId !== "string" ||
+    !seed.threadId ||
+    seed.profile !== config.profile ||
+    seedCounts.some((key) => !Number.isSafeInteger(seed[key]) || seed[key] <= 0)
+  )
+    reasons.push("missing or invalid golden seed identity");
+  if (seed?.messages !== config.messages)
+    reasons.push("seeded message count differs from configuration");
+  if (Object.values(pickMachine(result.machine)).some((v) => typeof v !== "string" || !v))
+    reasons.push("missing machine identity");
+  const runs = Array.isArray(result.runs) ? result.runs : [];
+  if (runs.length !== GATE.runs) reasons.push(`expected ${GATE.runs} samples, got ${runs.length}`);
+  for (const [index, run] of runs.entries()) {
+    const invalid = (reason) => reasons.push(`run ${index + 1}: ${reason}`);
+    const { scroll, viewport, memoryIdle } = run ?? {};
+    if (run?.seededMessages !== config.messages || run?.dbSha256 !== seed?.dbSha256)
+      invalid("copied seed does not match the configured message count and golden hash");
+    if (!positive(memoryIdle?.rssMb)) invalid("missing or invalid idle RSS");
+    if (!positive(memoryIdle?.footprintMb)) invalid("missing or invalid idle footprint");
+    if (!positive(scroll?.frameWorkMs?.p95)) invalid("missing or invalid frameWorkMs p95");
+    const n = scroll?.frameWorkMs?.n;
+    if (!Number.isSafeInteger(n) || n < GATE.minScrollFrames || n !== scroll?.frames)
+      invalid(`need at least ${GATE.minScrollFrames} measured scrolling frames`);
+    if (
+      !Number.isFinite(scroll?.scrolledPx) ||
+      scroll.scrolledPx < GATE.minScrolledPx ||
+      scroll.startedAtBottom !== true
+    )
+      invalid(`need at least ${GATE.minScrolledPx} px of scrolling starting at the bottom`);
+    if (viewport?.width !== 1100 || viewport?.height !== 780 || viewport?.devicePixelRatio !== 2)
+      invalid("expected viewport 1100x780 at 2x");
+  }
   return reasons;
 };
 
@@ -37,8 +84,11 @@ const gateIneligibility = (result) => {
  * Everything else is reported, not gating.
  */
 export const computeGate = (result) => {
-  const rss = result.runs.map((run) => run.memoryIdle.rssMb);
-  const framesP95 = result.runs.map((run) => run.scroll.frameWorkMs.p95);
+  const runs = Array.isArray(result.runs) ? result.runs : [];
+  const rss = runs.map((run) => run?.memoryIdle?.rssMb);
+  const footprint = runs.map((run) => run?.memoryIdle?.footprintMb);
+  const framesP95 = runs.map((run) => run?.scroll?.frameWorkMs?.p95);
+  const metrics = result.metrics;
   const reasons = gateIneligibility(result);
   const frameMedian = median(framesP95);
   return {
@@ -50,36 +100,47 @@ export const computeGate = (result) => {
       metric: "median over runs of idle total process-tree RSS",
       medianMb: median(rss),
       perRunMb: rss.map((value) => round(value)),
+      maxMinRatio: rss.length && rss.every(positive) ? Math.max(...rss) / Math.min(...rss) : null,
       gpuiMaxRatioOfElectron: GATE.rssRatioMax,
     },
     frame: {
       metric: "median over runs of per-run p95 frameWorkMs",
       medianOfRunP95Ms: frameMedian,
       perRunP95Ms: framesP95,
-      pooledP95Ms: result.metrics.scrollFrameWork.pooledMs.p95,
+      pooledP95Ms: metrics?.scrollFrameWork?.pooledMs?.p95,
       maxMs: GATE.frameWorkP95MaxMs,
-      meetsFrameCriterion: frameMedian !== null && frameMedian <= GATE.frameWorkP95MaxMs,
+      meetsFrameCriterion: positive(frameMedian) && frameMedian <= GATE.frameWorkP95MaxMs,
     },
     reported: {
-      footprintIdleMedianMb: result.metrics.footprintIdleMb.median,
-      footprintAfterScrollMedianMb: result.metrics.footprintAfterScrollMb.median,
-      rssAfterScrollMedianMb: result.metrics.rssAfterScrollMb.median,
-      coldStartMedianMs: result.metrics.coldStartMs.median,
-      keypressP95MedianMs: result.metrics.keypressToPaint.perRunP95Ms.median,
-      frameIntervalP95MedianMs: result.metrics.scrollFrameInterval.perRunP95Ms.median,
-      profile: result.config.profile,
+      footprintIdleMedianMb: median(footprint),
+      footprintIdlePerRunMb: footprint.map((value) => round(value)),
+      footprintAfterScrollMedianMb: metrics?.footprintAfterScrollMb?.median,
+      rssAfterScrollMedianMb: metrics?.rssAfterScrollMb?.median,
+      coldStartMedianMs: metrics?.coldStartMs?.median,
+      keypressP95MedianMs: metrics?.keypressToPaint?.perRunP95Ms?.median,
+      frameIntervalP95MedianMs: metrics?.scrollFrameInterval?.perRunP95Ms?.median,
+      profile: result.config?.profile,
     },
   };
 };
+
+const rssWarnings = (gate) =>
+  Number.isFinite(gate.rss.maxMinRatio) && gate.rss.maxMinRatio > 1.25
+    ? [
+        `  WARNING: ${gate.driver} idle RSS max/min = ${round(gate.rss.maxMinRatio, 3)}x (> 1.25x); compare physical footprint for context.`,
+      ]
+    : [];
 
 export const renderGate = (gate) => {
   const lines = [
     `Gate ${gate.definition} (${gate.driver}): ${gate.eligible ? "eligible" : `NOT ELIGIBLE (${gate.ineligibleReasons.join("; ")})`}`,
     `  RSS   ${gate.rss.metric}: ${ms(gate.rss.medianMb)} MB   per run [${gate.rss.perRunMb.join(", ")}]`,
-    `        GPUI must be <= ${GATE.rssRatioMax} x Electron${gate.driver === "electron" ? `, i.e. <= ${round(gate.rss.medianMb * GATE.rssRatioMax, 1)} MB against this baseline` : ""}`,
+    `        idle footprint (reported): ${ms(gate.reported.footprintIdleMedianMb)} MB   per run [${gate.reported.footprintIdlePerRunMb.join(", ")}]`,
+    ...rssWarnings(gate),
+    `        GPUI must be <= ${GATE.rssRatioMax} x Electron${gate.driver === "electron" && positive(gate.rss.medianMb) ? `, i.e. <= ${round(gate.rss.medianMb * GATE.rssRatioMax, 1)} MB against this baseline` : ""}`,
     `  Frame ${gate.frame.metric}: ${ms(gate.frame.medianOfRunP95Ms)} ms   per run [${gate.frame.perRunP95Ms.join(", ")}]   (limit ${GATE.frameWorkP95MaxMs} ms${gate.driver === "electron" ? `; ${gate.frame.meetsFrameCriterion ? "Electron also meets it" : "Electron misses it"}` : `: ${gate.frame.meetsFrameCriterion ? "meets" : "MISSES"}`})`,
     `        pooled p95 (reported): ${ms(gate.frame.pooledP95Ms)} ms`,
-    `  Reported only: footprint idle ${ms(gate.reported.footprintIdleMedianMb)} MB, footprint after scroll ${ms(gate.reported.footprintAfterScrollMedianMb)} MB, cold start ${ms(gate.reported.coldStartMedianMs)} ms, keypress p95 ${ms(gate.reported.keypressP95MedianMs)} ms, frame interval p95 ${ms(gate.reported.frameIntervalP95MedianMs)} ms`,
+    `  Reported only: footprint after scroll ${ms(gate.reported.footprintAfterScrollMedianMb)} MB, cold start ${ms(gate.reported.coldStartMedianMs)} ms, keypress p95 ${ms(gate.reported.keypressP95MedianMs)} ms, frame interval p95 ${ms(gate.reported.frameIntervalP95MedianMs)} ms`,
   ];
   return lines.join("\n");
 };
@@ -101,24 +162,24 @@ export const compareResults = (electron, gpui) => {
     }
   };
   same("machine", pickMachine(electron.machine), pickMachine(gpui.machine));
-  same("messages", electron.config.messages, gpui.config.messages);
-  same("seed turns", electron.seed?.turnItems, gpui.seed?.turnItems);
-  same("seed content", electron.seed?.distinctAssistantTexts, gpui.seed?.distinctAssistantTexts);
-  same("viewport", viewportOf(electron), viewportOf(gpui));
+  for (const key of ["dbSha256", "threadId", "profile", ...seedCounts])
+    same(`seed ${key}`, electron.seed?.[key], gpui.seed?.[key]);
   const [eg, gg] = gates;
-  const rssLimit = eg.rss.medianMb * GATE.rssRatioMax;
+  const rssLimit = positive(eg.rss.medianMb) ? eg.rss.medianMb * GATE.rssRatioMax : null;
   const rssLimitMb = round(rssLimit, 2);
-  const rssRatio = round(gg.rss.medianMb / eg.rss.medianMb, 3);
-  const rssPass = gg.rss.medianMb <= rssLimit;
+  const comparable = positive(rssLimit) && positive(gg.rss.medianMb);
+  const rssRatio = comparable ? round(gg.rss.medianMb / eg.rss.medianMb, 3) : null;
+  const rssPass = comparable && gg.rss.medianMb <= rssLimit;
   const framePass = gg.frame.meetsFrameCriterion;
   const verdict = problems.length > 0 ? "INVALID" : rssPass && framePass ? "PASS" : "FAIL";
   const text = [
     `Phase 1 gate (D10): ${verdict}`,
     ...problems.map((problem) => `  invalid: ${problem}`),
     `  RSS   gpui ${ms(gg.rss.medianMb)} MB vs electron ${ms(eg.rss.medianMb)} MB = ${ms(rssRatio)}x   threshold <= ${GATE.rssRatioMax}x (${ms(rssLimitMb)} MB)   ${rssPass ? "pass" : "FAIL"}`,
+    `        idle footprint (reported): gpui ${ms(gg.reported.footprintIdleMedianMb)} MB vs electron ${ms(eg.reported.footprintIdleMedianMb)} MB`,
+    ...gates.flatMap(rssWarnings),
     `  Frame gpui ${ms(gg.frame.medianOfRunP95Ms)} ms (median of per-run p95)   threshold <= ${GATE.frameWorkP95MaxMs} ms   ${framePass ? "pass" : "FAIL"}   [pooled p95 ${ms(gg.frame.pooledP95Ms)} ms; electron ${ms(eg.frame.medianOfRunP95Ms)} ms]`,
     "  Reported, not gating:",
-    `    footprint idle     gpui ${ms(gg.reported.footprintIdleMedianMb)} MB vs electron ${ms(eg.reported.footprintIdleMedianMb)} MB`,
     `    footprint scrolled gpui ${ms(gg.reported.footprintAfterScrollMedianMb)} MB vs electron ${ms(eg.reported.footprintAfterScrollMedianMb)} MB`,
     `    cold start         gpui ${ms(gg.reported.coldStartMedianMs)} ms vs electron ${ms(eg.reported.coldStartMedianMs)} ms`,
     `    keypress p95       gpui ${ms(gg.reported.keypressP95MedianMs)} ms vs electron ${ms(eg.reported.keypressP95MedianMs)} ms`,
@@ -127,15 +188,24 @@ export const compareResults = (electron, gpui) => {
   return { verdict, rssPass, framePass, problems, text };
 };
 
-const pickMachine = (machine) => ({
-  chip: machine.chip,
-  cores: machine.cores,
-  memory: machine.memory,
-});
-const viewportOf = (result) => {
-  const viewport = result.runs[0]?.viewport;
-  return viewport && [viewport.width, viewport.height, viewport.devicePixelRatio];
+export const compareFiles = (files) => {
+  try {
+    const [electron, gpui] = files.map((file) => JSON.parse(NodeFS.readFileSync(file, "utf8")));
+    const { text, verdict } = compareResults(electron, gpui);
+    console.log(text);
+    return verdict === "PASS" ? 0 : verdict === "FAIL" ? 1 : 2;
+  } catch (error) {
+    console.error(`Phase 1 gate (D10): INVALID\n  invalid input: ${error.message}`);
+    return 2;
+  }
 };
+
+const pickMachine = (machine) => ({
+  chip: machine?.chip,
+  cores: machine?.cores,
+  memory: machine?.memory,
+  os: machine?.os,
+});
 
 const driverLabel = (result) => (result.driver === "gpui" ? "GPUI" : "Electron");
 
@@ -254,11 +324,7 @@ if (
     console.error("usage: report.mjs <result.json> [<gpui result.json>]");
     process.exit(2);
   }
-  const [first, second] = files.map((file) => JSON.parse(NodeFS.readFileSync(file, "utf8")));
-  if (second) {
-    const verdict = compareResults(first, second);
-    console.log(verdict.text);
-    process.exit(verdict.verdict === "PASS" ? 0 : verdict.verdict === "FAIL" ? 1 : 2);
-  }
+  if (files.length === 2) process.exit(compareFiles(files));
+  const first = JSON.parse(NodeFS.readFileSync(files[0], "utf8"));
   console.log(renderGate(computeGate(first)));
 }
