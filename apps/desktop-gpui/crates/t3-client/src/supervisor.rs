@@ -4,7 +4,7 @@
 use crate::error::{ConnectError, Disconnect, RpcError, TransportError};
 use crate::session::{self, Auth, CallFuture, Driver, Session, SessionConfig, SessionEnd};
 use crate::watch::{Watch, WatchReceiver};
-use crate::{UnaryMethod, empty_payload, http, methods};
+use crate::{Credential, UnaryMethod, empty_payload, http, methods};
 use futures::channel::mpsc;
 use futures::future::BoxFuture;
 use futures::{FutureExt, StreamExt};
@@ -17,6 +17,8 @@ const RETRY_BASE_DELAY_MS: f64 = 1_000.0;
 const RETRY_MAX_DELAY_MS: f64 = 300_000.0;
 const SESSION_LOSS_RETRY_DELAY_MS: f64 = 250.0;
 const BACKOFF_RESET_AFTER: Duration = Duration::from_secs(30);
+// Graceful writes are best effort. Shutdown must not inherit a long heartbeat timeout.
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(1);
 
 /// supervisor.ts:233-236: full jitter over the upper half of an exponential ceiling.
 pub(crate) fn retry_delay(failures: u32, random: f64) -> Duration {
@@ -246,11 +248,16 @@ async fn establish(
     }
     let ticket = match &config.session.auth {
         Auth::Bearer(_) => None,
-        Auth::TicketFromBearer(bearer) => Some(http::mint_ws_ticket(base, bearer).await?),
+        Auth::TicketFromBearer(bearer) => Some(http::mint_ws_ticket(base, bearer.expose()).await?),
         Auth::Ticket(ticket) => Some(ticket.clone()),
     };
-    let (session, mut driver) =
-        session::open(&config.session, ticket.as_deref(), ack_window, generation).await?;
+    let (session, mut driver) = session::open(
+        &config.session,
+        ticket.as_ref().map(Credential::expose),
+        ack_window,
+        generation,
+    )
+    .await?;
 
     // Established means one RPC round trip answered, not just an open socket.
     let ready = {
@@ -316,7 +323,7 @@ async fn run(
                             Some(Control::Retry) => {}
                             Some(Control::Shutdown) | None => {
                                 session.close();
-                                driver.await;
+                                futures::future::select(driver, async_io::Timer::after(SHUTDOWN_GRACE)).await;
                                 break 'supervise;
                             }
                         },

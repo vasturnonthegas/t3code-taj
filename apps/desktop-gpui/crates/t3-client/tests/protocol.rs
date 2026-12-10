@@ -412,6 +412,30 @@ fn negotiated_ack_window_batches_except_byte_windowed_streams() {
 }
 
 #[test]
+fn single_chunk_window_resets_partial_ack_batch() {
+    run(async {
+        let fake = Fake::bind().await;
+        let sup = Supervisor::start(config(&fake, |c| c.advertised_ack_window = Some(2)));
+        let mut conn = fake.accept_ready().await;
+        let session = connected(&sup).await;
+        let mut stream = session.stream_raw("subscribeServerConfig", &Value::Null);
+        assert!(futures::poll!(stream.next()).is_pending());
+        let id = conn.recv_request().await["id"].clone();
+        for window in [2, 1, 2] {
+            session.set_advertised_ack_window(Some(window));
+            conn.chunk(&id, json!([window])).await;
+            assert_eq!(stream.next().await.unwrap().unwrap(), window);
+            if window == 1 {
+                assert_eq!(conn.recv().await["_tag"], "Ack");
+            }
+        }
+        // FIFO barrier: if the old partial batch survived, a premature Ack precedes Interrupt.
+        drop(stream);
+        assert_eq!(conn.recv().await["_tag"], "Interrupt");
+    });
+}
+
+#[test]
 fn dropping_a_stream_or_call_interrupts_and_settles_locally() {
     run(async {
         let fake = Fake::bind().await;
@@ -649,6 +673,97 @@ fn shutdown_interrupts_streams_then_sends_eof() {
         .await;
         assert!(matches!(
             session.call_raw("x", &json!({})).await,
+            Err(RpcError::Transport(TransportError::Closed))
+        ));
+    });
+}
+
+// Peek at the start of a frame larger than the TCP buffers, but never drain it.
+// This synchronizes on an actual write, not on how fast the I/O thread starts.
+async fn blocked_write(session: &Session, conn: &Conn) -> CallFuture<Value, Value> {
+    let mut call = session.call_raw("large", &Value::String("x".repeat(16 * 1024 * 1024)));
+    assert!(futures::poll!(&mut call).is_pending());
+    assert_eq!(
+        within("write started", conn.ws.get_ref().peek(&mut [0]))
+            .await
+            .unwrap(),
+        1
+    );
+    call
+}
+
+#[test]
+fn stalled_write_loses_the_session() {
+    run(async {
+        let fake = Fake::bind().await;
+        let sup = Supervisor::start(config(&fake, |c| {
+            c.ping_interval = Duration::from_secs(60);
+            c.ping_timeout = Duration::from_millis(200);
+        }));
+        let conn = fake.accept_ready().await;
+        let session = connected(&sup).await;
+        let call = blocked_write(&session, &conn).await;
+        assert!(matches!(
+            within("stalled write", call).await,
+            Err(RpcError::Transport(TransportError::Lost))
+        ));
+        assert!(!session.is_open());
+        sup.shutdown();
+        assert!(matches!(
+            within(
+                "shutdown",
+                sup.watch_state()
+                    .wait_for(|s| matches!(s, ConnectionState::Closed))
+            )
+            .await,
+            Some(ConnectionState::Closed)
+        ));
+    });
+}
+
+#[test]
+fn shutdown_does_not_wait_for_a_stalled_write() {
+    run(async {
+        let fake = Fake::bind().await;
+        let sup = Supervisor::start(config(&fake, |c| {
+            c.ping_interval = Duration::from_secs(60);
+            c.ping_timeout = Duration::from_secs(60);
+        }));
+        let conn = fake.accept_ready().await;
+        let session = connected(&sup).await;
+        let _call = blocked_write(&session, &conn).await;
+        sup.shutdown();
+        assert!(matches!(
+            within(
+                "shutdown with a full socket",
+                sup.watch_state()
+                    .wait_for(|s| matches!(s, ConnectionState::Closed))
+            )
+            .await,
+            Some(ConnectionState::Closed)
+        ));
+        assert!(matches!(
+            session.call_raw("late", &Value::Null).await,
+            Err(RpcError::Transport(TransportError::Closed))
+        ));
+    });
+}
+
+#[test]
+fn local_close_after_peer_close_stays_closed() {
+    run(async {
+        let fake = Fake::bind().await;
+        let sup = Supervisor::start(config(&fake, |_| {}));
+        let mut conn = fake.accept_ready().await;
+        let session = connected(&sup).await;
+        let mut sessions = sup.watch_session();
+        conn.ws.close(None).await.unwrap();
+        within("loss", sessions.wait_for(Option::is_none))
+            .await
+            .unwrap();
+        session.close();
+        assert!(matches!(
+            session.call_raw("late", &Value::Null).await,
             Err(RpcError::Transport(TransportError::Closed))
         ));
     });

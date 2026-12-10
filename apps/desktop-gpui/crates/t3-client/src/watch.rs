@@ -88,7 +88,11 @@ impl<T: Clone> WatchReceiver<T> {
 
     /// The current value if it matches, otherwise the first later value that does.
     pub async fn wait_for(&mut self, mut accept: impl FnMut(&T) -> bool) -> Option<T> {
-        let current = self.get();
+        let current = {
+            let slot = self.inner.slot.lock().unwrap();
+            self.seen = slot.version;
+            slot.value.clone()
+        };
         if accept(&current) {
             return Some(current);
         }
@@ -105,7 +109,36 @@ impl<T> Clone for WatchReceiver<T> {
     fn clone(&self) -> Self {
         WatchReceiver {
             inner: self.inner.clone(),
-            seen: self.seen,
+            seen: self.inner.slot.lock().unwrap().version,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use futures::FutureExt;
+
+    #[test]
+    fn late_clone_waits_for_the_next_transition() {
+        let watch = Watch::new(0);
+        let startup = watch.subscribe();
+        watch.set(1);
+        let mut late = startup.clone();
+        assert_eq!(late.get(), 1);
+        assert!(late.changed().now_or_never().is_none());
+        watch.set(2);
+        assert_eq!(late.changed().now_or_never(), Some(Some(2)));
+    }
+
+    #[test]
+    fn wait_for_consumes_the_matching_version() {
+        let watch = Watch::new(0);
+        let mut receiver = watch.subscribe();
+        watch.set(1);
+        assert_eq!(receiver.wait_for(|&n| n == 1).now_or_never(), Some(Some(1)));
+        assert!(receiver.changed().now_or_never().is_none());
+        watch.set(2);
+        assert_eq!(receiver.changed().now_or_never(), Some(Some(2)));
     }
 }

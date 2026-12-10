@@ -61,7 +61,7 @@ impl<'a> Outbound<'a> {
 }
 
 /// A server frame. Item and result bodies stay raw until the consumer decodes them.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 pub(crate) struct Inbound {
     #[serde(rename = "_tag")]
     pub tag: String,
@@ -75,7 +75,7 @@ pub(crate) struct Inbound {
     pub defect: Option<Value>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 pub(crate) struct WireExit {
     #[serde(rename = "_tag")]
     pub tag: String,
@@ -86,7 +86,7 @@ pub(crate) struct WireExit {
 }
 
 /// Effect 4 encodes a `Cause` as a flat array of reasons.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 pub(crate) struct WireCause {
     #[serde(rename = "_tag")]
     pub tag: String,

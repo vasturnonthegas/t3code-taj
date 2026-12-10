@@ -2,7 +2,7 @@ use serde_json::Value;
 use std::fmt;
 
 /// Why a request ended without a server answer.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub enum TransportError {
     /// Never written to a socket: no live session, or the session ended first. Safe to retry.
     NotSent,
@@ -14,8 +14,18 @@ pub enum TransportError {
     ProtocolDefect(Value),
 }
 
+impl fmt::Debug for TransportError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NotSent => "NotSent",
+            Self::Lost => "Lost",
+            Self::Closed => "Closed",
+            Self::ProtocolDefect(_) => "ProtocolDefect(<redacted>)",
+        })
+    }
+}
+
 /// How one RPC failed. `E` is the method's declared error union.
-#[derive(Debug)]
 pub enum RpcError<E> {
     /// A `Fail` reason: one of the method's declared errors.
     Failure(E),
@@ -40,11 +50,18 @@ impl<E> RpcError<E> {
     }
 }
 
-impl<E: fmt::Debug> fmt::Display for RpcError<E> {
+// Raw peer data is available by matching the variants, never implicitly in logs.
+impl<E> fmt::Debug for RpcError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, f)
+    }
+}
+
+impl<E> fmt::Display for RpcError<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            RpcError::Failure(e) => write!(f, "rpc failed: {e:?}"),
-            RpcError::Defect(d) => write!(f, "rpc defect: {d}"),
+            RpcError::Failure(_) => write!(f, "rpc failed"),
+            RpcError::Defect(_) => write!(f, "rpc defect"),
             RpcError::Interrupted => write!(f, "rpc interrupted by the server"),
             RpcError::Transport(TransportError::NotSent) => {
                 write!(f, "rpc not sent: not connected")
@@ -56,10 +73,10 @@ impl<E: fmt::Debug> fmt::Display for RpcError<E> {
                 )
             }
             RpcError::Transport(TransportError::Closed) => write!(f, "session closed"),
-            RpcError::Transport(TransportError::ProtocolDefect(d)) => {
-                write!(f, "server protocol defect: {d}")
+            RpcError::Transport(TransportError::ProtocolDefect(_)) => {
+                write!(f, "server protocol defect")
             }
-            RpcError::Codec { message, .. } => write!(f, "rpc body did not decode: {message}"),
+            RpcError::Codec { .. } => write!(f, "rpc body did not decode"),
         }
     }
 }
@@ -77,7 +94,7 @@ pub enum Disconnect {
 }
 
 /// Why a connection attempt failed or a live session ended.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub enum ConnectError {
     /// 401/403 on upgrade or token exchange. Retrying with the same credential cannot help.
     Unauthorized {
@@ -108,6 +125,12 @@ pub enum ConnectError {
     Disconnected(Disconnect),
 }
 
+impl fmt::Debug for ConnectError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, f)
+    }
+}
+
 impl ConnectError {
     /// A blocked failure parks the supervisor in `Failed` until `retry()`; it does not back off.
     pub fn is_blocked(&self) -> bool {
@@ -125,13 +148,13 @@ impl fmt::Display for ConnectError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ConnectError::Unauthorized { status, .. } => write!(f, "unauthorized (HTTP {status})"),
-            ConnectError::ProtocolIncompatible { detail } => {
-                write!(f, "incompatible orchestration protocol: {detail}")
+            ConnectError::ProtocolIncompatible { .. } => {
+                write!(f, "incompatible orchestration protocol")
             }
             ConnectError::EnvironmentMismatch { expected, actual } => {
                 write!(f, "expected environment {expected}, server is {actual}")
             }
-            ConnectError::Permission { detail } => write!(f, "permission denied: {detail}"),
+            ConnectError::Permission { .. } => write!(f, "permission denied"),
             ConnectError::Http { status, .. } => write!(f, "unexpected HTTP {status}"),
             ConnectError::Timeout(what) => write!(f, "{what} timed out"),
             ConnectError::Transport(detail) => write!(f, "transport error: {detail}"),

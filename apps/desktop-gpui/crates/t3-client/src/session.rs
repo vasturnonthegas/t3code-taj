@@ -3,7 +3,7 @@
 
 use crate::error::{ConnectError, Disconnect, RpcError, TransportError};
 use crate::wire::{FrameJoiner, Inbound, Outbound, RequestId, WireExit};
-use crate::{StreamMethod, UnaryMethod};
+use crate::{Credential, StreamMethod, UnaryMethod};
 use async_tungstenite::tungstenite::{self, Message, client::IntoClientRequest, http};
 use futures::channel::{mpsc, oneshot};
 use futures::{FutureExt, Stream, StreamExt};
@@ -11,6 +11,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_json::value::RawValue;
 use std::collections::{HashMap, VecDeque};
+use std::fmt;
 use std::future::Future;
 use std::marker::PhantomData;
 use std::pin::Pin;
@@ -28,11 +29,11 @@ const BYTE_WINDOWED_STREAMS: [&str; 2] = ["terminal.attach", "terminal.observe"]
 #[derive(Debug, Clone)]
 pub enum Auth {
     /// `Authorization: Bearer` on the upgrade itself (no ticket round trip).
-    Bearer(String),
+    Bearer(Credential),
     /// Mint a fresh `rpc` wsTicket with this bearer token before every connect attempt.
-    TicketFromBearer(String),
+    TicketFromBearer(Credential),
     /// A ticket the caller minted. Tickets are short-lived, so reconnects will need a new one.
-    Ticket(String),
+    Ticket(Credential),
 }
 
 /// Which JSON type new request ids use. Integers match Effect's own client.
@@ -68,7 +69,7 @@ impl Default for ClientInfo {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct SessionConfig {
     /// e.g. `http://127.0.0.1:3773`. Used for discovery, tickets and token exchange.
     pub http_base: Url,
@@ -82,6 +83,31 @@ pub struct SessionConfig {
     pub ping_interval: Duration,
     pub ping_timeout: Duration,
     pub open_timeout: Duration,
+}
+
+impl fmt::Debug for SessionConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Full URLs can contain userinfo, pairing codes or ticket query parameters.
+        f.debug_struct("SessionConfig")
+            .field(
+                "http_origin",
+                &self.http_base.origin().ascii_serialization(),
+            )
+            .field(
+                "ws_origin",
+                &self
+                    .ws_url
+                    .as_ref()
+                    .map(|u| u.origin().ascii_serialization()),
+            )
+            .field("auth", &self.auth)
+            .field("id_kind", &self.id_kind)
+            .field("advertised_ack_window", &self.advertised_ack_window)
+            .field("ping_interval", &self.ping_interval)
+            .field("ping_timeout", &self.ping_timeout)
+            .field("open_timeout", &self.open_timeout)
+            .finish_non_exhaustive()
+    }
 }
 
 impl SessionConfig {
@@ -111,17 +137,27 @@ impl SessionConfig {
                 url
             }
         };
-        let existing: Vec<String> = url.query_pairs().map(|(k, _)| k.into_owned()).collect();
+        let existing: Vec<_> = url
+            .query_pairs()
+            .filter(|(k, _)| {
+                !matches!(
+                    k.as_ref(),
+                    "orchestrationProtocol" | "frameParts" | "ackWindow" | "wsTicket"
+                )
+            })
+            .map(|(k, v)| (k.into_owned(), v.into_owned()))
+            .collect();
         let mut query = url.query_pairs_mut();
+        query.clear().extend_pairs(&existing);
+        query.append_pair("orchestrationProtocol", "2");
+        // packages/client-runtime/src/rpc/session.ts:422-424
+        query.append_pair("frameParts", "1");
+        query.append_pair("ackWindow", &MAX_ACK_WINDOW.to_string());
         let mut set = |key: &str, value: &str| {
-            if !existing.iter().any(|k| k == key) {
+            if !existing.iter().any(|(k, _)| k == key) {
                 query.append_pair(key, value);
             }
         };
-        set("orchestrationProtocol", "2");
-        // packages/client-runtime/src/rpc/session.ts:422-424
-        set("frameParts", "1");
-        set("ackWindow", &MAX_ACK_WINDOW.to_string());
         set("clientSurface", self.client.surface);
         set("clientDeviceType", self.client.device_type);
         set("clientOs", self.client.os);
@@ -129,7 +165,7 @@ impl SessionConfig {
             set("clientAppVersion", version);
         }
         if let Some(ticket) = ticket {
-            set("wsTicket", ticket);
+            query.append_pair("wsTicket", ticket);
         }
         drop(query);
         Ok(url)
@@ -178,6 +214,23 @@ const OPEN: u8 = 0;
 const LOST: u8 = 1;
 const CLOSED: u8 = 2;
 
+// Captured when the driver future is constructed, even if it is never polled.
+struct DriverStatus(Arc<AtomicU8>);
+
+impl DriverStatus {
+    fn mark_lost(&self) -> bool {
+        self.0
+            .compare_exchange(OPEN, LOST, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+    }
+}
+
+impl Drop for DriverStatus {
+    fn drop(&mut self) {
+        self.mark_lost();
+    }
+}
+
 struct Shared {
     commands: mpsc::UnboundedSender<Command>,
     next_id: AtomicU64,
@@ -199,6 +252,14 @@ impl Shared {
         match self.status.load(Ordering::Acquire) {
             CLOSED => TransportError::Closed,
             _ => TransportError::NotSent,
+        }
+    }
+
+    fn interrupted(&self) -> TransportError {
+        if self.status.load(Ordering::Acquire) == CLOSED {
+            TransportError::Closed
+        } else {
+            TransportError::Lost
         }
     }
 
@@ -272,7 +333,9 @@ impl Session {
     /// Graceful close: interrupt and settle everything in flight, send `Eof`, close the
     /// socket. Does not wait for the server to close its side.
     pub fn close(&self) {
-        let _ = self.shared.send(Command::Close);
+        if self.shared.status.swap(CLOSED, Ordering::AcqRel) == OPEN {
+            let _ = self.shared.commands.unbounded_send(Command::Close);
+        }
     }
 }
 
@@ -369,7 +432,7 @@ impl<S: DeserializeOwned, E: DeserializeOwned> Future for CallFuture<S, E> {
         let settled = match rx.poll_unpin(cx) {
             Poll::Pending => return Poll::Pending,
             Poll::Ready(Ok(settled)) => settled,
-            Poll::Ready(Err(_)) => Settled::Transport(TransportError::Lost),
+            Poll::Ready(Err(_)) => Settled::Transport(this.shared.interrupted()),
         };
         this.state = CallState::Done;
         Poll::Ready(match settled {
@@ -510,7 +573,7 @@ impl<T: DeserializeOwned, E: DeserializeOwned> Stream for RpcStream<T, E> {
                 }
                 Poll::Ready(None) => {
                     this.state = StreamState::Ended;
-                    return Poll::Ready(Some(Err(RpcError::Transport(TransportError::Lost))));
+                    return Poll::Ready(Some(Err(RpcError::Transport(this.shared.interrupted()))));
                 }
             }
         }
@@ -548,8 +611,9 @@ pub(crate) async fn open(
         .into_client_request()
         .map_err(|e| ConnectError::Transport(e.to_string()))?;
     if let Auth::Bearer(token) = &config.auth {
-        let value = http::HeaderValue::from_str(&format!("Bearer {token}"))
+        let mut value = http::HeaderValue::from_str(&format!("Bearer {}", token.expose()))
             .map_err(|e| ConnectError::Transport(e.to_string()))?;
+        value.set_sensitive(true);
         request
             .headers_mut()
             .insert(http::header::AUTHORIZATION, value);
@@ -582,7 +646,7 @@ pub(crate) async fn open(
     let driver = drive(
         socket,
         rx,
-        status,
+        DriverStatus(status),
         Heartbeat::new(config.ping_interval, config.ping_timeout, Instant::now()),
         resolve_ack_window(advertised_ack_window),
     );
@@ -722,6 +786,7 @@ mod transport {
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Beat {
+    Disabled,
     SendPing,
     TimedOut,
     WaitUntil(Instant),
@@ -755,6 +820,9 @@ impl Heartbeat {
     }
 
     pub(crate) fn tick(&mut self, now: Instant) -> Beat {
+        if self.interval.is_zero() {
+            return Beat::Disabled;
+        }
         let Some(first) = self.first_ping else {
             let next_ping = self.last_inbound + self.interval;
             if now < next_ping {
@@ -764,8 +832,7 @@ impl Heartbeat {
             self.last_ping = Some(now);
             return Beat::SendPing;
         };
-        let timeout_at =
-            (self.last_inbound + self.timeout).max(first + self.interval.min(self.timeout));
+        let timeout_at = self.ping_deadline(first);
         if now >= timeout_at {
             return Beat::TimedOut;
         }
@@ -775,6 +842,25 @@ impl Heartbeat {
             return Beat::SendPing;
         }
         Beat::WaitUntil(timeout_at.min(next_ping))
+    }
+
+    fn ping_deadline(&self, first: Instant) -> Instant {
+        (self.last_inbound + self.timeout).max(first + self.interval.min(self.timeout))
+    }
+
+    // We cannot read a reply or run the heartbeat while awaiting a full socket.
+    async fn write(
+        &self,
+        write: impl Future<Output = Result<(), tungstenite::Error>>,
+    ) -> Result<(), Disconnect> {
+        let deadline = self.first_ping.map_or_else(
+            || async_io::Timer::after(self.timeout),
+            |first| async_io::Timer::at(self.ping_deadline(first)),
+        );
+        futures::select_biased! {
+            result = write.fuse() => result.map_err(|e| Disconnect::Socket(e.to_string())),
+            _ = FutureExt::fuse(deadline) => Err(Disconnect::PingTimeout),
+        }
     }
 }
 
@@ -832,7 +918,7 @@ type Socket = async_tungstenite::WebSocketStream<transport::Stream>;
 async fn drive(
     socket: Socket,
     mut commands: mpsc::UnboundedReceiver<Command>,
-    status: Arc<AtomicU8>,
+    status: DriverStatus,
     mut heartbeat: Heartbeat,
     mut ack_window: u32,
 ) -> SessionEnd {
@@ -843,29 +929,26 @@ async fn drive(
 
     macro_rules! send {
         ($message:expr) => {
-            if let Err(e) = sink.send(Message::text($message.encode())).await {
-                break SessionEnd::Lost(Disconnect::Socket(e.to_string()));
-            }
-        };
-    }
-    macro_rules! send_all {
-        ($frames:expr) => {
-            if let Err(e) = write_all(&mut sink, $frames).await {
-                break SessionEnd::Lost(Disconnect::Socket(e.to_string()));
+            if let Err(reason) = heartbeat
+                .write(sink.send(Message::text($message.encode())))
+                .await
+            {
+                break SessionEnd::Lost(reason);
             }
         };
     }
 
     let end = loop {
-        let wake = match heartbeat.tick(Instant::now()) {
+        let timer = match heartbeat.tick(Instant::now()) {
+            Beat::Disabled => async_io::Timer::never(),
             Beat::SendPing => {
                 send!(Outbound::Ping);
                 continue;
             }
             Beat::TimedOut => break SessionEnd::Lost(Disconnect::PingTimeout),
-            Beat::WaitUntil(at) => at,
+            Beat::WaitUntil(at) => async_io::Timer::at(at),
         };
-        let mut timer = FutureExt::fuse(async_io::Timer::at(wake));
+        let mut timer = FutureExt::fuse(timer);
         futures::select_biased! {
             frame = frames.next() => {
                 let text = match frame {
@@ -882,21 +965,23 @@ async fn drive(
                 handle_inbound(inbound, &mut pending);
             }
             command = commands.next() => match command {
-                None => {
-                    // Every handle is gone: nobody can observe results any more.
-                    status.store(CLOSED, Ordering::Release);
-                    send_all!(interrupts_then_eof(pending.ids()));
+                None | Some(Command::Close) => {
+                    status.0.store(CLOSED, Ordering::Release);
+                    let ids = pending.ids();
+                    pending.settle_all(|| TransportError::Closed);
+                    // The peer might already be gone. A local close is final either way.
+                    let _ = heartbeat.write(close_socket(&mut sink, ids)).await;
                     break SessionEnd::ClosedByClient;
                 }
                 Some(Command::Request { id, tag, payload, sink: reply }) => {
-                    send!(Outbound::request(&id, &tag, &payload));
                     match reply {
-                        Sink::Unary(tx) => { pending.unary.insert(id, tx); }
+                        Sink::Unary(tx) => { pending.unary.insert(id.clone(), tx); }
                         Sink::Stream(events) => {
                             let byte_windowed = BYTE_WINDOWED_STREAMS.contains(&&*tag);
-                            pending.streams.insert(id, StreamEntry { events, byte_windowed, unacked: 0 });
+                            pending.streams.insert(id.clone(), StreamEntry { events, byte_windowed, unacked: 0 });
                         }
                     }
+                    send!(Outbound::request(&id, &tag, &payload));
                 }
                 // packages/client-runtime/src/rpc/session.ts:505-526
                 Some(Command::Ack(id)) => {
@@ -904,8 +989,8 @@ async fn drive(
                     if !entry.byte_windowed && ack_window > 1 {
                         entry.unacked += 1;
                         if entry.unacked < ack_window { continue; }
-                        entry.unacked = 0;
                     }
+                    entry.unacked = 0;
                     send!(Outbound::Ack { request_id: &id });
                 }
                 Some(Command::Interrupt(id)) => {
@@ -918,22 +1003,16 @@ async fn drive(
                 Some(Command::SetAckWindow(advertised)) => {
                     ack_window = resolve_ack_window(advertised);
                 }
-                Some(Command::Close) => {
-                    status.store(CLOSED, Ordering::Release);
-                    let ids = pending.ids();
-                    pending.settle_all(|| TransportError::Closed);
-                    send_all!(interrupts_then_eof(ids));
-                    let _ = sink.close(None).await;
-                    break SessionEnd::ClosedByClient;
-                }
             },
             _ = timer => {}
         }
     };
 
-    if !matches!(end, SessionEnd::ClosedByClient) {
-        status.store(LOST, Ordering::Release);
-    }
+    let end = if matches!(end, SessionEnd::Lost(_)) && !status.mark_lost() {
+        SessionEnd::ClosedByClient
+    } else {
+        end
+    };
     let in_flight = if matches!(end, SessionEnd::ClosedByClient) {
         TransportError::Closed
     } else {
@@ -943,7 +1022,11 @@ async fn drive(
     // Commands queued after the socket died were never written.
     commands.close();
     while let Ok(command) = commands.try_recv() {
-        let unsent = Settled::Transport(TransportError::NotSent);
+        let unsent = Settled::Transport(if matches!(end, SessionEnd::ClosedByClient) {
+            TransportError::Closed
+        } else {
+            TransportError::NotSent
+        });
         match command {
             Command::Request {
                 sink: Sink::Unary(tx),
@@ -963,23 +1046,18 @@ async fn drive(
     end
 }
 
-fn interrupts_then_eof(ids: Vec<RequestId>) -> Vec<String> {
-    let mut frames: Vec<String> = ids
-        .iter()
-        .map(|id| Outbound::Interrupt { request_id: id }.encode())
-        .collect();
-    frames.push(Outbound::Eof.encode());
-    frames
-}
-
-async fn write_all(
+async fn close_socket(
     sink: &mut async_tungstenite::WebSocketSender<transport::Stream>,
-    frames: Vec<String>,
+    ids: Vec<RequestId>,
 ) -> Result<(), tungstenite::Error> {
-    for frame in frames {
-        sink.send(Message::text(frame)).await?;
+    for id in ids {
+        sink.send(Message::text(
+            Outbound::Interrupt { request_id: &id }.encode(),
+        ))
+        .await?;
     }
-    Ok(())
+    sink.send(Message::text(Outbound::Eof.encode())).await?;
+    sink.close(None).await
 }
 
 fn handle_inbound(inbound: Inbound, pending: &mut Pending) {
@@ -1018,6 +1096,106 @@ fn handle_inbound(inbound: Inbound, pending: &mut Pending) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_graceful_write_does_not_turn_close_into_loss() {
+        use async_tungstenite::WebSocketStream;
+        use tungstenite::protocol::Role;
+
+        async_io::block_on(async {
+            let listener = async_net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let tcp = async_net::TcpStream::connect(listener.local_addr().unwrap())
+                .await
+                .unwrap();
+            let mut peer = WebSocketStream::from_raw_socket(
+                listener.accept().await.unwrap().0,
+                Role::Server,
+                None,
+            )
+            .await;
+            let mut socket =
+                WebSocketStream::from_raw_socket(transport::Stream::Plain(tcp), Role::Client, None)
+                    .await;
+            peer.close(None).await.unwrap();
+            assert!(matches!(socket.next().await, Some(Ok(Message::Close(_)))));
+            // The peer remains connected, but tungstenite now refuses any further data frames.
+            let (tx, rx) = mpsc::unbounded();
+            tx.unbounded_send(Command::Close).unwrap();
+            let status = Arc::new(AtomicU8::new(OPEN));
+            let end = drive(
+                socket,
+                rx,
+                DriverStatus(status.clone()),
+                Heartbeat::new(
+                    Duration::from_secs(5),
+                    Duration::from_secs(15),
+                    Instant::now(),
+                ),
+                1,
+            )
+            .await;
+            assert!(matches!(end, SessionEnd::ClosedByClient), "{end:?}");
+            assert_eq!(status.load(Ordering::Acquire), CLOSED);
+        });
+    }
+
+    #[test]
+    fn dropping_the_unpolled_driver_invalidates_the_handle() {
+        async_io::block_on(async {
+            let listener = async_net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let config = SessionConfig::new(
+                format!("http://{}", listener.local_addr().unwrap())
+                    .parse()
+                    .unwrap(),
+                Auth::Bearer("fixture".into()),
+            );
+            let (_peer, opened) = futures::join!(
+                async {
+                    async_tungstenite::accept_async(listener.accept().await.unwrap().0)
+                        .await
+                        .unwrap()
+                },
+                open(&config, None, None, 1)
+            );
+            let (session, driver) = opened.unwrap();
+            assert!(session.is_open());
+            drop(driver);
+            assert!(!session.is_open());
+        });
+    }
+
+    #[test]
+    fn zero_ping_interval_disables_heartbeat() {
+        let now = Instant::now();
+        let mut hb = Heartbeat::new(Duration::ZERO, Duration::from_secs(15), now);
+        for at in [now, now + Duration::from_secs(30)] {
+            assert!(!matches!(hb.tick(at), Beat::SendPing | Beat::TimedOut));
+        }
+    }
+
+    #[test]
+    fn socket_url_replaces_owned_params_but_keeps_route_metadata() {
+        let mut c = SessionConfig::new(
+            "https://host.example".parse().unwrap(),
+            Auth::Bearer("t".into()),
+        );
+        c.ws_url = Some("wss://host.example/ws?wsTicket=stale&ackWindow=1&ackWindow=2&orchestrationProtocol=1&frameParts=0&clientSurface=cli&route=a&route=b".parse().unwrap());
+        for ticket in [Some("new/ticket"), None] {
+            let url = c.socket_url(ticket).unwrap();
+            let values = |key: &str| {
+                url.query_pairs()
+                    .filter(|(k, _)| k == key)
+                    .map(|(_, v)| v.into_owned())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(values("ackWindow"), ["4"]);
+            assert_eq!(values("orchestrationProtocol"), ["2"]);
+            assert_eq!(values("frameParts"), ["1"]);
+            assert_eq!(values("wsTicket"), ticket.into_iter().collect::<Vec<_>>());
+            assert_eq!(values("route"), ["a", "b"]);
+            assert_eq!(values("clientSurface"), ["cli"]);
+        }
+    }
 
     #[test]
     fn heartbeat_pings_only_when_idle_and_times_out_only_after_a_ping() {

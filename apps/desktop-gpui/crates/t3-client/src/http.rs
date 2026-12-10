@@ -3,9 +3,10 @@
 //! Requests run on `blocking`'s thread pool, so each function returns a runtime-agnostic
 //! future. Redirects are refused: a credential must never follow one to another origin.
 
-use crate::error::ConnectError;
+use crate::{Credential, error::ConnectError};
 use serde::Deserialize;
 use serde_json::Value;
+use std::fmt;
 use std::sync::OnceLock;
 use std::time::Duration;
 use url::Url;
@@ -39,20 +40,21 @@ fn http_error(error: ureq::Error) -> ConnectError {
                 _ => ConnectError::Http { status, body },
             }
         }
-        ureq::Error::Transport(t) => ConnectError::Transport(t.to_string()),
+        // Transport's Display includes the entire request URL.
+        ureq::Error::Transport(t) => ConnectError::Transport(t.kind().to_string()),
     }
 }
 
 fn json<T: serde::de::DeserializeOwned>(response: ureq::Response) -> Result<T, ConnectError> {
     response
         .into_json()
-        .map_err(|e| ConnectError::Transport(format!("bad response body: {e}")))
+        .map_err(|_| ConnectError::Transport("invalid HTTP response body".into()))
 }
 
 /// `AuthAccessTokenResult` (packages/contracts/src/auth.ts:244-251).
 #[derive(Debug, Clone, Deserialize)]
 pub struct AccessToken {
-    pub access_token: String,
+    pub access_token: Credential,
     pub token_type: String,
     #[serde(default)]
     pub expires_in: Option<u64>,
@@ -101,10 +103,10 @@ pub async fn exchange_credential(
 /// Mints a short-lived `rpc` wsTicket. Servers that predate ticket audiences answer 404 on
 /// `/rpc`; their bare route issues the same unbound ticket
 /// (packages/client-runtime/src/authorization/remote.ts:196-215).
-pub async fn mint_ws_ticket(http_base: &Url, bearer: &str) -> Result<String, ConnectError> {
+pub async fn mint_ws_ticket(http_base: &Url, bearer: &str) -> Result<Credential, ConnectError> {
     #[derive(Deserialize)]
     struct Ticket {
-        ticket: String,
+        ticket: Credential,
     }
     let scoped = endpoint(http_base, "/api/auth/websocket-ticket/rpc")?;
     let bare = endpoint(http_base, "/api/auth/websocket-ticket")?;
@@ -127,12 +129,25 @@ pub async fn mint_ws_ticket(http_base: &Url, bearer: &str) -> Result<String, Con
 }
 
 /// The parts of `ExecutionEnvironmentDescriptor` the transport needs.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Descriptor {
     pub environment_id: String,
     pub orchestration_protocol_version: u64,
     pub ws_ack_window: Option<u32>,
     pub raw: Value,
+}
+
+impl fmt::Debug for Descriptor {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Descriptor")
+            .field("environment_id", &self.environment_id)
+            .field(
+                "orchestration_protocol_version",
+                &self.orchestration_protocol_version,
+            )
+            .field("ws_ack_window", &self.ws_ack_window)
+            .finish_non_exhaustive()
+    }
 }
 
 /// `GET /.well-known/t3/environment` (unauthenticated discovery).

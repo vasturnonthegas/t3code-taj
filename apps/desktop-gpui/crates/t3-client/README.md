@@ -32,7 +32,7 @@ Session::call / stream ──Command (mpsc)─▶ drive(): one select loop over
 - **Decoding off the I/O thread.** The driver keeps result and item bodies as `Box<RawValue>`. The consumer decodes them with serde into the generated type when it polls, so a slow decode never blocks the socket.
 
 ```rust
-let mut config = SupervisorConfig::new(SessionConfig::new(base, Auth::Bearer(token)));
+let mut config = SupervisorConfig::new(SessionConfig::new(base, Auth::Bearer(token.into())));
 config.expected_environment_id = Some(env_id);
 let sup = Supervisor::start(config);
 let session = sup.connected().await?;
@@ -41,6 +41,8 @@ let mut events = session.stream::<methods::SubscribeServerLifecycle>(&empty_payl
 while let Some(event) = events.next().await { /* typed ServerLifecycleStreamEvent */ }
 // drop(events) sends Interrupt and settles locally
 ```
+
+Credentials and peer response bodies are omitted from this crate's diagnostics. Do not enable raw wire tracing for `tungstenite` with real credentials: its handshake trace logs the serialized upgrade, including the `Authorization` header or ticket URL.
 
 ## Ported behaviors
 
