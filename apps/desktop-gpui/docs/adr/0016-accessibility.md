@@ -6,32 +6,31 @@ Accepted (Voice pre-decided: deferred past v1)
 
 ## Context
 
-Moving from Electron to GPUI fundamentally changes T3 Code's accessibility foundation:
+The web client announces background updates in a live region (`apps/web/src/components/BackgroundThreadAnnouncer.tsx:86-92`), connects a fixed browser surface to its logical owner (`apps/web/src/browser/BrowserSurfaceSlot.tsx:121-123`) and suppresses animation for reduced motion (`apps/web/src/lib/snapShotAnimation.ts:107-109`). Replacing those elements with painted rows does not preserve their behavior.
 
-- **What Electron provides today**: Electron embeds Chromium's Blink accessibility engine, automatically projecting the DOM into macOS NSAccessibility (VoiceOver), Windows UIAutomation (NVDA/JAWS), and Linux AT-SPI (Orca). On top of that, T3 Code's web UI uses `@base-ui/react` (`apps/web/package.json:17`) for WAI-ARIA dialogs, menus, comboboxes, and focus trapping; explicit `aria-live="polite"` / `role="status"` announcers (`apps/web/src/components/BackgroundThreadAnnouncer.tsx:91`, `apps/web/src/components/settings/ProviderSetupSection.tsx:218`, `apps/web/src/lib/bootError.ts:270`); `aria-owns` bridging for fixed webview layers (`apps/web/src/browser/BrowserSurfaceSlot.tsx:121-122`); `prefers-reduced-motion` checks (`apps/web/src/lib/snapShotAnimation.ts:107`, `apps/web/src/speech/readAloudHighlight.ts:519`); and full keyboard navigation. *(Note: `apps/desktop/src/snapShot/SnapShotAccessibility.ts` is unrelated to assistive screen readers—it checks macOS Accessibility OS permissions for SnapShot window/element capture.)*
-- **Current GPUI & AccessKit status (2026)**: GPUI renders directly via Metal/DirectX/Vulkan without native OS controls, so screen readers receive nothing unless GPUI publishes a semantic tree via **AccessKit** (`accesskit`, Apache-2.0/MIT). While GPUI has started adding AccessKit dependencies and element-level ARIA property stubs (`aria_label`, `aria_selected`, `aria_expanded`), end-to-end platform accessibility trees remain incomplete—particularly on Windows UIAutomation (`zed-industries/zed#41138`) and complex custom views like editors/terminals (`zed-industries/zed#6576`). Zed itself is not yet usable day-to-day with VoiceOver, NVDA, JAWS, or Orca.
+**Upstream evidence, not a T3 compatibility result:** At GPUI revision `fff4fc1a`, [the core crate depends on AccessKit](https://github.com/zed-industries/gpui/blob/fff4fc1a98860f7ad9df3b543baec3b7f0c19743/crates/gpui/Cargo.toml#L63-L65), [the workspace declares macOS, Unix and Windows adapters](https://github.com/zed-industries/gpui/blob/fff4fc1a98860f7ad9df3b543baec3b7f0c19743/Cargo.toml#L55-L58), and [stateful interactive elements can set roles and labels](https://github.com/zed-industries/gpui/blob/fff4fc1a98860f7ad9df3b543baec3b7f0c19743/crates/gpui/src/elements/div.rs#L1352-L1381). This does not establish what the eventual desktop pin exposes or whether T3's transcript, composer, diff, terminal and child webview form a usable tree. End-to-end screen-reader coverage is **unverified** on each OS.
 
 ## Decision
 
-**Commit to full keyboard-first, visual, and motion accessibility in v1 while annotating GPUI components for AccessKit readiness; explicitly acknowledge the screen-reader gap in v1 and direct assistive-technology users to T3 Code's web client until upstream GPUI AccessKit support matures.**
+**Require keyboard operation, visible focus and reduced motion in v1. Give native controls semantic labels and actions, but do not claim screen-reader parity or WCAG conformance from the presence of AccessKit. Keep the web client available.**
 
 1. **v1 Accessibility Commitment (Must Ship)**:
-   - **100% Keyboard Operability**: Every interactive control (sidebar, thread list, composer, diff viewer, terminal drawer, command palette, settings, dialogs, menus) MUST have a `FocusHandle`, deterministic `Tab`/`Shift+Tab` traversal order, `Escape` dismissal, focus trapping in modals, and visible high-contrast focus rings.
+   - **Keyboard operation**: Make every action reachable without a pointer. Give each focusable control a visible focus ring and predictable traversal; trap focus only in modals, dismiss them with Escape, and restore focus to the opener. Include entry into and return from an embedded preview (ADR 0011).
    - **Visual & Motion Accessibility**: Honor OS dark/light/high-contrast appearance, respect configurable UI/code/terminal font scaling (matching `apps/web/src/appearanceFonts.ts`), maintain WCAG AA contrast ratios across default light and dark themes, and honor OS `prefers-reduced-motion` (zero continuous repainting animations, matching `AGENTS.md`).
-   - **AccessKit Semantic Hygiene**: Attach semantic roles, labels, and state metadata to our GPUI UI primitives (`Button`, `Dialog`, `Menu`, `Tabs`, `List`, `ComposerInput`) wherever GPUI exposes accessibility builder hooks, so that as upstream GPUI enables macOS/Windows/Linux AccessKit adapters, T3 Code gains screen-reader coverage without a UI rewrite.
+   - **Semantics**: Give buttons, dialogs, tabs, list items and the composer meaningful roles, names, states and actions. Keep this information on the control, not in a tooltip or painted string alone. Use the selected GPUI pin's accessibility hooks where available.
 2. **Honest v1 Gap & Mitigation**:
-   - **Gap**: Because upstream GPUI does not yet publish a complete platform accessibility tree for custom GPUI surfaces, **v1 of the GPUI desktop client will NOT meet WCAG 2.1 AA screen-reader compliance** (VoiceOver, NVDA, JAWS, Orca will not be able to read chat transcripts, diffs, terminals, or the composer reliably).
-   - **Mitigation**: Document this limitation transparently in release notes and in-app Accessibility settings, and provide a one-click **"Open in Browser"** fallback to T3 Code's local web UI (`t3` / `app.t3.codes`), which remains fully supported and retains full browser/DOM screen-reader support.
-   - **Post-v1 Tracking**: Track upstream `zed-industries/zed` AccessKit milestones and validate VoiceOver + NVDA smoke flows as a Phase-2 release gate once GPUI exposes complete `accesskit::TreeUpdate` adapters.
+   - **Gap**: Do not advertise the native client as a replacement for the web client for screen-reader users in v1. Document tested flows and known failures in release notes and Accessibility settings.
+   - **Fallback**: Provide a keyboard-reachable **Open in Browser** action for the same environment, and document the web entry point outside the native UI so users need not navigate an inaccessible control to find it. Respect connection mode: hosted web requires HTTPS; a direct local/LAN browser can use the environment's own route (`docs/user/remote-access.md:41`).
+   - **Evidence needed to claim support**: On the actual shipped pin, use VoiceOver, NVDA/JAWS and Orca on their respective platforms to open a thread, hear a completed response, edit and send a prompt, traverse diff/terminal content, open/dismiss a modal and return from the browser child. Check announced role, name, state, order and restored focus. Record results per reader and OS; a dependency, screenshot or passing keyboard-only test is not sufficient.
 
 ### Voice Input & Read Aloud (Pre-Decided: Deferred Past v1)
 
-T3 Code's current web/Electron client provides voice dictation via macOS native Apple Speech (`apps/desktop/src/speech/AppleSpeech.ts:63-74`), browser PCM microphone capture (`apps/web/src/speech/voiceInputSession.ts`), and cloud transcription providers (OpenAI, xAI, OpenRouter, ElevenLabs — `packages/contracts/src/speech.ts:12-33`), plus Read Aloud text-to-speech (`apps/web/src/speech/readAloud.ts`, `apps/web/src/components/chat/ReadAloudBar.tsx`). **All in-app voice input and Read Aloud features are pre-decided deferred past v1** for the GPUI desktop client so v1 avoids cross-platform audio capture (`cpal`), native Apple Speech subprocess/FFI wiring, audio playback pipelines, and microphone permission UX; users needing voice dictation in v1 can use native OS dictation (macOS Dictation / Windows Voice Typing), which works directly through GPUI's `EntityInputHandler` (ADR 0015), or use the web client.
+**Defer in-app dictation and Read Aloud past v1.** The existing clients have an Apple Speech transcription service (`apps/desktop/src/speech/AppleSpeech.ts:63-73`), cloud provider contracts (`packages/contracts/src/speech.ts:12-24`) and speech playback (`apps/web/src/speech/readAloud.ts:41-52`). Keep the web path for these features. OS dictation into the native composer is a separate IME smoke test (ADR 0015), not a verified substitute for an in-app microphone or Read Aloud.
 
 ## Consequences
 
 - **Positive**: Delivers crisp keyboard-first ergonomics, high-contrast/font scaling, and reduced-motion compliance from day one while keeping our GPUI components structurally ready for AccessKit; avoids blocking v1 on upstream GPUI work outside our control or building a parallel audio/speech stack.
-- **Negative**: Screen-reader users cannot migrate off the Electron or web client during v1; voice dictation and Read Aloud users must stay on web or use OS-level dictation until post-v1.
+- **Negative**: Users relying on screen readers or the in-app voice features should retain access to the web client; keyboard operation alone does not make transcripts readable.
 
 ## Risks
 
@@ -43,7 +42,7 @@ T3 Code's current web/Electron client provides voice dictation via macOS native 
 
 - **Fork GPUI to implement full AccessKit macOS/Windows/Linux adapters in v1**: Unacceptable schedule risk—wiring AccessKit deeply into GPUI's layout/prepaint/text-hit-testing pipeline across three OSes is a multi-quarter framework project.
 - **Keep Electron solely for accessibility parity**: Conflicts with the core Electron→GPUI migration decision; instead, the existing locally-hosted web UI (`t3` web server) already provides full browser accessibility without maintaining two desktop shells.
-- **Ship basic voice capture in v1**: Rejected—pre-decided deferred past v1 to avoid audio device/permission complexity when OS dictation already integrates with `EntityInputHandler`.
+- **Ship basic voice capture in v1**: Rejected. Audio capture and permissions are outside the agreed v1 scope.
 
 ## Sources
 
