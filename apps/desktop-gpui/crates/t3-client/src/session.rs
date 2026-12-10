@@ -244,10 +244,7 @@ impl Session {
 
     /// A typed unary call. The request is sent on first poll; dropping the future before
     /// it resolves sends `Interrupt` and settles locally.
-    pub fn call<M: UnaryMethod>(
-        &self,
-        payload: &M::Payload,
-    ) -> CallFuture<M::Success, M::Error> {
+    pub fn call<M: UnaryMethod>(&self, payload: &M::Payload) -> CallFuture<M::Success, M::Error> {
         CallFuture::new(self.shared.clone(), M::TAG.into(), encode(payload))
     }
 
@@ -553,7 +550,9 @@ pub(crate) async fn open(
     if let Auth::Bearer(token) = &config.auth {
         let value = http::HeaderValue::from_str(&format!("Bearer {token}"))
             .map_err(|e| ConnectError::Transport(e.to_string()))?;
-        request.headers_mut().insert(http::header::AUTHORIZATION, value);
+        request
+            .headers_mut()
+            .insert(http::header::AUTHORIZATION, value);
     }
     let connect = async {
         let stream = transport::connect(&url).await?;
@@ -667,7 +666,8 @@ mod transport {
         if url.scheme() != "wss" {
             return Ok(Stream::Plain(tcp));
         }
-        let name = ServerName::try_from(host).map_err(|e| ConnectError::Transport(e.to_string()))?;
+        let name =
+            ServerName::try_from(host).map_err(|e| ConnectError::Transport(e.to_string()))?;
         let tls = TlsConnector::from(tls_config())
             .connect(name, tcp)
             .await
@@ -819,7 +819,11 @@ impl Pending {
     }
 
     fn ids(&self) -> Vec<RequestId> {
-        self.unary.keys().chain(self.streams.keys()).cloned().collect()
+        self.unary
+            .keys()
+            .chain(self.streams.keys())
+            .cloned()
+            .collect()
     }
 }
 

@@ -25,7 +25,10 @@ pub enum RpcError<E> {
     Interrupted,
     Transport(TransportError),
     /// A body did not match its generated type. `raw` is the offending JSON.
-    Codec { message: String, raw: String },
+    Codec {
+        message: String,
+        raw: String,
+    },
 }
 
 impl<E> RpcError<E> {
@@ -43,9 +46,14 @@ impl<E: fmt::Debug> fmt::Display for RpcError<E> {
             RpcError::Failure(e) => write!(f, "rpc failed: {e:?}"),
             RpcError::Defect(d) => write!(f, "rpc defect: {d}"),
             RpcError::Interrupted => write!(f, "rpc interrupted by the server"),
-            RpcError::Transport(TransportError::NotSent) => write!(f, "rpc not sent: not connected"),
+            RpcError::Transport(TransportError::NotSent) => {
+                write!(f, "rpc not sent: not connected")
+            }
             RpcError::Transport(TransportError::Lost) => {
-                write!(f, "connection lost before the reply; the outcome is unknown")
+                write!(
+                    f,
+                    "connection lost before the reply; the outcome is unknown"
+                )
             }
             RpcError::Transport(TransportError::Closed) => write!(f, "session closed"),
             RpcError::Transport(TransportError::ProtocolDefect(d)) => {
@@ -72,15 +80,28 @@ pub enum Disconnect {
 #[derive(Debug, Clone)]
 pub enum ConnectError {
     /// 401/403 on upgrade or token exchange. Retrying with the same credential cannot help.
-    Unauthorized { status: u16, body: Option<Value> },
+    Unauthorized {
+        status: u16,
+        body: Option<Value>,
+    },
     /// 426 on upgrade, or a descriptor advertising a different orchestration protocol.
-    ProtocolIncompatible { detail: String },
+    ProtocolIncompatible {
+        detail: String,
+    },
     /// The server is a different environment than the one this client was configured for.
-    EnvironmentMismatch { expected: String, actual: String },
+    EnvironmentMismatch {
+        expected: String,
+        actual: String,
+    },
     /// The session's token lacks a scope the readiness probe needs.
-    Permission { detail: String },
+    Permission {
+        detail: String,
+    },
     /// Any other HTTP status from discovery, ticket minting or the upgrade.
-    Http { status: u16, body: Option<String> },
+    Http {
+        status: u16,
+        body: Option<String>,
+    },
     Timeout(&'static str),
     Transport(String),
     /// An established session ended.

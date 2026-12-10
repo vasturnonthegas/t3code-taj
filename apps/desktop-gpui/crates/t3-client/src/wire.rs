@@ -148,7 +148,10 @@ mod tests {
         assert_eq!(j.push("\u{1e}{\"_tag\":"), None);
         assert_eq!(j.push("\u{1e}\"Po"), None);
         assert_eq!(j.push("ng\"}").as_deref(), Some(r#"{"_tag":"Pong"}"#));
-        assert_eq!(j.push(r#"{"_tag":"Pong"}"#).as_deref(), Some(r#"{"_tag":"Pong"}"#));
+        assert_eq!(
+            j.push(r#"{"_tag":"Pong"}"#).as_deref(),
+            Some(r#"{"_tag":"Pong"}"#)
+        );
     }
 
     #[test]

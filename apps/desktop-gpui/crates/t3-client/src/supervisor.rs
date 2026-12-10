@@ -20,7 +20,8 @@ const BACKOFF_RESET_AFTER: Duration = Duration::from_secs(30);
 
 /// supervisor.ts:233-236: full jitter over the upper half of an exponential ceiling.
 pub(crate) fn retry_delay(failures: u32, random: f64) -> Duration {
-    let ceiling = (RETRY_BASE_DELAY_MS * 2f64.powi(failures.min(30) as i32 + 1)).min(RETRY_MAX_DELAY_MS);
+    let ceiling =
+        (RETRY_BASE_DELAY_MS * 2f64.powi(failures.min(30) as i32 + 1)).min(RETRY_MAX_DELAY_MS);
     Duration::from_millis((ceiling / 2.0 + ceiling / 2.0 * random).round() as u64)
 }
 
@@ -31,8 +32,12 @@ pub(crate) fn session_loss_delay(random: f64) -> Duration {
 
 #[derive(Debug, Clone)]
 pub enum ConnectionState {
-    Connecting { attempt: u32 },
-    Connected { generation: u64 },
+    Connecting {
+        attempt: u32,
+    },
+    Connected {
+        generation: u64,
+    },
     /// Waiting `delay` before `attempt`.
     Reconnecting {
         attempt: u32,
@@ -40,7 +45,9 @@ pub enum ConnectionState {
         last_error: ConnectError,
     },
     /// A blocked failure (auth, protocol, environment). Waits for [`Supervisor::retry`].
-    Failed { error: ConnectError },
+    Failed {
+        error: ConnectError,
+    },
     Closed,
 }
 
@@ -356,18 +363,15 @@ async fn run(
             last_error: error,
         });
         let mut wait = (deps.sleep)(delay).fuse();
-        loop {
-            futures::select_biased! {
-                command = control.next() => match command {
-                    Some(Control::Retry) => {
-                        failures = 0;
-                        backoff_failures = 0;
-                        break;
-                    }
-                    Some(Control::Shutdown) | None => break 'supervise,
-                },
-                () = wait => break,
-            }
+        futures::select_biased! {
+            command = control.next() => match command {
+                Some(Control::Retry) => {
+                    failures = 0;
+                    backoff_failures = 0;
+                }
+                Some(Control::Shutdown) | None => break 'supervise,
+            },
+            () = wait => {}
         }
     }
     live.set(None);

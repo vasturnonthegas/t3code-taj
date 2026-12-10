@@ -110,12 +110,17 @@ pub async fn mint_ws_ticket(http_base: &Url, bearer: &str) -> Result<String, Con
     let bare = endpoint(http_base, "/api/auth/websocket-ticket")?;
     let auth = format!("Bearer {bearer}");
     blocking::unblock(move || {
-        let post = |url: &Url| agent().post(url.as_str()).set("Authorization", &auth).call();
+        let post = |url: &Url| {
+            agent()
+                .post(url.as_str())
+                .set("Authorization", &auth)
+                .call()
+                .map_err(http_error)
+        };
         let response = match post(&scoped) {
-            Err(ureq::Error::Status(404, _)) => post(&bare),
+            Err(ConnectError::Http { status: 404, .. }) => post(&bare),
             other => other,
-        }
-        .map_err(http_error)?;
+        }?;
         Ok(json::<Ticket>(response)?.ticket)
     })
     .await

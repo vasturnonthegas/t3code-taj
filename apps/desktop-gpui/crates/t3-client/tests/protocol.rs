@@ -79,8 +79,11 @@ impl Fake {
         let mut conn = self.accept().await;
         let probe = conn.recv_request().await;
         assert_eq!(probe["tag"], "server.probe");
-        conn.exit_success(&probe["id"], json!({ "serverTime": "2026-12-10T00:00:00.000Z" }))
-            .await;
+        conn.exit_success(
+            &probe["id"],
+            json!({ "serverTime": "2026-12-10T00:00:00.000Z" }),
+        )
+        .await;
         conn
     }
 }
@@ -180,7 +183,12 @@ fn upgrade_carries_bearer_protocol_and_negotiation_params() {
         let mut conn = fake.accept().await;
         assert_eq!(conn.headers["authorization"], "Bearer tok");
         assert!(conn.headers.get("sec-websocket-protocol").is_none());
-        for param in ["orchestrationProtocol=2", "frameParts=1", "ackWindow=4", "clientSurface=desktop"] {
+        for param in [
+            "orchestrationProtocol=2",
+            "frameParts=1",
+            "ackWindow=4",
+            "clientSurface=desktop",
+        ] {
             assert!(conn.uri.contains(param), "{} lacks {param}", conn.uri);
         }
         let probe = conn.recv_request().await;
@@ -229,7 +237,10 @@ fn replies_match_only_the_exact_request_id_type() {
         let probe = conn.recv_request().await;
         conn.exit_success(&json!("0"), json!({})).await;
         conn.silent_for(Duration::from_millis(100)).await;
-        assert!(sup.session().is_none(), "a string reply must not answer id 0");
+        assert!(
+            sup.session().is_none(),
+            "a string reply must not answer id 0"
+        );
         conn.exit_success(&probe["id"], json!({})).await;
         connected(&sup).await;
     });
@@ -246,17 +257,21 @@ fn exits_decode_success_failure_defect_and_interrupt() {
 
         let (ok, ()) = futures::join!(probe(), async {
             let r = conn.recv_request().await;
-            conn.exit_success(&r["id"], json!({ "serverTime": "now" })).await;
+            conn.exit_success(&r["id"], json!({ "serverTime": "now" }))
+                .await;
         });
         assert_eq!(ok.unwrap().server_time.as_deref(), Some("now"));
 
         let (failed, ()) = futures::join!(probe(), async {
             let r = conn.recv_request().await;
-            conn.exit_cause(&r["id"], json!([{ "_tag": "Fail", "error": {
-                "_tag": "EnvironmentAuthorizationError",
-                "message": "missing scope",
-                "requiredScope": "orchestration:read",
-            }}]))
+            conn.exit_cause(
+                &r["id"],
+                json!([{ "_tag": "Fail", "error": {
+                    "_tag": "EnvironmentAuthorizationError",
+                    "message": "missing scope",
+                    "requiredScope": "orchestration:read",
+                }}]),
+            )
             .await;
         });
         match failed {
@@ -266,8 +281,11 @@ fn exits_decode_success_failure_defect_and_interrupt() {
 
         let (died, ()) = futures::join!(probe(), async {
             let r = conn.recv_request().await;
-            conn.exit_cause(&r["id"], json!([{ "_tag": "Die", "defect": "Expected string" }]))
-                .await;
+            conn.exit_cause(
+                &r["id"],
+                json!([{ "_tag": "Die", "defect": "Expected string" }]),
+            )
+            .await;
         });
         assert!(matches!(died, Err(RpcError::Defect(d)) if d == "Expected string"));
 
@@ -280,7 +298,8 @@ fn exits_decode_success_failure_defect_and_interrupt() {
 
         let (bad, ()) = futures::join!(probe(), async {
             let r = conn.recv_request().await;
-            conn.exit_success(&r["id"], json!({ "serverTime": 5 })).await;
+            conn.exit_success(&r["id"], json!({ "serverTime": 5 }))
+                .await;
         });
         assert!(matches!(bad, Err(RpcError::Codec { .. })));
     });
@@ -298,7 +317,10 @@ fn split_frames_are_reassembled() {
             let whole = json!({ "_tag": "Exit", "requestId": r["id"], "exit": { "_tag": "Success", "value": "joined" } })
                 .to_string();
             let (a, b) = whole.split_at(10);
-            conn.ws.send(Message::text(format!("\u{1e}{a}"))).await.unwrap();
+            conn.ws
+                .send(Message::text(format!("\u{1e}{a}")))
+                .await
+                .unwrap();
             conn.ws.send(Message::text(b.to_owned())).await.unwrap();
         });
         assert_eq!(result.unwrap(), json!("joined"));
@@ -334,12 +356,18 @@ fn streams_ack_once_per_chunk_and_decode_typed_items() {
         let mut lifecycle = session.stream::<SubscribeServerLifecycle>(&empty_payload());
         assert!(futures::poll!(lifecycle.next()).is_pending());
         let req = conn.recv_request().await;
-        conn.chunk(&req["id"], json!([{ "version": 1, "sequence": 7, "type": "legacyThreadMigration",
-            "payload": { "status": "complete", "totalThreadCount": 3 } }]))
-            .await;
+        conn.chunk(
+            &req["id"],
+            json!([{ "version": 1, "sequence": 7, "type": "legacyThreadMigration",
+            "payload": { "status": "complete", "totalThreadCount": 3 } }]),
+        )
+        .await;
         let item = within("typed item", lifecycle.next()).await.unwrap();
         match item {
-            Ok(t3_contracts::types::ServerLifecycleStreamEvent::LegacyThreadMigration { sequence, .. }) => {
+            Ok(t3_contracts::types::ServerLifecycleStreamEvent::LegacyThreadMigration {
+                sequence,
+                ..
+            }) => {
                 assert_eq!(sequence, 7)
             }
             other => panic!("{other:?}"),
@@ -366,13 +394,19 @@ fn negotiated_ack_window_batches_except_byte_windowed_streams() {
             conn.chunk(&counted_id, json!([n])).await;
             within("counted", counted.next()).await.unwrap().unwrap();
         }
-        assert_eq!(conn.recv().await, json!({ "_tag": "Ack", "requestId": counted_id }));
+        assert_eq!(
+            conn.recv().await,
+            json!({ "_tag": "Ack", "requestId": counted_id })
+        );
         conn.silent_for(Duration::from_millis(100)).await;
 
         for n in 0..2 {
             conn.chunk(&terminal_id, json!([n])).await;
             within("terminal", terminal.next()).await.unwrap().unwrap();
-            assert_eq!(conn.recv().await, json!({ "_tag": "Ack", "requestId": terminal_id }));
+            assert_eq!(
+                conn.recv().await,
+                json!({ "_tag": "Ack", "requestId": terminal_id })
+            );
         }
     });
 }
@@ -389,13 +423,19 @@ fn dropping_a_stream_or_call_interrupts_and_settles_locally() {
         assert!(futures::poll!(stream.next()).is_pending());
         let id = conn.recv_request().await["id"].clone();
         drop(stream);
-        assert_eq!(conn.recv().await, json!({ "_tag": "Interrupt", "requestId": id }));
+        assert_eq!(
+            conn.recv().await,
+            json!({ "_tag": "Interrupt", "requestId": id })
+        );
 
         let mut call = session.call_raw("x.slow", &json!({}));
         assert!(futures::poll!(&mut call).is_pending());
         let id = conn.recv_request().await["id"].clone();
         drop(call);
-        assert_eq!(conn.recv().await, json!({ "_tag": "Interrupt", "requestId": id }));
+        assert_eq!(
+            conn.recv().await,
+            json!({ "_tag": "Interrupt", "requestId": id })
+        );
 
         // The server sends nothing back for an interrupted id; the session keeps working,
         // and a late Exit for it is ignored.
@@ -426,8 +466,10 @@ fn defect_without_request_id_fails_every_in_flight_request() {
         let defect = json!("Unknown request tag: Bogus");
         assert!(matches!(within("a", a).await,
             Err(RpcError::Transport(TransportError::ProtocolDefect(d))) if d == defect));
-        assert!(matches!(within("b", b.next()).await,
-            Some(Err(RpcError::Transport(TransportError::ProtocolDefect(_))))));
+        assert!(matches!(
+            within("b", b.next()).await,
+            Some(Err(RpcError::Transport(TransportError::ProtocolDefect(_))))
+        ));
         assert!(session.is_open());
     });
 }
@@ -447,7 +489,10 @@ fn idle_client_pings_and_any_frame_answers_them() {
             assert_eq!(ping.to_text().unwrap(), r#"{"_tag":"Ping"}"#);
             conn.send(json!({ "_tag": "Pong" })).await;
         }
-        assert!(matches!(sup.state(), ConnectionState::Connected { generation: 1 }));
+        assert!(matches!(
+            sup.state(),
+            ConnectionState::Connected { generation: 1 }
+        ));
     });
 }
 
@@ -490,9 +535,15 @@ fn reconnect_jitters_the_first_retry_and_never_resends_in_flight_mutations() {
         let mut conn = fake.accept_ready().await;
         let session = connected(&sup).await;
 
-        let mut mutation = session.call_raw("orchestration.dispatchCommand", &json!({ "commandId": "c1" }));
+        let mut mutation = session.call_raw(
+            "orchestration.dispatchCommand",
+            &json!({ "commandId": "c1" }),
+        );
         assert!(futures::poll!(&mut mutation).is_pending());
-        assert_eq!(conn.recv_request().await["tag"], "orchestration.dispatchCommand");
+        assert_eq!(
+            conn.recv_request().await["tag"],
+            "orchestration.dispatchCommand"
+        );
         drop(conn);
         assert!(matches!(
             within("lost", mutation).await,
@@ -532,7 +583,10 @@ fn unauthorized_upgrade_parks_until_retry() {
         fake.reject(401, r#"{"_tag":"EnvironmentAuthInvalidError","code":"auth_invalid","reason":"invalid_credential"}"#)
             .await;
         match within("failed", sup.connected()).await {
-            Err(ConnectError::Unauthorized { status: 401, body: Some(body) }) => {
+            Err(ConnectError::Unauthorized {
+                status: 401,
+                body: Some(body),
+            }) => {
                 assert_eq!(body["reason"], "invalid_credential")
             }
             other => panic!("{other:?}"),
@@ -553,8 +607,11 @@ fn protocol_mismatch_is_blocked_too() {
         let fake = Fake::bind().await;
         let (deps, _sleeps) = deps(vec![]);
         let sup = Supervisor::start_with(config(&fake, |_| {}), deps);
-        fake.reject(426, r#"{"code":"orchestration_protocol_incompatible","orchestrationProtocolVersion":2}"#)
-            .await;
+        fake.reject(
+            426,
+            r#"{"code":"orchestration_protocol_incompatible","orchestrationProtocolVersion":2}"#,
+        )
+        .await;
         assert!(matches!(
             within("failed", sup.connected()).await,
             Err(ConnectError::ProtocolIncompatible { .. })
@@ -575,14 +632,21 @@ fn shutdown_interrupts_streams_then_sends_eof() {
 
         let mut states = sup.watch_state();
         sup.shutdown();
-        assert_eq!(conn.recv().await, json!({ "_tag": "Interrupt", "requestId": id }));
+        assert_eq!(
+            conn.recv().await,
+            json!({ "_tag": "Interrupt", "requestId": id })
+        );
         assert_eq!(conn.recv().await, json!({ "_tag": "Eof" }));
         assert_eq!(conn.recv().await["_tag"], "<closed>");
         assert!(matches!(
             within("stream end", stream.next()).await,
             Some(Err(RpcError::Transport(TransportError::Closed)))
         ));
-        within("closed", states.wait_for(|s| matches!(s, ConnectionState::Closed))).await;
+        within(
+            "closed",
+            states.wait_for(|s| matches!(s, ConnectionState::Closed)),
+        )
+        .await;
         assert!(matches!(
             session.call_raw("x", &json!({})).await,
             Err(RpcError::Transport(TransportError::Closed))

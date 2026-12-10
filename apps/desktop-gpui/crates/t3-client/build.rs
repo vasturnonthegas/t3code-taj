@@ -18,7 +18,11 @@ fn main() {
         let module = tag.to_snake_case();
         let name = tag.to_upper_camel_case();
         assert!(names.insert(name.clone()), "duplicate marker {name}");
-        let kind = if *stream { "StreamMethod" } else { "UnaryMethod" };
+        let kind = if *stream {
+            "StreamMethod"
+        } else {
+            "UnaryMethod"
+        };
         writeln!(
             out,
             "#[doc = \"`{tag}`\"] #[derive(Debug, Clone, Copy)] pub struct {name};\n\
