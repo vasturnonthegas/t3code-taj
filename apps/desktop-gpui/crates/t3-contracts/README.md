@@ -16,7 +16,9 @@ Cargo needs neither Node nor a running server. `build.rs` interns equivalent sha
 
 ## Conformance
 
-`golden/bodies.json` contains three independently encoded samples for every slot (2,466 RPC bodies), plus codec probes. The pinned Effect 4.2 exposes its own `effect/Arbitrary` schema derivation and seeded runner, not the older fast-check adapter. Sampling uses per-slot seeds and bounded sizes; defaults, class instances, `Option`, and date/time values go through the real encoder. The settings-patch corpus selects all three presence states from a seeded batch.
+`golden/bodies.json` contains at least three Effect-encoded samples per slot, plus named inner types and codec probes. For the negotiated codecs, the generator encodes the same decoded value through the inner codec and the production wrapper, verifies equality in expanded mode, and retains both as fixtures. Both thread streams exercise all three text-delta targets (`message`, `turn-item`, `plan`); unknown events are `kind: "event"` on the wire, not the local decode-only `"unknown-event"`. Since the current server cannot encode future events, their separate wire fixtures are encoded with Effect and checked against the production decoder. Sparse settings fixtures come from the production encoder with its server-side marker set.
+
+The pinned Effect 4.2 exposes its own `effect/Arbitrary` schema derivation and seeded runner, not the older fast-check adapter. Sampling uses per-slot seeds and bounded sizes; defaults, class instances, `Option`, and date/time values go through the real encoder. The settings-patch corpus selects all three presence states from a seeded batch.
 
 No positive goldens are hand-written. Four field-level sampling overrides generate URLs from string templates where the arbitrary cannot construct the original regex: `server.checkOtlpEndpoint.payload.url`, `assets.createUrl.success.relativeUrl`, `attachments.createUploadUrl.success.relativeUrl`, and `mcpGateway.signIn.start.success.authorizationUrl`. Other fields still come from the derived arbitrary, and all four go through the original codec. JS can generate unpaired UTF-16 surrogates that Rust `String` cannot hold. Such candidates are made Unicode-scalar, decoded, and encoded again before inclusion; this suite does **not** claim lone-surrogate interoperability.
 
@@ -27,20 +29,27 @@ The L2 test deserializes and reserializes every body, compares JSON values (not 
 - `IsoDateTime` is a plain string; `DateTime` codecs can encode an ISO string and `Option` can encode a tagged object. These are **wire** types, not reimplemented domain types. Big integers stay decimal text, and bytes stay base64 text. The bigint and byte probes are supplementary because no current WS slot declares those types directly.
 - Serde checks wire shapes and string discriminants, not every Effect validation rule (e.g. JS regexes, lengths, numeric bounds and literal numeric subsets). Middleware failures, transport envelopes, defects outside declared errors, and live socket behavior are outside L2.
 
+## Expanded wire mode (Phase 1)
+
+Request expanded frames. The shell, record-ID and settings wrappers have opaque parsed-JSON inputs; their `decodeTo.to` codecs describe the expanded JSON, including nested wire encodings. Rust does not run the wrappers' expansion or hydrate sparse settings.
+
+| RPC                                                                                                               | Request policy and server gate                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `orchestration.subscribeShell`                                                                                    | Omit `compactShell` and `compactIds`. [WS options](../../../../apps/server/src/ws.ts#L1995) feed the [shell stream encoder](../../../../apps/server/src/orchestration-v2/ShellStream.ts#L935).                                                                                                               |
+| `orchestration.getArchivedShellSnapshot`, `orchestration.getThreadFamily`, `orchestration.getOlderSettledThreads` | Omit `compactShell` and `compactIds`. The [archive](../../../../apps/server/src/ws.ts#L2589), [family](../../../../apps/server/src/ws.ts#L2812) and [page](../../../../apps/server/src/ws.ts#L2846) handlers add encoder markers only for `true`.                                                            |
+| `orchestration.subscribeThread`                                                                                   | Omit `acceptCompactIds`. The [bounded snapshot handler](../../../../apps/server/src/ws.ts#L1534) converts this flag to the [`idTable` marker](../../../../apps/server/src/orchestration-v2/ThreadStream.ts#L80).                                                                                             |
+| `peerLinks.subscribeThread`, `peerLinks.threadHistoryPage`                                                        | No client-side ID flag. [PeerThreadRelay](../../../../apps/server/src/peer/PeerThreadRelay.ts#L231) requests `compactIds=1` on the **peer HTTP hop** and decodes it before the [local WS handlers](../../../../apps/server/src/ws.ts#L3594) return expanded values.                                          |
+| `server.updateSettings`                                                                                           | Omit `sparseResult`. [The handler](../../../../apps/server/src/ws.ts#L3701) requires both `true` and a matching `settingsDefaultsDigest` to set `sparseWire`. Rust models both `ServerSettings` and `{ "_tag": "SparseServerSettings", "settings": ... }`; the second is an envelope, not hydrated settings. |
+
+Before opting in, port the following **pre-deserialization** steps against parsed JSON:
+
+1. **Compact shell:** follow [`withCompactShellWire`](../../../../packages/contracts/src/orchestrationV2ShellWire.ts#L566) in order. Consume `ids` first: `expandSnapshotStrings` resolves in-range string indexes only at its listed paths, including selections, lineage, history and counts. Then consume `compactShell` and dispatch by the wrapper's target: `expandSnapshotContainer` restores that snapshot's missing empty arrays and expands its rows; single-row updates go directly to `expandThreadShell` or `expandProjectShell`. Apply the policy defaults only to missing keys, then restore the derived provider instance, count, timestamps and lineage as those functions specify.
+2. **Record IDs:** port [`expandRecordIds` and its caller](../../../../packages/contracts/src/orchestrationV2IdTable.ts#L56). Consume the top-level `ids` array. For a thread snapshot visit `projection`; for a history page use the top level. Visit object children and records in child arrays; substitute table entries for numeric `id`/`*Id` values and numeric members of `*Ids` arrays. Recurse only through nested `item` records, not arbitrary payload JSON.
+3. **Sparse settings:** unwrap the tagged `settings` record and port [`hydrateSparseEncodedServerSettings`](../../../../packages/contracts/src/settings.ts#L1867). Derive the three legacy per-project override maps from `projectSettingsOverrides`, filling only absent keys with nonempty derived maps. Then apply the matching `ServerSettings` codec defaults, including nested defaults; hydration alone does not fill all settings. Never advertise a matching digest without the corresponding defaults.
+
 ## Untyped positions
 
-Exactly eight entire slots are `serde_json::Value`. Their **encoded input** is an unconstrained parsed-JSON declaration: the concrete domain type is only available _after_ the custom decoder runs. Inferring it from goldens would incorrectly exclude opt-in compact forms.
-
-| Slot                                             | Why                                                        |
-| ------------------------------------------------ | ---------------------------------------------------------- |
-| `orchestration.getArchivedShellSnapshot.success` | Compact shell snapshot/ID table envelope.                  |
-| `orchestration.getOlderSettledThreads.success`   | Compact shell rows/ID table envelope.                      |
-| `orchestration.getThreadFamily.success`          | Compact shell family/ID table envelope.                    |
-| `orchestration.subscribeShell.success`           | Compact shell stream item envelope.                        |
-| `orchestration.subscribeThread.success`          | Optional record ID table on thread stream items.           |
-| `peerLinks.subscribeThread.success`              | Same record ID table codec as the thread stream.           |
-| `peerLinks.threadHistoryPage.success`            | Optional record ID table on thread history pages.          |
-| `server.updateSettings.success`                  | Full or sparse settings envelope via `ParsedJsonSettings`. |
+No entire RPC slot is `serde_json::Value`; conformance checks the concrete Rust type for every alias.
 
 The inventory below includes nested `Value`s as well. A position starts at a slot or shared `#definition`; `[]` means array item, `.*` map value, and `|n` union branch. These positions are derived from unconstrained JSON in the encoded document, not fallbacks for failed code generation.
 
@@ -123,6 +132,7 @@ The inventory below includes nested `Value`s as well. A position starts at a slo
 - `#OrchestrationSearchThreadsError.cause|0`
 - `#OrchestrationV2CommandOutputError.cause|0`
 - `#OrchestrationV2DispatchCommandError.cause|0`
+- `#OrchestrationV2DomainEvent|18.payload|26.output|0`
 - `#OrchestrationV2ForceStopThreadError.cause|0`
 - `#OrchestrationV2GetNativeChildWorkError.cause|0`
 - `#OrchestrationV2GetShellSnapshotError.cause|0`
@@ -130,7 +140,11 @@ The inventory below includes nested `Value`s as well. A position starts at a slo
 - `#OrchestrationV2ProviderThread.nativeMetadata|0.modelSelection|0.instanceId|0`
 - `#OrchestrationV2ProviderThread.nativeMetadata|0.modelSelection|0.provider|0`
 - `#OrchestrationV2StopWorkflowError.cause|0`
+- `#OrchestrationV2ThreadHistoryPage.items[].item|26.output|0`
 - `#OrchestrationV2ThreadLaunchError.cause|0`
+- `#OrchestrationV2ThreadProjection.turnItems[]|26.output|0`
+- `#OrchestrationV2ThreadProjection.visibleTurnItems[].item|26.output|0`
+- `#OrchestrationV2UnknownThreadStreamEvent.event|0.payload|0`
 - `#PersistChatAttachmentsError.cause|0`
 - `#PreviewStopLocalServerError.cause|0`
 - `#ProjectListEntriesError.cause|0`
@@ -217,11 +231,7 @@ The inventory below includes nested `Value`s as well. A position starts at a slo
 - `#VcsRepositoryDetectionError.cause|0`
 - `#WorkflowRun.result|0`
 - `#WorkflowStep.result|0`
-- `orchestration.getThreadProjection.success.turnItems[]|26.output|0`
-- `orchestration.getThreadProjection.success.visibleTurnItems[].item|26.output|0`
 - `orchestration.getTurnItem.success.item|26.output|0`
-- `orchestration.launchThread.success.projection.turnItems[]|26.output|0`
-- `orchestration.launchThread.success.projection.visibleTurnItems[].item|26.output|0`
 - `peerLinks.threadItem.success.item|26.output|0`
 - `server.getConfig.success.availableEditors[]|1`
 - `server.getConfig.success.directEndpoints[]|1`
@@ -298,9 +308,16 @@ The inventory below includes nested `Value`s as well. A position starts at a slo
 - `#GitCommandError.reason`
 - `#GitPullRequestMaterializationError.cause`
 - `#ModelSelection.model`
+- `#OrchestrationV2DomainEvent|18.payload|26.input`
 - `#OrchestrationV2ProviderThread.nativeMetadata|0.modelSelection|0.model`
 - `#OrchestrationV2RunOutput.value`
 - `#OrchestrationV2SearchThreadError.cause`
+- `#OrchestrationV2ThreadHistoryPage.items[].item|26.input`
+- `#OrchestrationV2ThreadProjection.turnItems[]|26.input`
+- `#OrchestrationV2ThreadProjection.visibleTurnItems[].item|26.input`
+- `#OrchestrationV2UnknownThreadStreamEvent.event|0.*`
+- `#OrchestrationV2UnknownThreadStreamEvent.event|1.*`
+- `#OrchestrationV2UnknownThreadStreamEvent.event|1.payload.*`
 - `#PeerLinkError.cause`
 - `#PeerLinkRequestError.cause`
 - `#PeerLinkThreadReadError.cause`
@@ -341,19 +358,7 @@ The inventory below includes nested `Value`s as well. A position starts at a slo
 - `#WorkflowQuestion.request`
 - `#WorkflowRunReference.address`
 - `#WorkflowRunSubject.address`
-- `orchestration.getArchivedShellSnapshot.success`
-- `orchestration.getOlderSettledThreads.success`
-- `orchestration.getThreadFamily.success`
-- `orchestration.getThreadProjection.success.turnItems[]|26.input`
-- `orchestration.getThreadProjection.success.visibleTurnItems[].item|26.input`
 - `orchestration.getTurnItem.success.item|26.input`
-- `orchestration.launchThread.success.projection.turnItems[]|26.input`
-- `orchestration.launchThread.success.projection.visibleTurnItems[].item|26.input`
-- `orchestration.subscribeShell.success`
-- `orchestration.subscribeThread.success`
-- `peerLinks.subscribeThread.success`
-- `peerLinks.threadHistoryPage.success`
 - `peerLinks.threadItem.success.item|26.input`
-- `server.updateSettings.success`
 
 </details>

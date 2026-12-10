@@ -41,12 +41,16 @@ fn shape(mut s: Value) -> Value {
     if s.get("allOf").is_some() {
         let all = s.as_object_mut().unwrap().remove("allOf").unwrap();
         assert_eq!(all.as_array().unwrap().len(), 1);
-        assert!(
-            all[0]["additionalProperties"].is_object()
-                || all[0]["additionalProperties"].is_boolean(),
-            "unsupported intersection: {all}"
-        );
-        s["additionalProperties"] = all[0]["additionalProperties"].clone();
+        if s["type"] == "string" && all[0]["not"]["enum"].is_array() {
+            s["not"] = all[0]["not"].clone();
+        } else {
+            assert!(
+                all[0]["additionalProperties"].is_object()
+                    || all[0]["additionalProperties"].is_boolean(),
+                "unsupported intersection: {all}"
+            );
+            s["additionalProperties"] = all[0]["additionalProperties"].clone();
+        }
     }
     if let Some(patterns) = s.as_object_mut().unwrap().remove("patternProperties") {
         let mut values = object(&patterns).values();
@@ -272,7 +276,9 @@ impl Generator {
         if let Some(variants) = s["anyOf"].as_array() {
             // Effect can place a reference to another union in an alternative
             // (notably method-specific + shared error families).
-            if variants.iter().any(|v| self.deref(v)["anyOf"].is_array()) {
+            if variants.iter().any(|v| self.deref(v)["anyOf"].is_array())
+                && self.group_key(variants).is_none()
+            {
                 let mut flat = Vec::new();
                 for v in variants {
                     let alternatives = self.deref(v)["anyOf"].as_array();
@@ -299,7 +305,9 @@ impl Generator {
             }
         }
         match s["type"].as_str() {
-            Some("string") if s.get("enum").is_none() => return "String".into(),
+            Some("string") if s.get("enum").is_none() && s.get("not").is_none() => {
+                return "String".into();
+            }
             Some("integer") => return "i64".into(),
             Some("number") => return "serde_json::Number".into(),
             Some("boolean") => return "bool".into(),
@@ -335,6 +343,29 @@ impl Generator {
             name = format!("{base}{index}");
         }
         self.types.insert(s.clone(), name.clone());
+        if let Some(excluded) = s["not"]["enum"].as_array() {
+            let ident: syn::Ident = syn::parse_str(&name).unwrap();
+            let tags = excluded
+                .iter()
+                .map(|v| v.as_str().expect("excluded string tag"));
+            let item = quote::quote! {
+                #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+                #[serde(try_from = "String")]
+                pub struct #ident(String);
+                impl TryFrom<String> for #ident {
+                    type Error = &'static str;
+                    fn try_from(tag: String) -> Result<Self, Self::Error> {
+                        match tag.as_str() {
+                            #(#tags)|* => Err("known tag does not match its wire schema"),
+                            _ => Ok(Self(tag)),
+                        }
+                    }
+                }
+                impl AsRef<str> for #ident { fn as_ref(&self) -> &str { &self.0 } }
+            };
+            writeln!(self.rust, "{item}").unwrap();
+            return name;
+        }
         self.building.insert(name.clone());
         let mut local = Local::default();
         let mut untagged = false;
@@ -365,6 +396,8 @@ impl Generator {
                 })
             });
             let mut branches = Vec::new();
+            let group_key = self.group_key(variants);
+            let mut labels = BTreeSet::new();
             for (i, variant) in variants.iter().enumerate() {
                 if let Some(key) = tag {
                     let branch = self.deref(variant).clone();
@@ -382,6 +415,13 @@ impl Generator {
                         variant["type"].as_str().unwrap().to_upper_camel_case()
                     } else if object(variant).is_empty() {
                         "Unknown".to_owned()
+                    } else if let Some(key) = &group_key {
+                        let label = self.fixed_tag(variant, key).unwrap().to_upper_camel_case();
+                        if labels.insert(label.clone()) {
+                            label
+                        } else {
+                            reference(variant).map_or_else(|| format!("Case{i}"), str::to_owned)
+                        }
                     } else {
                         format!("Case{i}")
                     };
@@ -391,7 +431,7 @@ impl Generator {
                 }
             }
             untagged = tag.is_none();
-            if let Some(key) = tag_key {
+            if let Some(key) = tag_key.or(group_key) {
                 let positive = self.example(&variants[0], 0);
                 let mut negative = positive.clone();
                 negative[key] = json!("__invalid_wire_tag__");
@@ -458,6 +498,37 @@ impl Generator {
                     })
                 }) && sets.len() > 1
             })
+            .cloned()
+    }
+
+    // Keep a named subfamily (e.g. text deltas discriminated by `target`) as
+    // one outer variant if every member has the same outer discriminant.
+    fn fixed_tag<'a>(&'a self, s: &'a Value, key: &str) -> Option<&'a str> {
+        let s = self.deref(s);
+        if let Some(vs) = s["anyOf"].as_array() {
+            let tag = self.fixed_tag(vs.first()?, key)?;
+            return vs
+                .iter()
+                .all(|v| self.fixed_tag(v, key) == Some(tag))
+                .then_some(tag);
+        }
+        if !s["required"].as_array()?.contains(&json!(key)) {
+            return None;
+        }
+        let literals = self.deref(&s["properties"][key])["enum"].as_array()?;
+        (literals.len() == 1)
+            .then(|| literals[0].as_str())
+            .flatten()
+    }
+
+    fn group_key(&self, variants: &[Value]) -> Option<String> {
+        let nested = variants
+            .iter()
+            .find_map(|v| self.deref(v)["anyOf"].as_array())?;
+        self.deref(nested.first()?)["properties"]
+            .as_object()?
+            .keys()
+            .find(|key| variants.iter().all(|v| self.fixed_tag(v, key).is_some()))
             .cloned()
     }
 
@@ -546,7 +617,10 @@ fn main() {
         modules.push_str("}\n");
         writeln!(table, "Method {{ tag: {method:?}, payload: \"{module}::Payload\", success: \"{module}::Success\", error: \"{module}::Error\", is_stream: {stream} }},").unwrap();
     }
-    for key in ["Bytes", "BigInt", "KeybindingWhenNode"] {
+    for key in object(&doc["properties"])
+        .keys()
+        .filter(|k| !k.contains('.'))
+    {
         let ty = genr.type_for(&shape(doc["properties"][key].clone()), key);
         if key == "KeybindingWhenNode" {
             writeln!(cases, "assert!(serde_json::from_value::<{ty}>(json!({{\"type\":\"not\",\"node\":{{\"type\":\"bad\"}}}})).is_err());").unwrap();

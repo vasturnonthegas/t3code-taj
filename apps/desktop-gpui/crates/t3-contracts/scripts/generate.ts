@@ -2,6 +2,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as C from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as JsonSchema from "effect/JsonSchema";
 import * as Path from "effect/Path";
@@ -12,6 +13,120 @@ import * as RpcSchema from "effect/rpc/RpcSchema";
 import { samplePatchStates, samples } from "./samples.ts";
 import { withValueInventory } from "./value-inventory.ts";
 
+type WireCodec = Schema.Codec<unknown, unknown>;
+const parsedJsonSources = new Set<Schema.Top>([
+  C.OrchestrationV2ShellStreamItem.from,
+  C.OrchestrationV2ThreadStreamItem.from,
+  C.ServerSettingsUpdateResult.from,
+]);
+
+// decodeTo exposes both schemas. Strip exactly the outer link from these
+// opt-in codecs; toType would also strip nested DateTime and compatibility codecs.
+function expandedTarget(raw: Schema.Top): WireCodec | undefined {
+  if ("from" in raw && Schema.isSchema(raw.from) && parsedJsonSources.has(raw.from)) {
+    if (!("to" in raw) || !Schema.isSchema(raw.to)) throw new Error("Missing decodeTo target");
+    return Schema.make<WireCodec>(raw.to.ast);
+  }
+  return undefined;
+}
+
+const threadMembers = C.OrchestrationV2ThreadStreamItem.to.schema.members;
+const future = threadMembers.find((m) => "to" in m && m.to.fields.kind.literal === "unknown-event");
+if (!future || !("from" in future)) throw new Error("Missing decode-only future thread event");
+const knownThreadMembers = threadMembers.filter((m) => m !== future);
+const isTextDelta = (m: (typeof threadMembers)[number]) =>
+  "fields" in m && m.fields.kind.literal === "text-delta";
+const textDelta = Schema.Union(knownThreadMembers.filter(isTextDelta));
+// Effect's unknown-event filter is executable, not JSON Schema. Preserve its
+// closed known tags: a malformed known event must not retry as a future event.
+function futureTag(
+  members: ReadonlyArray<{
+    fields: { type: { literal: string } | { literals: readonly string[] } };
+  }>,
+) {
+  const known = members.flatMap(({ fields: { type } }) =>
+    "literal" in type ? [type.literal] : type.literals,
+  );
+  return Schema.String.check(
+    Schema.makeFilter((tag) => !known.includes(tag), {
+      toJsonSchema: () => ({ not: { enum: known } }),
+    }),
+  );
+}
+const extras = [Schema.Record(Schema.String, Schema.Unknown)] as const;
+const futureEventWire = future.from.mapFields((fields) => ({
+  ...fields,
+  event: Schema.Union([
+    Schema.StructWithRest(
+      Schema.Struct({
+        ...fields.event.fields,
+        type: futureTag(C.OrchestrationV2DomainEvent.members),
+      }),
+      extras,
+    ),
+    Schema.StructWithRest(
+      Schema.Struct({
+        type: Schema.Literal("turn-item.updated"),
+        payload: Schema.StructWithRest(
+          Schema.Struct({ type: futureTag(C.OrchestrationV2TurnItem.members) }),
+          extras,
+        ),
+      }),
+      extras,
+    ),
+  ]),
+}));
+const threadWire = Schema.Union([
+  ...knownThreadMembers.filter((m) => !isTextDelta(m)),
+  textDelta,
+  futureEventWire,
+]);
+// This tag exists only in the custom encoder's code, not in its decodeTo target.
+const sparseEnvelope = Schema.TaggedStruct("SparseServerSettings", {
+  settings: C.SparseServerSettings,
+});
+const settingsResult = Schema.Union([sparseEnvelope, C.ServerSettings]);
+const decodeSettings = Schema.decodeEffect(Schema.toCodecJson(C.ServerSettings));
+const encodeSettingsResult = Schema.encodeEffect(Schema.toCodecJson(C.ServerSettingsUpdateResult));
+const decodeThreadItem = Schema.decodeEffect(Schema.toCodecJson(C.OrchestrationV2ThreadStreamItem));
+
+const expandedSamples = Effect.fn("gpui.contracts.expandedSamples")(function* (
+  key: string,
+  raw: WireCodec,
+  inner: WireCodec,
+) {
+  const members =
+    raw === C.OrchestrationV2ShellStreamItem
+      ? C.OrchestrationV2ShellStreamItemBase.members
+      : raw === C.OrchestrationV2ThreadStreamItem
+        ? knownThreadMembers
+        : [inner];
+  const innerBodies: Schema.Json[] = [];
+  const outerBodies: Schema.Json[] = [];
+  const innerJson = Schema.toCodecJson(inner);
+  const outerJson = Schema.toCodecJson(raw);
+  const decodeInner = Schema.decodeEffect(innerJson);
+  const encodeInner = Schema.encodeEffect(innerJson);
+  const encodeOuter = Schema.encodeEffect(outerJson);
+  for (const [i, member] of members.entries()) {
+    const batch = yield* samples(`${key}:${i}`, member, "expanded");
+    // Page arbitraries often draw empty row arrays at these small sizes.
+    if (members.length === 1 && raw !== C.ServerSettingsUpdateResult) {
+      batch.push(...(yield* samples(key, member, "expanded")));
+    }
+    for (const body of batch) {
+      const value = yield* decodeInner(body);
+      const expanded = yield* encodeInner(value);
+      const outer = yield* encodeOuter(value);
+      if (!Equal.equals(outer, expanded))
+        return yield* Effect.die(`Expanded codec mismatch: ${key}`);
+      innerBodies.push(expanded);
+      outerBodies.push(outer);
+    }
+  }
+  return { innerBodies, outerBodies };
+});
+
 export const generate = Effect.fn("gpui.contracts.generate")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -21,6 +136,16 @@ export const generate = Effect.fn("gpui.contracts.generate")(function* () {
   const methods: Record<string, boolean> = {};
   const fields: Record<string, Schema.Top> = {};
   const corpus: Record<string, ReadonlyArray<Schema.Json>> = {};
+  const names = new Map<SchemaAST.AST, string>();
+  const exportNames = new Map<Schema.Top, string>();
+  for (const [name, candidate] of Object.entries(C)) {
+    if (!Schema.isSchema(candidate)) continue;
+    exportNames.set(candidate, name);
+    const ast = Schema.toEncoded(Schema.toCodecJson(candidate)).ast;
+    if (["Objects", "Union", "Arrays", "Suspend"].includes(ast._tag) && !names.has(ast)) {
+      names.set(ast, name);
+    }
+  }
   for (const [method, rpc] of Array.from(C.WsRpcGroup.requests).sort(([a], [b]) =>
     a < b ? -1 : a > b ? 1 : 0,
   )) {
@@ -32,30 +157,84 @@ export const generate = Effect.fn("gpui.contracts.generate")(function* () {
       error: stream?.error ?? rpc.errorSchema,
     })) {
       const key = `${method}.${slot}`;
-      fields[key] = Schema.toEncoded(Schema.toCodecJson(raw));
-      corpus[key] = yield* samples(key, raw);
-      if (key === "server.updateSettings.payload") {
-        corpus[key] = yield* samplePatchStates(raw);
+      const inner = expandedTarget(raw);
+      if (inner) {
+        const isSettings = raw === C.ServerSettingsUpdateResult;
+        const expanded = isSettings ? C.ServerSettings : inner;
+        const name = isSettings ? "ServerSettings" : exportNames.get(raw);
+        if (!name) throw new Error(`Missing contract name: ${key}`);
+        fields[name] = Schema.toEncoded(
+          Schema.toCodecJson(raw === C.OrchestrationV2ThreadStreamItem ? threadWire : expanded),
+        );
+        names.set(Schema.toCodecJson(fields[name]).ast, name);
+        fields[key] = isSettings
+          ? Schema.toEncoded(Schema.toCodecJson(settingsResult))
+          : fields[name];
+        const { innerBodies, outerBodies } = yield* expandedSamples(key, raw, expanded);
+        corpus[name] ??= innerBodies;
+        corpus[key] = outerBodies;
+        if (isSettings) {
+          fields.SparseServerSettingsEnvelope = Schema.toEncoded(
+            Schema.toCodecJson(sparseEnvelope),
+          );
+          names.set(fields.SparseServerSettingsEnvelope.ast, "SparseServerSettingsEnvelope");
+          corpus.SparseServerSettingsEnvelope = yield* Effect.forEach(innerBodies, (body) =>
+            decodeSettings(body).pipe(
+              Effect.flatMap((settings) =>
+                encodeSettingsResult({
+                  ...settings,
+                  sparseWire: true,
+                }),
+              ),
+            ),
+          );
+          corpus[key] = [...outerBodies, ...corpus.SparseServerSettingsEnvelope];
+        }
+      } else {
+        fields[key] = Schema.toEncoded(Schema.toCodecJson(raw));
+        corpus[key] =
+          key === "server.updateSettings.payload"
+            ? yield* samplePatchStates(raw)
+            : yield* samples(key, raw);
       }
     }
   }
-  // Exercise the transport codecs even though no current WS slot requires them.
+  // Test nested contract families directly, not just when drawn inside an RPC.
   for (const [key, raw] of Object.entries({
     BigInt: Schema.BigInt.check(Schema.isGreaterThanBigInt(9007199254740992n)),
     Bytes: Schema.Uint8Array,
     KeybindingWhenNode: C.KeybindingWhenNode,
+    OrchestrationV2ShellSnapshot: C.OrchestrationV2ShellSnapshot,
+    OrchestrationProjectShell: C.OrchestrationProjectShell,
+    OrchestrationV2ThreadShellPatch: C.OrchestrationV2ThreadShellPatch,
+    OrchestrationV2OlderSettledCount: C.OrchestrationV2OlderSettledCount,
+    OrchestrationV2ThreadProjection: C.OrchestrationV2ThreadProjection,
+    OrchestrationV2DomainEvent: C.OrchestrationV2DomainEvent,
+    OrchestrationV2ThreadTextDelta: textDelta,
+    OrchestrationV2UnknownThreadStreamEvent: futureEventWire,
   })) {
     fields[key] = Schema.toEncoded(Schema.toCodecJson(raw));
-    corpus[key] = yield* samples(key, raw);
-  }
-
-  const names = new Map<SchemaAST.AST, string>();
-  for (const [name, candidate] of Object.entries(C)) {
-    if (!Schema.isSchema(candidate)) continue;
-    const ast = Schema.toEncoded(Schema.toCodecJson(candidate)).ast;
-    if (["Objects", "Union", "Arrays", "Suspend"].includes(ast._tag) && !names.has(ast)) {
-      names.set(ast, name);
+    names.set(Schema.toCodecJson(fields[key]).ast, key);
+    if (raw === futureEventWire) {
+      const bodies: Schema.Json[] = [];
+      for (const [i, event] of futureEventWire.fields.event.members.entries()) {
+        bodies.push(
+          ...(yield* samples(
+            `${key}:${i}`,
+            futureEventWire.mapFields((fields) => ({ ...fields, event })),
+          )),
+        );
+      }
+      corpus[key] = bodies;
+    } else {
+      corpus[key] = yield* samples(key, raw);
     }
+  }
+  // A future server's event is decode-only today. Its encoded source, not the
+  // local "unknown-event" surrogate (whose encoder is forbidden), is on the wire.
+  for (const body of corpus.OrchestrationV2UnknownThreadStreamEvent!) {
+    const item = yield* decodeThreadItem(body);
+    if (item.kind !== "unknown-event") return yield* Effect.die("Expected unknown thread event");
   }
   const { schema, definitions } = JsonSchema.toDocumentDraft07(
     Schema.toJsonSchemaDocument(Schema.Struct(fields), {
