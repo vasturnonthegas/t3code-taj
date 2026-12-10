@@ -20,7 +20,7 @@ const round = (value, digits = 2) =>
   Number.isFinite(value) ? Math.round(value * 10 ** digits) / 10 ** digits : null;
 const positive = (value) => Number.isFinite(value) && value > 0;
 const median = (values) => (values.every(positive) ? percentile(values, 50) : null);
-const ms = (value) => (Number.isFinite(value) ? `${value}` : "UNMEASURED");
+const ms = (value) => (Number.isFinite(value) ? `${round(value, 3)}` : "UNMEASURED");
 const seedCounts = ["messages", "runs", "turnItems", "nodes", "distinctAssistantTexts"];
 
 /** Why this result cannot serve as a gate input; empty when it can. */
@@ -137,8 +137,8 @@ export const renderGate = (gate) => {
     `  RSS   ${gate.rss.metric}: ${ms(gate.rss.medianMb)} MB   per run [${gate.rss.perRunMb.join(", ")}]`,
     `        idle footprint (reported): ${ms(gate.reported.footprintIdleMedianMb)} MB   per run [${gate.reported.footprintIdlePerRunMb.join(", ")}]`,
     ...rssWarnings(gate),
-    `        GPUI must be <= ${GATE.rssRatioMax} x Electron${gate.driver === "electron" && positive(gate.rss.medianMb) ? `, i.e. <= ${round(gate.rss.medianMb * GATE.rssRatioMax, 1)} MB against this baseline` : ""}`,
-    `  Frame ${gate.frame.metric}: ${ms(gate.frame.medianOfRunP95Ms)} ms   per run [${gate.frame.perRunP95Ms.join(", ")}]   (limit ${GATE.frameWorkP95MaxMs} ms${gate.driver === "electron" ? `; ${gate.frame.meetsFrameCriterion ? "Electron also meets it" : "Electron misses it"}` : `: ${gate.frame.meetsFrameCriterion ? "meets" : "MISSES"}`})`,
+    `        GPUI must be <= ${GATE.rssRatioMax} x Electron${gate.driver === "electron" && positive(gate.rss.medianMb) ? `, i.e. <= ${ms(gate.rss.medianMb * GATE.rssRatioMax)} MB against this baseline` : ""}`,
+    `  Frame ${gate.frame.metric}: ${ms(gate.frame.medianOfRunP95Ms)} ms   per run [${gate.frame.perRunP95Ms.map(ms).join(", ")}]   (limit ${GATE.frameWorkP95MaxMs} ms${gate.driver === "electron" ? `; ${gate.frame.meetsFrameCriterion ? "Electron also meets it" : "Electron misses it"}` : `: ${gate.frame.meetsFrameCriterion ? "meets" : "MISSES"}`})`,
     `        pooled p95 (reported): ${ms(gate.frame.pooledP95Ms)} ms`,
     `  Reported only: footprint after scroll ${ms(gate.reported.footprintAfterScrollMedianMb)} MB, cold start ${ms(gate.reported.coldStartMedianMs)} ms, keypress p95 ${ms(gate.reported.keypressP95MedianMs)} ms, frame interval p95 ${ms(gate.reported.frameIntervalP95MedianMs)} ms`,
   ];
@@ -298,7 +298,7 @@ The gate reads frame work, not frame interval: on a 120 Hz display the interval 
 ## Method
 
 - **Isolation.** Each run copies a seeded home to a temp dir and runs ${label} with \`HOME\` and \`T3CODE_HOME\` pointing into
-  it. \`~/.t3\` is never read or written. The seeded home is deleted afterwards.
+  it. \`~/.t3\` is never read or written. Run copies are discarded; \`--keep\` retains the original golden.
 - **Seeding.** The source server plus the \`Replay (dev)\` provider replays two real \`bench-heavy\` turns through the CLI. Turn 2 is
   then cloned into ${seed ? seed.runs - 2 : "N"} more runs straight into \`statev2.sqlite\` (new run, node, message, item and tool-call IDs; timestamps spread 90 s apart),
   giving ${seed ? seed.messages : config.messages} messages. Each clone gets one of 24 markdown templates (code in several languages, lists, tables)
