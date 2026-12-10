@@ -18,6 +18,10 @@
       "vite": { "entry": [".github/**/*.test.cjs"] },
       "vitest": { "entry": [".github/**/*.test.cjs"] },
     },
+    "apps/desktop-gpui": {
+      // bench/run.mjs loads the driver named by --driver by path.
+      "entry": ["bench/drivers/*.mjs"],
+    },
     "evals": {
       // The grader loads these answers by path, as the server loads a definitions file.
       "entry": ["workflow-authoring/fixtures/*.ts"],
