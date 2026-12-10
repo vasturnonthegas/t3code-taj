@@ -1,0 +1,26 @@
+[package]
+name = "t3-client"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+t3-contracts = { path = "../t3-contracts" }
+async-io.workspace = true
+async-net.workspace = true
+async-tungstenite.workspace = true
+blocking.workspace = true
+event-listener.workspace = true
+futures.workspace = true
+futures-rustls.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+ureq.workspace = true
+url.workspace = true
+webpki-roots.workspace = true
+
+[build-dependencies]
+heck = "0.5"
+serde_json.workspace = true
