@@ -247,7 +247,8 @@ describe("gpui driver", () => {
       NodeAssert.equal(scroll.frameWorkMs.length, scroll.gestures * 5);
       NodeAssert.equal(scroll.frameIntervalMs.length, scroll.gestures * 5);
       NodeAssert.equal(scroll.gpuTimeMs.length, scroll.gestures * 4);
-      NodeAssert.equal(scroll.scrolledPx, scroll.gestures * 6000);
+      // Three full gestures up, then a short one to the top (fewer than 6,000 px remained).
+      NodeAssert.ok(scroll.scrolledPx > 6000 && scroll.scrolledPx <= scroll.gestures * 6000);
       const keys = await driver.typeKeys({ count: 10 });
       NodeAssert.equal(keys.latenciesMs.length, 10);
       NodeAssert.equal(driver.versions.gpui, "fake");

@@ -92,7 +92,7 @@ export const createDriver = ({
       launch: `The release binary with \`T3_GPUI_CONTROL_SOCKET=<runDir>/${SOCKET_NAME}\`, \`T3CODE_PORT\` on a free port and auto-update off; it spawns its bundled server as a child. Pids are captured at spawn; teardown kills only that tree.`,
       coldStart:
         "Wall clock from spawn until the control socket answers `ready` (thread list rendered, composer focusable); the app's own `interactiveMs` is recorded by the app for cross-checking.",
-      scroll: `\`scroll\` commands of ${GESTURE_PX} px at ${GESTURE_SPEED_PX_PER_S} px/s on the \`timeline\` node, starting at the bottom of the thread and moving towards older messages; when fewer than ${GESTURE_PX} px remain above, wait up to ${PAGINATION_WAIT_MS} ms (polling every ${PAGINATION_POLL_MS} ms) for an older page to load, then reverse. The app reports frame timings for every frame in which the offset changed.`,
+      scroll: `\`scroll\` commands of ${GESTURE_PX} px at ${GESTURE_SPEED_PX_PER_S} px/s on the \`timeline\` node, starting at the bottom of the thread and moving towards older messages; when fewer than ${GESTURE_PX} px remain above, scroll to the top, wait up to ${PAGINATION_WAIT_MS} ms (polling every ${PAGINATION_POLL_MS} ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. The app reports frame timings for every frame in which the offset changed.`,
       keystrokes: `\`type\` with characters from "${KEY_ALPHABET}" cycling; the app sends the next key after the previous key's paint was observed (at most ${KEY_MAX_PAINT_WAIT_MS} ms) plus ${KEY_GAP_MS} ms. Latency is key-down handed to the window to the end of the commit of the first frame containing the character.`,
       frameWork:
         "Frame work (GPUI) is CPU time from the start of the frame's draw (including input handling folded into it, layout, paint and Metal encode/commit) to the return of the commit, excluding the wait for vsync and for the drawable. GPU execution time is `gpuTimeMs`, reported separately when available.",
@@ -181,32 +181,36 @@ export const createDriver = ({
         gestures: 0,
       };
       const end = performance.now() + durationMs;
-      while (performance.now() < end) {
-        let state = await timelineState();
-        // Near the top, older messages page in; give that a moment before turning around.
-        for (
-          let waited = 0;
-          state.offsetY < GESTURE_PX && waited < PAGINATION_WAIT_MS;
-          waited += PAGINATION_POLL_MS
-        ) {
-          await sleep(PAGINATION_POLL_MS);
-          const next = await timelineState();
-          if (next.contentHeight > state.contentHeight) break;
-          state = next;
-        }
-        // Negative distance scrolls towards the start (older messages).
-        const gesture = await client.request("scroll", {
+      // Negative distance scrolls towards the start (older messages).
+      const gesture = async (distancePx) => {
+        const result = await client.request("scroll", {
           target: "timeline",
-          distancePx: state.offsetY < GESTURE_PX ? GESTURE_PX : -GESTURE_PX,
+          distancePx,
           velocityPxPerSec: GESTURE_SPEED_PX_PER_S,
           source: "wheel",
         });
-        out.frameWorkMs.push(...gesture.frameWorkMs);
-        out.frameIntervalMs.push(...gesture.frameIntervalMs);
-        out.gpuTimeMs.push(...(gesture.gpuTimeMs ?? []).filter((value) => value !== null));
-        out.scrolledPx += gesture.scrolledPx;
-        out.scrollHeightAfterPx = gesture.contentHeightAfterPx;
+        out.frameWorkMs.push(...result.frameWorkMs);
+        out.frameIntervalMs.push(...result.frameIntervalMs);
+        out.gpuTimeMs.push(...(result.gpuTimeMs ?? []).filter((value) => value !== null));
+        out.scrolledPx += result.scrolledPx;
+        out.scrollHeightAfterPx = result.contentHeightAfterPx;
         out.gestures += 1;
+      };
+      while (performance.now() < end) {
+        const { offsetY, contentHeight } = await timelineState();
+        if (offsetY >= GESTURE_PX) {
+          await gesture(-GESTURE_PX);
+          continue;
+        }
+        // Fewer than a gesture's distance above: go to the top, which is what makes older messages
+        // page in, and give them time to arrive. Only when nothing loads is the history over.
+        if (offsetY > 2) await gesture(-offsetY);
+        let grew = false;
+        for (let waited = 0; waited < PAGINATION_WAIT_MS && !grew; waited += PAGINATION_POLL_MS) {
+          await sleep(PAGINATION_POLL_MS);
+          grew = (await timelineState()).contentHeight > contentHeight;
+        }
+        if (!grew) await gesture(GESTURE_PX);
       }
       return out;
     },

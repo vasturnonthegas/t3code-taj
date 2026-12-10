@@ -180,7 +180,7 @@ export const createDriver = ({ repoRoot, runDir }) => {
         "`electron dist-electron/main.cjs --remote-debugging-port` with Chromium's mock keychain and occlusion/background throttling disabled, `T3CODE_PORT` on a free port, auto-update off. Pids are captured at spawn; teardown kills only that tree.",
       coldStart:
         "`performance.now()` at spawn, polled every ~20 ms over CDP until a sidebar thread row exists and `.composer-tiptap` accepts focus.",
-      scroll: `\`Input.synthesizeScrollGesture\` mouse-wheel gestures of ${GESTURE_PX} px at ${GESTURE_SPEED_PX_PER_S} px/s on \`.messages-timeline-scroll\`, starting at the bottom of the thread and moving towards older messages; when fewer than ${GESTURE_PX} px remain above, wait up to ${PAGINATION_WAIT_MS} ms (polling every ${PAGINATION_POLL_MS} ms) for an older page to load, then reverse. A rAF probe records every frame in which \`scrollTop\` changed.`,
+      scroll: `\`Input.synthesizeScrollGesture\` mouse-wheel gestures of ${GESTURE_PX} px at ${GESTURE_SPEED_PX_PER_S} px/s on \`.messages-timeline-scroll\`, starting at the bottom of the thread and moving towards older messages; when fewer than ${GESTURE_PX} px remain above, scroll to the top, wait up to ${PAGINATION_WAIT_MS} ms (polling every ${PAGINATION_POLL_MS} ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. A rAF probe records every frame in which \`scrollTop\` changed.`,
       keystrokes: `\`Input.dispatchKeyEvent\` keyDown with text then keyUp, characters from "${KEY_ALPHABET}" cycling; the next key is sent after the previous key's paint was observed (at most ${KEY_MAX_PAINT_WAIT_MS} ms) plus ${KEY_GAP_MS} ms. Latency is the keydown event timestamp to the first task after the next frame's style, layout and paint.`,
       frameWork:
         "Frame work (Electron) is the main-thread time from the rAF callback start to the first task after that frame's style, layout and paint; GPU raster and composite are not included. It excludes the vsync wait.",
@@ -242,6 +242,9 @@ export const createDriver = ({ repoRoot, runDir }) => {
       }
     },
 
+    /** Debug aid: evaluates an expression in the renderer. Not part of the driver contract. */
+    evaluate: (expression) => page.evaluate(expression),
+
     /** Logical viewport and device pixel ratio the page actually has (the contract wants 1100x780 at 2x). */
     viewport: () => page.evaluate("({ width: innerWidth, height: innerHeight, devicePixelRatio })"),
 
@@ -289,28 +292,32 @@ export const createDriver = ({ repoRoot, runDir }) => {
           const e = ${q(SELECTORS.timelineScroller)};
           return { top: e.scrollTop, height: e.scrollHeight };
         })()`);
-      while (performance.now() < end) {
-        let { top, height } = await metrics();
-        // Near the top, older messages page in; give that a moment before turning around.
-        for (
-          let waited = 0;
-          top < GESTURE_PX && waited < PAGINATION_WAIT_MS;
-          waited += PAGINATION_POLL_MS
-        ) {
-          await sleep(PAGINATION_POLL_MS);
-          const next = await metrics();
-          if (next.height > height) break;
-          ({ top, height } = next);
-        }
-        // CDP: positive yDistance scrolls up (towards older messages).
+      // CDP: positive yDistance scrolls up (towards older messages).
+      const gesture = async (yDistance) => {
         await page.send("Input.synthesizeScrollGesture", {
           x,
           y,
-          yDistance: top < GESTURE_PX ? -GESTURE_PX : GESTURE_PX,
+          yDistance,
           speed: GESTURE_SPEED_PX_PER_S,
           gestureSourceType: "mouse",
         });
         gestures += 1;
+      };
+      while (performance.now() < end) {
+        const { top, height } = await metrics();
+        if (top >= GESTURE_PX) {
+          await gesture(GESTURE_PX);
+          continue;
+        }
+        // Fewer than a gesture's distance above: go to the top, which is what makes older messages
+        // page in, and give them time to arrive. Only when nothing loads is the history over.
+        if (top > 2) await gesture(top);
+        let grew = false;
+        for (let waited = 0; waited < PAGINATION_WAIT_MS && !grew; waited += PAGINATION_POLL_MS) {
+          await sleep(PAGINATION_POLL_MS);
+          grew = (await metrics()).height > height;
+        }
+        if (!grew) await gesture(-GESTURE_PX);
       }
       await sleep(100);
       const samples = await page.evaluate(
