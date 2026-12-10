@@ -68,7 +68,7 @@ async function awaitLaunch() {
       await sleep(100, undefined, { signal });
       continue;
     }
-    if (response.status === 503) { // The early listener is up before routes are installed.
+    if (response.status === 503) { // Defensive: tolerate a transient 503 (static/dev fallback, apps/server/src/http.ts:916-921); any other status fails closed.
       await response.body?.cancel();
       await sleep(250, undefined, { signal });
       continue;

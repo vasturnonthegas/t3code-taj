@@ -547,6 +547,8 @@ Effect's `RpcClient` fails all in-flight requests upon receiving a `Defect` fram
 
 ## 6. Effect 4.2.0 Schema Encoding Rules (`Schema.toCodecJson`)
 
+> **Version note:** the server runs the installed `effect` 4.2.0 (`node_modules/effect`). Citations into `.repos/effect` point at the vendored 4.1.6 source; behavior cited here is identical in both, but `RpcServer.ts` line numbers shift by about +61 after line ~918 in 4.2.0.
+
 Every RPC payload, stream chunk, and exit passes through `Schema.toCodecJson` (`.repos/effect/packages/effect/src/internal/schema/toCodec.ts:12-127`). A Rust client using `serde_json` must honor these exact encodings:
 
 | Effect Schema Construct                                                           | Wire JSON Encoding                                                                                                                                                                                                                                                                                                | Concrete Example                                                                                                                         | Source / Contracts Usage                                                                                                                                                                                                                                          |
