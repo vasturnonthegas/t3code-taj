@@ -35,7 +35,7 @@ The GPUI desktop client replaces the Electron renderer while keeping the server 
 ## Risks
 
 - **Lock contention under flood output**: Holding the `Term` mutex during heavy `processor.advance()` bursts could block `paint()`. Process bounded slices and delay stream ACKs when the parse queue saturates.
-- **Terminal-query storms in multi-client sessions**: Both web and GPUI viewers answer DA/DSR queries. *Mitigation*: Always set `reply: true` on `Event::PtyWrite` writes so the server forwards only one viewer's response (`packages/contracts/src/terminal.ts:301-303`).
+- **Terminal-query storms in multi-client sessions**: Both web and GPUI viewers answer DA/DSR queries. _Mitigation_: Always set `reply: true` on `Event::PtyWrite` writes so the server forwards only one viewer's response (`packages/contracts/src/terminal.ts:301-303`).
 - **Keybinding / IME edge cases across OSes**: Test drawer shortcuts against VT input, including Option-as-Alt, dead keys, CJK commits and key release in Kitty event-reporting mode.
 
 ## Alternatives Considered

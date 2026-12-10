@@ -14,11 +14,11 @@ Tab lifecycle belongs to the desktop manager (`apps/desktop/src/preview/Manager.
 
 **Keep the existing server runtime for server tabs. For local interactive previews, embed the OS engine only where the host can drive it.** Do not ship a second Chromium distribution or a detached GTK window.
 
-| Local host | v1 behavior |
-| --- | --- |
-| macOS | Use wry `build_as_child` to attach a WKWebView subview to the GPUI window. |
-| Windows | Use `build_as_child` to attach a WebView2 child to the GPUI HWND. |
-| Linux | Offer **Open in system browser** for user-selected, reachable HTTP(S) preview URLs. No inline child by default, including on X11. The external tab belongs to the browser, not T3's profile or automation. |
+| Local host | v1 behavior                                                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| macOS      | Use wry `build_as_child` to attach a WKWebView subview to the GPUI window.                                                                                                                                 |
+| Windows    | Use `build_as_child` to attach a WebView2 child to the GPUI HWND.                                                                                                                                          |
+| Linux      | Offer **Open in system browser** for user-selected, reachable HTTP(S) preview URLs. No inline child by default, including on X11. The external tab belongs to the browser, not T3's profile or automation. |
 
 **Why Linux is gated.** [wry 0.58.2 `build_as_child`](https://docs.rs/wry/0.58.2/wry/struct.WebViewBuilder.html#method.build_as_child) accepts only X11 handles on Linux. Even there, webkit2gtk needs `gtk::init` and `gtk::main_iteration_do` alongside the host loop. GPUI's [X11](https://docs.rs/gpui/0.2.2/src/gpui/platform/linux/x11/client.rs.html) and [Wayland](https://docs.rs/gpui/0.2.2/src/gpui/platform/linux/wayland/client.rs.html) clients run calloop, not a GTK main loop. wry's Wayland suggestion (`build_gtk` in a `gtk::Fixed`) requires a GTK container; a GPUI Wayland handle is not one.
 
@@ -46,15 +46,15 @@ Phase 3 must demonstrate that a user edit is visible in the agent snapshot, an a
 
 ### Electron features that regress or are deferred with wry
 
-| Feature and current implementation | Local v1 decision |
-| --- | --- |
-| Passkeys (`apps/desktop/src/preview/PasskeyBackend.ts:3-17`, `apps/desktop/src/preview/PasskeyBackendMac.ts:34-51`, `apps/desktop/src/preview/PasskeyBridge.ts:200-212`) | Defer T3's ceremony bridge. Offer the system browser for sign-in; do not promise equivalent WebAuthn behavior in every embedded engine. |
-| Browser cookie import (`apps/desktop/src/preview/BrowserImport/BrowserImport.ts:158-177`) | Defer import. Users sign in inside the selected profile; never borrow an existing browser store. |
-| Find in page (`apps/desktop/src/preview/Manager.ts:2332-2342`) | Defer the T3 find bar and match counts; do not steal native editing chords to show a nonfunctional bar. |
-| Per-tab audio mute (`apps/desktop/src/preview/Manager.ts:980-989`) | Defer the tab mute control; page media controls remain available. |
-| Favicon capture (`apps/desktop/src/preview/FaviconCapture.ts:69-84`) | Defer capture; use a generic tab icon. |
-| Loopback tunnel (`apps/desktop/src/preview/LoopbackTunnel.ts:655-675`) | Defer the Electron per-session proxy in wry. For a remote environment's loopback target offer its visible server runtime, or show unavailable. Never open the remote port as localhost on the user's machine. |
-| Agent cursor and annotations (`apps/web/src/components/preview/AgentBrowserCursor.tsx:12-29`, `apps/desktop/src/preview/Manager.ts:2501-2512`) | Defer local pointer overlay, element picking, annotated screenshots and recording. Do not draw a cursor for a server tab over a local page. |
+| Feature and current implementation                                                                                                                                       | Local v1 decision                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Passkeys (`apps/desktop/src/preview/PasskeyBackend.ts:3-17`, `apps/desktop/src/preview/PasskeyBackendMac.ts:34-51`, `apps/desktop/src/preview/PasskeyBridge.ts:200-212`) | Defer T3's ceremony bridge. Offer the system browser for sign-in; do not promise equivalent WebAuthn behavior in every embedded engine.                                                                       |
+| Browser cookie import (`apps/desktop/src/preview/BrowserImport/BrowserImport.ts:158-177`)                                                                                | Defer import. Users sign in inside the selected profile; never borrow an existing browser store.                                                                                                              |
+| Find in page (`apps/desktop/src/preview/Manager.ts:2332-2342`)                                                                                                           | Defer the T3 find bar and match counts; do not steal native editing chords to show a nonfunctional bar.                                                                                                       |
+| Per-tab audio mute (`apps/desktop/src/preview/Manager.ts:980-989`)                                                                                                       | Defer the tab mute control; page media controls remain available.                                                                                                                                             |
+| Favicon capture (`apps/desktop/src/preview/FaviconCapture.ts:69-84`)                                                                                                     | Defer capture; use a generic tab icon.                                                                                                                                                                        |
+| Loopback tunnel (`apps/desktop/src/preview/LoopbackTunnel.ts:655-675`)                                                                                                   | Defer the Electron per-session proxy in wry. For a remote environment's loopback target offer its visible server runtime, or show unavailable. Never open the remote port as localhost on the user's machine. |
+| Agent cursor and annotations (`apps/web/src/components/preview/AgentBrowserCursor.tsx:12-29`, `apps/desktop/src/preview/Manager.ts:2501-2512`)                           | Defer local pointer overlay, element picking, annotated screenshots and recording. Do not draw a cursor for a server tab over a local page.                                                                   |
 
 ## Consequences
 

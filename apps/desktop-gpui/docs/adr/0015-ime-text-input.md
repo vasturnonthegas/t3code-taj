@@ -44,8 +44,8 @@ The web composer distinguishes composing text, navigating structured context chi
 
 ## Risks
 
-- **UTF-8 / UTF-16 index mismatch panics**: OS IMEs pass UTF-16 ranges; slicing a Rust `String` on an unaligned byte boundary panics. *Mitigation*: Funnel all `EntityInputHandler` ranges through a single fuzz-tested `Utf16Mapper` with emoji/CJK/surrogate-pair unit tests.
-- **Inline chip width measurement in wrapped lines**: GPUI's `TextSystem::wrap_line` wraps uniform runs and does not natively lay out arbitrary inline widget widths mid-line. *Mitigation*: Either measure chip pills and substitute exact-width space/custom-advance runs during line shaping (painting the chip quad over that span) or render chips via custom styled monospace/pill runs with padding, validating wrap boundaries in tests.
+- **UTF-8 / UTF-16 index mismatch panics**: OS IMEs pass UTF-16 ranges; slicing a Rust `String` on an unaligned byte boundary panics. _Mitigation_: Funnel all `EntityInputHandler` ranges through a single fuzz-tested `Utf16Mapper` with emoji/CJK/surrogate-pair unit tests.
+- **Inline chip width measurement in wrapped lines**: GPUI's `TextSystem::wrap_line` wraps uniform runs and does not natively lay out arbitrary inline widget widths mid-line. _Mitigation_: Either measure chip pills and substitute exact-width space/custom-advance runs during line shaping (painting the chip quad over that span) or render chips via custom styled monospace/pill runs with padding, validating wrap boundaries in tests.
 - **Platform QA**: On the chosen GPUI revision, test composition, cancellation, candidate positioning after wrapping and a commit adjacent to a chip on macOS, Windows, X11 and Wayland. Verify a CJK candidate commit does not send, and that the next explicit Enter can send. Do not infer an OS-level pass from handler unit tests.
 
 ## Alternatives Considered

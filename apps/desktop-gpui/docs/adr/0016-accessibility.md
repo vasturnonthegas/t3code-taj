@@ -34,9 +34,9 @@ The web client announces background updates in a live region (`apps/web/src/comp
 
 ## Risks
 
-- **Accidental regression of web accessibility**: Focusing engineering effort on GPUI could let web/ARIA support rot, invalidating the screen-reader fallback. *Mitigation*: Keep T3 Code's web client and its Playwright accessibility/browser tests first-class in CI.
-- **Building GPUI components without semantic labels**: Skipping labels now makes later AccessKit adoption an expensive retrofit across hundreds of views. *Mitigation*: Enforce non-empty `aria_label` / tooltip / semantic metadata props on icon-only buttons and custom controls during code review from Day 1.
-- **Upstream AccessKit stagnation**: If GPUI's Windows/Linux AccessKit support stalls past v1, T3 Code could remain blocked on desktop screen readers. *Mitigation*: Maintain an option to contribute targeted Apache-2.0 AccessKit patches upstream to `gpui` if needed post-v1.
+- **Accidental regression of web accessibility**: Focusing engineering effort on GPUI could let web/ARIA support rot, invalidating the screen-reader fallback. _Mitigation_: Keep T3 Code's web client and its Playwright accessibility/browser tests first-class in CI.
+- **Building GPUI components without semantic labels**: Skipping labels now makes later AccessKit adoption an expensive retrofit across hundreds of views. _Mitigation_: Enforce non-empty `aria_label` / tooltip / semantic metadata props on icon-only buttons and custom controls during code review from Day 1.
+- **Upstream AccessKit stagnation**: If GPUI's Windows/Linux AccessKit support stalls past v1, T3 Code could remain blocked on desktop screen readers. _Mitigation_: Maintain an option to contribute targeted Apache-2.0 AccessKit patches upstream to `gpui` if needed post-v1.
 
 ## Alternatives Considered
 

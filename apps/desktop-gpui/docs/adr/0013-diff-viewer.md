@@ -44,9 +44,9 @@ The Diff Panel is one of T3 Code's highest-traffic and most performance-sensitiv
 
 ## Risks
 
-- **Split-view horizontal scroll synchronization**: Left and right panes in unwrapped split mode must scroll horizontally in lockstep without drift. *Mitigation*: Share a single `horizontal_scroll_offset: Pixels` state across both split columns inside the `DiffView` entity.
-- **Variable-height scroll jumping under word-wrap**: Rapidly scrolling through wrapped lines can shift scroll offsets if heights are estimated lazily. *Mitigation*: Pre-estimate wrapped line counts from monospace `line_chars / cols` (exact for monospace ASCII, near-exact for CJK) when populating `ListState`.
-- **Large generated files / lockfiles**: Single 50k-line diffs can spike parse time. *Mitigation*: Auto-collapse generated/lockfile entries and files > 2,000 changed lines with an explicit "Expand diff" button, mirroring web collapse behavior (`apps/web/src/lib/diffCollapse.ts`).
+- **Split-view horizontal scroll synchronization**: Left and right panes in unwrapped split mode must scroll horizontally in lockstep without drift. _Mitigation_: Share a single `horizontal_scroll_offset: Pixels` state across both split columns inside the `DiffView` entity.
+- **Variable-height scroll jumping under word-wrap**: Rapidly scrolling through wrapped lines can shift scroll offsets if heights are estimated lazily. _Mitigation_: Pre-estimate wrapped line counts from monospace `line_chars / cols` (exact for monospace ASCII, near-exact for CJK) when populating `ListState`.
+- **Large generated files / lockfiles**: Single 50k-line diffs can spike parse time. _Mitigation_: Auto-collapse generated/lockfile entries and files > 2,000 changed lines with an explicit "Expand diff" button, mirroring web collapse behavior (`apps/web/src/lib/diffCollapse.ts`).
 
 ## Alternatives Considered
 

@@ -42,9 +42,9 @@ Markdown is the primary output surface for agent turns, user messages, PR descri
 
 ## Risks
 
-- **Cross-block text selection UX**: GPUI's built-in `StyledText` handles single-element layout, not multi-block drag selection across paragraphs, tables, and code blocks. *Mitigation*: Build a reusable `SelectableDocument` container wrapping child `TextLayout` hit-tests (`index_for_position`) early in Phase 1 and share it across Chat Markdown and File Markdown preview.
-- **Grammar binary bloat & compile time**: Compiling dozens of Tree-sitter C grammars slows incremental builds. *Mitigation*: Isolate grammars in a dedicated workspace crate (`t3-syntax`) with Cargo feature flags so UI iteration never recompiles C grammars.
-- **Malicious / huge Markdown inputs**: Deeply nested lists/tables or 100k-line code blocks could stall parsing. *Mitigation*: Cap per-block syntax highlighting at `DEFAULT_TOKENIZE_MAX_LENGTH` (matching `apps/web/src/components/files/LargeFilePreview.tsx:45`) and run highlighting asynchronously.
+- **Cross-block text selection UX**: GPUI's built-in `StyledText` handles single-element layout, not multi-block drag selection across paragraphs, tables, and code blocks. _Mitigation_: Build a reusable `SelectableDocument` container wrapping child `TextLayout` hit-tests (`index_for_position`) early in Phase 1 and share it across Chat Markdown and File Markdown preview.
+- **Grammar binary bloat & compile time**: Compiling dozens of Tree-sitter C grammars slows incremental builds. _Mitigation_: Isolate grammars in a dedicated workspace crate (`t3-syntax`) with Cargo feature flags so UI iteration never recompiles C grammars.
+- **Malicious / huge Markdown inputs**: Deeply nested lists/tables or 100k-line code blocks could stall parsing. _Mitigation_: Cap per-block syntax highlighting at `DEFAULT_TOKENIZE_MAX_LENGTH` (matching `apps/web/src/components/files/LargeFilePreview.tsx:45`) and run highlighting asynchronously.
 
 ## Alternatives Considered
 
