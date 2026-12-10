@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "regenerate": "node generate.ts && vp -C .. fmt schema golden",
+    "regenerate": "node generate.ts && vp -C .. fmt schema golden README.md",
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "devDependencies": {

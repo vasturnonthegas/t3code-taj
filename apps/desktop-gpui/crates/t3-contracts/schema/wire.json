@@ -54980,6 +54980,9 @@
       "type": "string",
       "format": "byte",
       "contentEncoding": "base64"
+    },
+    "KeybindingWhenNode": {
+      "$ref": "#/definitions/Union_1"
     }
   },
   "required": [
@@ -55806,7 +55809,8 @@
     "worktreeSetup.cancel.success",
     "worktreeSetup.cancel.error",
     "BigInt",
-    "Bytes"
+    "Bytes",
+    "KeybindingWhenNode"
   ],
   "additionalProperties": false,
   "definitions": {
@@ -104593,6 +104597,73 @@
       },
       "required": ["cancelled"],
       "additionalProperties": false
+    },
+    "Union_1": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["identifier"]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["type", "name"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["not"]
+            },
+            "node": {
+              "$ref": "#/definitions/Union_1"
+            }
+          },
+          "required": ["type", "node"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["and"]
+            },
+            "left": {
+              "$ref": "#/definitions/Union_1"
+            },
+            "right": {
+              "$ref": "#/definitions/Union_1"
+            }
+          },
+          "required": ["type", "left", "right"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["or"]
+            },
+            "left": {
+              "$ref": "#/definitions/Union_1"
+            },
+            "right": {
+              "$ref": "#/definitions/Union_1"
+            }
+          },
+          "required": ["type", "left", "right"],
+          "additionalProperties": false
+        }
+      ]
     }
   }
 }

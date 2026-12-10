@@ -4,7 +4,15 @@ version = "0.0.0"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+
+[build-dependencies]
+heck = "0.5"
+quote = "1"
+serde_json.workspace = true
+syn = { version = "3", features = ["full"] }
+typify = { version = "0.10.2", default-features = false }

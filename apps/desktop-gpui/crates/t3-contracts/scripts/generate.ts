@@ -9,7 +9,8 @@ import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
 import { Command } from "effect/cli";
 import * as RpcSchema from "effect/rpc/RpcSchema";
-import { samples } from "./samples.ts";
+import { samplePatchStates, samples } from "./samples.ts";
+import { withValueInventory } from "./value-inventory.ts";
 
 export const generate = Effect.fn("gpui.contracts.generate")(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -34,11 +35,7 @@ export const generate = Effect.fn("gpui.contracts.generate")(function* () {
       fields[key] = Schema.toEncoded(Schema.toCodecJson(raw));
       corpus[key] = yield* samples(key, raw);
       if (key === "server.updateSettings.payload") {
-        const codec = Schema.toCodecJson(raw);
-        const twins = yield* Effect.forEach([{}, { defaultModelSelection: null }], (patch) =>
-          Schema.decodeEffect(codec)({ patch }).pipe(Effect.flatMap(Schema.encodeEffect(codec))),
-        );
-        corpus[key] = [...corpus[key], ...twins];
+        corpus[key] = yield* samplePatchStates(raw);
       }
     }
   }
@@ -46,6 +43,7 @@ export const generate = Effect.fn("gpui.contracts.generate")(function* () {
   for (const [key, raw] of Object.entries({
     BigInt: Schema.BigInt.check(Schema.isGreaterThanBigInt(9007199254740992n)),
     Bytes: Schema.Uint8Array,
+    KeybindingWhenNode: C.KeybindingWhenNode,
   })) {
     fields[key] = Schema.toEncoded(Schema.toCodecJson(raw));
     corpus[key] = yield* samples(key, raw);
@@ -72,6 +70,11 @@ export const generate = Effect.fn("gpui.contracts.generate")(function* () {
   });
   yield* write("schema/methods.json", methods);
   yield* write("golden/bodies.json", corpus);
+  const readme = path.join(root, "README.md");
+  yield* fs.writeFileString(
+    readme,
+    withValueInventory(yield* fs.readFileString(readme), schema, definitions),
+  );
 });
 
 if (import.meta.main) {

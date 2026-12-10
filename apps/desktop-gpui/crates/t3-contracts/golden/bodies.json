@@ -6,7 +6,7 @@
       "answer": "send"
     },
     {
-      "threadId": "\ud800",
+      "threadId": "�",
       "turnItemId": "O:M",
       "answer": "send"
     },
@@ -71,7 +71,7 @@
     },
     {
       "_tag": "AgentSessionImportProjectChangedError",
-      "projectId": "\ud800"
+      "projectId": "�"
     }
   ],
   "agentSessions.scan.payload": [{}, {}, {}],
@@ -100,7 +100,7 @@
           "alreadyImported": false
         },
         {
-          "path": "\ud800",
+          "path": "�",
           "title": "-1",
           "sources": ["pi", "claudeAgent", "claudeAgent"],
           "threadCount": 7,
@@ -157,21 +157,21 @@
   ],
   "assets.createUrl.success": [
     {
-      "relativeUrl": "/api/assets/sample/file.txt",
-      "expiresAt": 2e-323,
-      "fileRevision": "u"
+      "relativeUrl": "/api/assets/sample/-1.txt",
+      "expiresAt": -1.7976931348623141e308,
+      "fileRevision": "ZF;"
     },
     {
-      "relativeUrl": "/api/assets/sample/file.txt",
-      "expiresAt": -3.0784695155015984e-115,
+      "relativeUrl": "/api/assets/sample/-3.txt",
+      "expiresAt": -5e-324,
       "imageDimensions": {
-        "width": 4,
-        "height": 10
+        "width": 8,
+        "height": 8
       }
     },
     {
-      "relativeUrl": "/api/assets/sample/file.txt",
-      "expiresAt": -6.152101614608667e66,
+      "relativeUrl": "/api/assets/sample/-6.txt",
+      "expiresAt": 2.258125100548799e-96,
       "fileRevision": null
     }
   ],
@@ -256,7 +256,7 @@
     {
       "type": "file",
       "name": "Tj'",
-      "mimeType": "\ud800",
+      "mimeType": "�",
       "sizeBytes": 10829096
     },
     {
@@ -273,18 +273,18 @@
   "attachments.createUploadUrl.success": [
     {
       "attachmentId": "ay~",
-      "relativeUrl": "/api/attachments/upload/sample",
-      "expiresAt": 8.90332601393159e187
+      "relativeUrl": "/api/attachments/upload/8",
+      "expiresAt": 2.0985741296419132e-23
     },
     {
       "attachmentId": "S",
-      "relativeUrl": "/api/attachments/upload/sample",
-      "expiresAt": 9.4e-323
+      "relativeUrl": "/api/attachments/upload/1",
+      "expiresAt": -2.7313074847247114e149
     },
     {
       "attachmentId": "H^",
-      "relativeUrl": "/api/attachments/upload/sample",
-      "expiresAt": -2.41079274259171e-70
+      "relativeUrl": "/api/attachments/upload/-4",
+      "expiresAt": -2.4837533469188067e40
     }
   ],
   "attachments.createUploadUrl.error": [
@@ -347,7 +347,7 @@
     },
     {
       "status": "available",
-      "executablePath": "\udc00",
+      "executablePath": "�",
       "source": "override",
       "version": "zrY"
     }
@@ -355,7 +355,7 @@
   "cloud.getRelayClientStatus.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "access:write"
     },
     {
@@ -415,7 +415,7 @@
     {
       "deviceId": "0",
       "type": "setPermission",
-      "appId": "\ud800",
+      "appId": "�",
       "permission": "location",
       "decision": "grant"
     },
@@ -428,7 +428,7 @@
   "device.action.success": [
     {
       "hostId": "L",
-      "deviceId": "\udc00",
+      "deviceId": "�",
       "settings": {
         "showBorders": null,
         "location": null
@@ -455,10 +455,10 @@
         "liquidGlass": null
       },
       "foregroundApp": {
-        "id": "\ud800",
-        "version": "\ud800"
+        "id": "�",
+        "version": "�"
       },
-      "readAt": "\udc00"
+      "readAt": "�"
     }
   ],
   "device.action.error": [
@@ -486,7 +486,7 @@
       "threadId": "e\"B"
     },
     {
-      "hostId": "\udc00",
+      "hostId": "�",
       "threadId": "N~\\",
       "shutdown": false
     },
@@ -507,7 +507,7 @@
     {
       "_tag": "DeviceHostUnavailableError",
       "hostId": "!R\\",
-      "reason": "\ud800"
+      "reason": "�"
     },
     {
       "_tag": "DeviceActionUnavailableError",
@@ -616,7 +616,7 @@
         },
         {
           "hostId": "E",
-          "id": "\udc00",
+          "id": "�",
           "platform": "ios",
           "name": "c,N",
           "version": "kO&",
@@ -626,7 +626,7 @@
       ],
       "sessions": [
         {
-          "threadId": "\udc00",
+          "threadId": "�",
           "hostId": "Pb|",
           "deviceId": "*Ey",
           "platform": "android",
@@ -708,7 +708,7 @@
           "hostId": "YA",
           "id": "!i$",
           "platform": "ios",
-          "name": "\udc00",
+          "name": "�",
           "version": "\n",
           "booted": false,
           "physical": true
@@ -717,7 +717,7 @@
       "sessions": [],
       "onboardingCompleted": false,
       "agentAccessEnabled": true,
-      "hubBasePath": "\ud800",
+      "hubBasePath": "�",
       "revision": 8,
       "hosts": [],
       "easHosts": [],
@@ -750,11 +750,11 @@
     },
     {
       "hostId": null,
-      "deviceId": "\ud800"
+      "deviceId": "�"
     },
     {
       "hostId": "k[]",
-      "deviceId": "\ud800"
+      "deviceId": "�"
     }
   ],
   "device.detail.success": [
@@ -783,11 +783,11 @@
         "name": "0",
         "version": "~Zu"
       },
-      "readAt": "\ud800"
+      "readAt": "�"
     },
     {
       "hostId": "0",
-      "deviceId": "\ud800",
+      "deviceId": "�",
       "settings": {
         "increaseContrast": true,
         "showBorders": true,
@@ -844,7 +844,7 @@
           "fullName": "\t"
         },
         {
-          "id": "\ud800",
+          "id": "�",
           "fullName": "\u0000"
         }
       ]
@@ -968,7 +968,7 @@
       "revision": -7,
       "hosts": [
         {
-          "id": "\udc00",
+          "id": "�",
           "label": "}b9",
           "platforms": [],
           "hubInstalled": false,
@@ -1048,7 +1048,7 @@
     {
       "threadId": "I",
       "hostId": "r9>",
-      "deviceId": "\udc00",
+      "deviceId": "�",
       "platform": "ios",
       "openedAt": "3fy"
     },
@@ -1064,7 +1064,7 @@
     {
       "_tag": "DeviceNotFoundError",
       "hostId": "😀",
-      "deviceId": "\ud800"
+      "deviceId": "�"
     },
     {
       "_tag": "EnvironmentAuthorizationError",
@@ -1076,7 +1076,7 @@
       "hostId": "-1",
       "deviceId": "Jl",
       "reason": "launch_failed",
-      "cause": ["\udc00", [], 7.012031615539037e177]
+      "cause": ["�", [], 7.012031615539037e177]
     }
   ],
   "device.shutdown.payload": [
@@ -1109,7 +1109,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "settings:write"
     }
   ],
@@ -1167,7 +1167,7 @@
     {
       "kind": "ssh",
       "id": "n",
-      "label": "\ud800",
+      "label": "�",
       "target": "z"
     },
     {
@@ -1180,7 +1180,7 @@
   "device.testHost.success": [
     {
       "id": "Y",
-      "label": "\udc00",
+      "label": "�",
       "platforms": [
         {
           "platform": "android",
@@ -1195,7 +1195,7 @@
         {
           "platform": "ios",
           "available": false,
-          "reason": "\ud800"
+          "reason": "�"
         }
       ],
       "hubInstalled": false,
@@ -1409,7 +1409,7 @@
         "headBranch": "$K2",
         "state": "open"
       },
-      "branch": "\ud800",
+      "branch": "�",
       "worktreePath": "0",
       "isOnPullRequestHead": true
     },
@@ -1475,7 +1475,7 @@
     {
       "pullRequest": {
         "number": 1,
-        "title": "\ud800",
+        "title": "�",
         "url": "Q",
         "baseBranch": "5",
         "headBranch": "4U~",
@@ -1506,13 +1506,13 @@
   "git.resolvePullRequest.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "providers:manage"
     },
     {
       "_tag": "GitManagerError",
       "operation": "\t",
-      "cwd": "\udc00",
+      "cwd": "�",
       "detail": "yiK"
     },
     {
@@ -1530,7 +1530,7 @@
       "action": "commit"
     },
     {
-      "actionId": "\ud800",
+      "actionId": "�",
       "cwd": "c#",
       "action": "commit"
     },
@@ -1573,7 +1573,7 @@
     },
     {
       "_tag": "GitManagerError",
-      "operation": "\udc00",
+      "operation": "�",
       "cwd": "\n",
       "detail": ""
     },
@@ -1592,7 +1592,7 @@
       "threadId": "😀"
     },
     {
-      "threadId": "\udc00"
+      "threadId": "�"
     }
   ],
   "guestShare.create.success": [
@@ -1610,10 +1610,10 @@
     {
       "url": "t",
       "share": {
-        "id": "\udc00",
-        "host": "\udc00",
+        "id": "�",
+        "host": "�",
         "createdAt": "\n",
-        "expiresAt": "\udc00",
+        "expiresAt": "�",
         "guestName": "😀",
         "messages": []
       }
@@ -1655,21 +1655,21 @@
   ],
   "issueTrackers.bindProject.payload": [
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "binding": null,
       "accountId": "i"
     },
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "binding": null,
       "accountId": "i9"
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "binding": {
         "tracker": "y",
         "scope": "Q21",
-        "additionalScopes": ["xL3", "😀", "\ud800"]
+        "additionalScopes": ["xL3", "😀", "�"]
       }
     }
   ],
@@ -1755,7 +1755,7 @@
       "host": "]",
       "scopeNoun": "$",
       "credential": {
-        "label": "\udc00",
+        "label": "�",
         "helpUrl": null,
         "fields": []
       },
@@ -1775,13 +1775,13 @@
       "_tag": "IssueTrackerConnectionError",
       "tracker": "s3",
       "reason": "failed",
-      "detail": "\ud800"
+      "detail": "�"
     },
     {
       "_tag": "IssueTrackerConnectionError",
       "tracker": "zh",
       "reason": "unknown-tracker",
-      "detail": "\udc00"
+      "detail": "�"
     }
   ],
   "issueTrackers.list.payload": [{}, {}, {}],
@@ -1798,9 +1798,9 @@
           "tracker": "pq",
           "scope": "o[1"
         },
-        "\ud800": {
+        "�": {
           "tracker": "l",
-          "scope": "\ud800"
+          "scope": "�"
         }
       }
     },
@@ -1930,8 +1930,8 @@
     {
       "projectId": "0",
       "tracker": "v",
-      "scope": "\ud800",
-      "key": "\udc00",
+      "scope": "�",
+      "key": "�",
       "body": "("
     },
     {
@@ -1971,13 +1971,13 @@
       "tracker": "g0c",
       "scope": "y[?",
       "key": "😀",
-      "cursor": "\udc00"
+      "cursor": "�"
     },
     {
       "projectId": "cR",
       "tracker": "tsl",
-      "scope": "\ud800",
-      "key": "\udc00",
+      "scope": "�",
+      "key": "�",
       "cursor": "fn"
     },
     {
@@ -1996,7 +1996,7 @@
           "author": {
             "login": "1",
             "name": "0",
-            "avatarUrl": "\ud800"
+            "avatarUrl": "�"
           },
           "body": "\t",
           "createdAt": " ",
@@ -2017,7 +2017,7 @@
           "id": "-",
           "author": null,
           "body": "0",
-          "createdAt": "\ud800",
+          "createdAt": "�",
           "url": "-1"
         }
       ],
@@ -2039,8 +2039,8 @@
         {
           "id": "d",
           "author": null,
-          "body": "\udc00",
-          "createdAt": "\udc00",
+          "body": "�",
+          "createdAt": "�",
           "url": null
         },
         {
@@ -2078,7 +2078,7 @@
     {
       "projectId": ";",
       "tracker": "b",
-      "scope": "\ud800",
+      "scope": "�",
       "title": "K",
       "body": "",
       "labels": [],
@@ -2098,7 +2098,7 @@
       "tracker": "nx",
       "scope": "s^",
       "title": ";ui",
-      "body": "\udc00",
+      "body": "�",
       "labels": [],
       "assignees": ["D"]
     }
@@ -2140,7 +2140,7 @@
     {
       "projectId": "/",
       "tracker": "y",
-      "scope": "\ud800",
+      "scope": "�",
       "key": "j"
     },
     {
@@ -2188,7 +2188,7 @@
       "labels": [
         {
           "name": "`?@",
-          "color": "\udc00",
+          "color": "�",
           "description": null
         },
         {
@@ -2231,11 +2231,11 @@
             "avatarUrl": null
           },
           "body": "Qs",
-          "createdAt": "\ud800",
+          "createdAt": "�",
           "url": "dT"
         },
         {
-          "id": "\udc00",
+          "id": "�",
           "author": {
             "login": ",",
             "name": null,
@@ -2349,7 +2349,7 @@
       "scope": "-1",
       "key": "1",
       "displayKey": "<;",
-      "title": "\udc00",
+      "title": "�",
       "url": "-1",
       "author": {
         "login": "xM",
@@ -2428,11 +2428,11 @@
           "id": "0",
           "kind": "labeled",
           "actor": null,
-          "createdAt": "\udc00",
+          "createdAt": "�",
           "detail": null
         },
         {
-          "id": "\udc00",
+          "id": "�",
           "kind": "renamed",
           "actor": {
             "login": "P",
@@ -2498,13 +2498,13 @@
         {
           "id": "0",
           "projectId": "\u0000",
-          "title": "\ud800",
+          "title": "�",
           "archivedAt": ":9R",
           "settled": true
         },
         {
           "id": "-1",
-          "projectId": "\ud800",
+          "projectId": "�",
           "title": "\n",
           "archivedAt": null,
           "settled": false
@@ -2560,23 +2560,23 @@
         {
           "projectId": "0",
           "projectTitle": "KZF",
-          "message": "\udc00"
+          "message": "�"
         },
         {
           "projectId": "O({",
           "projectTitle": "-1",
-          "message": "\ud800"
+          "message": "�"
         }
       ],
       "nextCursors": {
         ".C\"": "G*w",
-        "\ud800": "Y"
+        "�": "Y"
       }
     },
     {
       "viewers": {
         ">pp": "(m",
-        "UCA": "\udc00"
+        "UCA": "�"
       },
       "trackers": [
         {
@@ -2633,7 +2633,7 @@
     {
       "viewers": {
         "0": "%z",
-        "\udc00": "E",
+        "�": "E",
         "<h0": "😀"
       },
       "trackers": [],
@@ -2660,7 +2660,7 @@
     {
       "_tag": "IssueOperationError",
       "operation": ":",
-      "detail": "\udc00"
+      "detail": "�"
     },
     {
       "_tag": "IssueOperationError",
@@ -2670,7 +2670,7 @@
   ],
   "issues.react.payload": [
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "tracker": "q70",
       "scope": "]",
       "key": "😀",
@@ -2758,9 +2758,9 @@
       "scope": "A"
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "tracker": "bhg",
-      "scope": "\udc00"
+      "scope": "�"
     },
     {
       "projectId": "ld]",
@@ -2774,7 +2774,7 @@
         {
           "key": "Gk[",
           "name": "\u0000",
-          "about": "\ud800",
+          "about": "�",
           "title": "goc",
           "body": "-1",
           "labels": ["i8", "\u0000", "\u0000"],
@@ -2912,7 +2912,7 @@
       "uri": "{"
     },
     {
-      "threadId": "\ud800",
+      "threadId": "�",
       "itemId": "Hc.",
       "uri": "z%u"
     }
@@ -2961,7 +2961,7 @@
     },
     {
       "threadId": "@",
-      "itemId": "\ud800",
+      "itemId": "�",
       "name": "4D6"
     },
     {
@@ -2974,7 +2974,7 @@
     {
       "callable": false,
       "readOnly": false,
-      "title": "\ud800"
+      "title": "�"
     },
     {
       "callable": true,
@@ -3017,7 +3017,7 @@
     {
       "threadId": "OV7",
       "itemId": "&",
-      "conversationThreadId": "\udc00"
+      "conversationThreadId": "�"
     }
   ],
   "mcpApps.updateModelContext.success": [null, null, null],
@@ -3034,7 +3034,7 @@
     },
     {
       "_tag": "McpAppRequestError",
-      "threadId": "\ud800",
+      "threadId": "�",
       "reason": "provider-unsupported"
     }
   ],
@@ -3105,7 +3105,7 @@
     },
     {
       "_tag": "ServerSettingsError",
-      "settingsPath": "\udc00",
+      "settingsPath": "�",
       "operation": "write-secret"
     }
   ],
@@ -3115,8 +3115,8 @@
       "callbackUrl": "e"
     },
     {
-      "server": "\udc00",
-      "callbackUrl": "\udc00"
+      "server": "�",
+      "callbackUrl": "�"
     },
     {
       "server": ",YM",
@@ -3125,7 +3125,7 @@
   ],
   "mcpGateway.signIn.complete.success": [
     {
-      "signedInAt": "\ud800"
+      "signedInAt": "�"
     },
     {
       "signedInAt": ""
@@ -3164,13 +3164,13 @@
   ],
   "mcpGateway.signIn.start.success": [
     {
-      "authorizationUrl": "https://example.test/authorize"
+      "authorizationUrl": "https://example.test/authorize/-3"
     },
     {
-      "authorizationUrl": "https://example.test/authorize"
+      "authorizationUrl": "https://example.test/authorize/8"
     },
     {
-      "authorizationUrl": "https://example.test/authorize"
+      "authorizationUrl": "https://example.test/authorize/-7"
     }
   ],
   "mcpGateway.signIn.start.error": [
@@ -3187,7 +3187,7 @@
     {
       "_tag": "ProviderMcpSignInError",
       "server": "7N<",
-      "detail": "\udc00"
+      "detail": "�"
     }
   ],
   "mcpGateway.signOut.payload": [
@@ -3215,7 +3215,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "access:read"
     }
   ],
@@ -3223,7 +3223,7 @@
     {
       "type": "thread.auto-settle.set",
       "commandId": "d",
-      "threadId": "\ud800",
+      "threadId": "�",
       "enabled": true
     },
     {
@@ -3272,7 +3272,7 @@
       "threadId": "!"
     },
     {
-      "threadId": "\udc00",
+      "threadId": "�",
       "runId": "v"
     },
     {
@@ -3291,7 +3291,7 @@
     },
     {
       "outcome": "released",
-      "sharedWithThreadIds": ["\udc00", "2h>", "."]
+      "sharedWithThreadIds": ["�", "2h>", "."]
     }
   ],
   "orchestration.forceStopThread.error": [
@@ -3329,7 +3329,7 @@
         {
           "id": "\u0000",
           "title": "0f",
-          "workspaceRoot": "\udc00",
+          "workspaceRoot": "�",
           "defaultModelSelection": null,
           "scripts": [
             {
@@ -3358,13 +3358,13 @@
           "updatedAt": "$G^"
         },
         {
-          "id": "\ud800",
+          "id": "�",
           "title": "4M",
           "workspaceRoot": "z",
           "defaultModelSelection": null,
           "scripts": [],
           "createdAt": "b",
-          "updatedAt": "\ud800"
+          "updatedAt": "�"
         },
         {
           "id": "J*",
@@ -3469,7 +3469,7 @@
   "orchestration.getFullThreadDiff.error": [
     {
       "_tag": "OrchestrationGetFullThreadDiffError",
-      "message": "\udc00"
+      "message": "�"
     },
     {
       "_tag": "EnvironmentAuthorizationError",
@@ -3503,9 +3503,9 @@
           "steps": [
             {
               "index": 1,
-              "type": "\ud800",
-              "status": "\ud800",
-              "text": "\udc00",
+              "type": "�",
+              "status": "�",
+              "text": "�",
               "toolCalls": [
                 {
                   "name": "\n",
@@ -3513,7 +3513,7 @@
                 },
                 {
                   "name": "#",
-                  "input": "\udc00"
+                  "input": "�"
                 },
                 {
                   "name": "0",
@@ -3834,7 +3834,7 @@
         "createdBy": "system",
         "creationSource": "provider",
         "id": "=",
-        "projectId": "\ud800",
+        "projectId": "�",
         "title": "g",
         "providerInstanceId": "T",
         "modelSelection": {
@@ -3882,7 +3882,7 @@
       "thread": {
         "createdBy": "user",
         "creationSource": "mcp",
-        "id": "\ud800",
+        "id": "�",
         "projectId": ";",
         "title": "X",
         "providerInstanceId": "S",
@@ -3898,7 +3898,7 @@
         "lineage": {
           "parentThreadId": null,
           "relationshipToParent": null,
-          "rootThreadId": "\ud800"
+          "rootThreadId": "�"
         },
         "forkedFrom": null,
         "createdAt": "1969-12-31T23:59:59.997Z",
@@ -4002,10 +4002,10 @@
       "threadIds": []
     },
     {
-      "threadIds": ["😀", "\udc00", "0"]
+      "threadIds": ["😀", "�", "0"]
     },
     {
-      "threadIds": ["(XN", "\udc00", "-1"]
+      "threadIds": ["(XN", "�", "-1"]
     }
   ],
   "orchestration.getThreadTitles.success": [
@@ -4053,13 +4053,13 @@
     {
       "fromTurnCount": 7,
       "toTurnCount": 9,
-      "threadId": "\udc00",
-      "diff": "\ud800"
+      "threadId": "�",
+      "diff": "�"
     },
     {
       "fromTurnCount": 2,
       "toTurnCount": 6,
-      "threadId": "\udc00",
+      "threadId": "�",
       "diff": ""
     },
     {
@@ -4097,7 +4097,7 @@
     },
     {
       "threadId": "?IY",
-      "itemId": "\ud800"
+      "itemId": "�"
     }
   ],
   "orchestration.getTurnItem.success": [
@@ -4194,14 +4194,14 @@
     },
     {
       "scriptPath": "\u0000",
-      "contents": "\udc00",
+      "contents": "�",
       "truncated": true
     }
   ],
   "orchestration.getWorkflowScript.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "relay:write"
     },
     {
@@ -4212,7 +4212,7 @@
     {
       "_tag": "OrchestrationGetWorkflowScriptError",
       "reason": "invalid-path",
-      "scriptPath": "\ud800"
+      "scriptPath": "�"
     }
   ],
   "orchestration.getWorktreeThreadIds.payload": [
@@ -4260,7 +4260,7 @@
       "title": "t-@",
       "modelSelection": {
         "instanceId": "yz",
-        "model": "\udc00"
+        "model": "�"
       },
       "runtimeMode": "auto-accept-edits",
       "interactionMode": "plan",
@@ -4281,12 +4281,12 @@
       "interactionMode": "plan",
       "workspaceStrategy": {
         "type": "root",
-        "branch": "\ud800"
+        "branch": "�"
       }
     },
     {
       "commandId": ",Y",
-      "projectId": "\udc00",
+      "projectId": "�",
       "title": "XJ",
       "modelSelection": {
         "instanceId": "P",
@@ -4301,13 +4301,13 @@
   ],
   "orchestration.launchThread.success": [
     {
-      "threadId": "\udc00",
+      "threadId": "�",
       "projection": {
         "thread": {
           "createdBy": "user",
           "creationSource": "web",
           "id": ">",
-          "projectId": "\udc00",
+          "projectId": "�",
           "title": "8",
           "providerInstanceId": "d",
           "modelSelection": {
@@ -4359,7 +4359,7 @@
         "thread": {
           "createdBy": "agent",
           "creationSource": "provider",
-          "id": "\udc00",
+          "id": "�",
           "projectId": "j",
           "title": "\u0000",
           "providerInstanceId": "m",
@@ -4422,7 +4422,7 @@
           },
           "runtimeMode": "approval-required",
           "interactionMode": "default",
-          "branch": "\ud800",
+          "branch": "�",
           "worktreePath": "O",
           "activeProviderThreadId": null,
           "lineage": {
@@ -4473,7 +4473,7 @@
     },
     {
       "_tag": "OrchestrationV2ThreadLaunchError",
-      "commandId": "\ud800",
+      "commandId": "�",
       "projectId": "~Yt",
       "message": ""
     }
@@ -4509,7 +4509,7 @@
       "totalMatches": 1,
       "activeIndex": 1,
       "match": {
-        "entryId": "\udc00",
+        "entryId": "�",
         "runId": null,
         "occurrence": 7
       }
@@ -4529,7 +4529,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "diagnostics:read"
     },
     {
@@ -4548,7 +4548,7 @@
     },
     {
       "threadId": "7",
-      "query": "\udc00"
+      "query": "�"
     }
   ],
   "orchestration.searchThreadStream.success": [
@@ -4607,7 +4607,7 @@
       "matches": [
         {
           "threadId": "-1",
-          "projectId": "\udc00",
+          "projectId": "�",
           "source": "user",
           "snippet": "\t",
           "messageCreatedAt": null
@@ -4635,7 +4635,7 @@
           "projectId": "vg4",
           "source": "user",
           "snippet": "\n",
-          "messageCreatedAt": "\ud800"
+          "messageCreatedAt": "�"
         },
         {
           "threadId": "u$",
@@ -4662,7 +4662,7 @@
   "orchestration.searchThreads.error": [
     {
       "_tag": "OrchestrationSearchThreadsError",
-      "message": "\udc00",
+      "message": "�",
       "cause": [null, 4.4e-323, null]
     },
     {
@@ -4720,7 +4720,7 @@
     },
     {
       "threadId": "}4T",
-      "itemId": "\udc00"
+      "itemId": "�"
     }
   ],
   "orchestration.subscribeCommandOutput.success": [
@@ -4738,7 +4738,7 @@
     },
     {
       "kind": "append",
-      "text": "\udc00",
+      "text": "�",
       "truncated": true,
       "running": false
     }
@@ -4751,7 +4751,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "environment:maintain"
     },
     {
@@ -4762,7 +4762,7 @@
   ],
   "orchestration.subscribePromptSuggestion.payload": [
     {
-      "threadId": "\ud800"
+      "threadId": "�"
     },
     {
       "threadId": "P!N"
@@ -4782,7 +4782,7 @@
   "orchestration.subscribePromptSuggestion.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "relay:read"
     },
     {
@@ -4842,7 +4842,7 @@
   ],
   "orchestration.subscribeThread.payload": [
     {
-      "threadId": "\ud800"
+      "threadId": "�"
     },
     {
       "threadId": "KH\"",
@@ -4981,7 +4981,7 @@
       "kind": "text-delta",
       "sequence": 0,
       "target": "message",
-      "id": "\ud800",
+      "id": "�",
       "offset": 1,
       "chunk": "",
       "occurredAt": "1970-01-01T00:00:00.028Z"
@@ -5052,7 +5052,7 @@
   ],
   "peerLinks.link.payload": [
     {
-      "url": "\udc00",
+      "url": "�",
       "pairingCode": "kYi",
       "access": "full-access"
     },
@@ -5089,8 +5089,8 @@
       "lastError": "0"
     },
     {
-      "environmentId": "\ud800",
-      "label": "\udc00",
+      "environmentId": "�",
+      "label": "�",
       "urls": ["8", "Zq\"", "-1"],
       "access": "full-access",
       "linkedAt": "+275760-09-12T23:59:59.956Z",
@@ -5121,7 +5121,7 @@
     {
       "links": [
         {
-          "environmentId": "\ud800",
+          "environmentId": "�",
           "label": "",
           "urls": [],
           "access": "auto-accept-edits",
@@ -5173,7 +5173,7 @@
     {
       "links": [
         {
-          "environmentId": "\udc00",
+          "environmentId": "�",
           "label": "3'x"
         }
       ]
@@ -5223,7 +5223,7 @@
       "type": "credential",
       "environmentId": "$SF",
       "label": "\u0000",
-      "urls": ["'3", "\udc00", "n"],
+      "urls": ["'3", "�", "n"],
       "credential": "@",
       "expiresAt": "-236774-03-13T07:35:12.355Z"
     },
@@ -5258,7 +5258,7 @@
     {
       "_tag": "PeerLinkError",
       "reason": "self",
-      "message": "\udc00"
+      "message": "�"
     }
   ],
   "peerLinks.pairLink.payload": [
@@ -5287,7 +5287,7 @@
       "type": "unsupported",
       "environmentId": "-1",
       "label": "<AJ",
-      "urls": ["m", "y", "\udc00"],
+      "urls": ["m", "y", "�"],
       "reason": "link_access"
     },
     {
@@ -5340,7 +5340,7 @@
       "kind": "event",
       "sequence": 6,
       "event": {
-        "id": "\ud800",
+        "id": "�",
         "threadId": "z",
         "occurredAt": "+135336-03-19T06:12:01.054Z",
         "type": "thread.visit-recorded",
@@ -5396,7 +5396,7 @@
     {
       "snapshotSequence": 8,
       "items": [],
-      "nextCursor": "\udc00",
+      "nextCursor": "�",
       "hasMoreHistory": false
     },
     {
@@ -5426,7 +5426,7 @@
   ],
   "peerLinks.threadItem.payload": [
     {
-      "environmentId": "\ud800",
+      "environmentId": "�",
       "threadId": "`",
       "itemId": "-1"
     },
@@ -5468,7 +5468,7 @@
       "_tag": "PeerLinkThreadReadError",
       "reason": "thread_not_found",
       "label": "",
-      "message": "\udc00"
+      "message": "�"
     }
   ],
   "peerLinks.unlink.payload": [
@@ -5509,7 +5509,7 @@
     {
       "_tag": "PeerLinkError",
       "reason": "not_a_t3_environment",
-      "message": "\udc00"
+      "message": "�"
     }
   ],
   "preview.adjust.payload": [
@@ -5522,7 +5522,7 @@
       "tabId": "qr<"
     },
     {
-      "threadId": "\udc00",
+      "threadId": "�",
       "tabId": "-1"
     }
   ],
@@ -5556,7 +5556,7 @@
       "tabId": "7G",
       "navStatus": {
         "_tag": "LoadFailed",
-        "url": "\ud800",
+        "url": "�",
         "title": "0w",
         "code": 9,
         "description": "F(r"
@@ -5588,7 +5588,7 @@
       "profileId": "R"
     },
     {
-      "profileId": "\udc00"
+      "profileId": "�"
     },
     {
       "profileId": "0"
@@ -5598,7 +5598,7 @@
   "preview.clearProfile.error": [
     {
       "_tag": "PreviewClearProfileError",
-      "profileId": "\ud800",
+      "profileId": "�",
       "cause": "-1"
     },
     {
@@ -5622,14 +5622,14 @@
       "tabId": null
     },
     {
-      "threadId": "\ud800"
+      "threadId": "�"
     }
   ],
   "preview.close.success": [null, null, null],
   "preview.close.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "relay:read"
     },
     {
@@ -5646,7 +5646,7 @@
   ],
   "preview.list.payload": [
     {
-      "threadId": "\udc00"
+      "threadId": "�"
     },
     {
       "threadId": "Vlr"
@@ -5693,7 +5693,7 @@
           },
           "canGoBack": true,
           "canGoForward": true,
-          "updatedAt": "\ud800"
+          "updatedAt": "�"
         }
       ],
       "serverEpoch": "T",
@@ -5726,7 +5726,7 @@
       "threadId": "😀"
     },
     {
-      "threadId": "\ud800"
+      "threadId": "�"
     }
   ],
   "preview.open.success": [
@@ -5787,7 +5787,7 @@
       "profiles": [
         {
           "id": "n",
-          "name": "\udc00",
+          "name": "�",
           "kind": "persistent"
         },
         {
@@ -5823,12 +5823,12 @@
         },
         {
           "id": "0",
-          "name": "\ud800",
+          "name": "�",
           "kind": "persistent"
         },
         {
           "id": "n)`",
-          "name": "\udc00",
+          "name": "�",
           "kind": "incognito"
         }
       ],
@@ -5909,7 +5909,7 @@
   ],
   "preview.resize.payload": [
     {
-      "threadId": "\udc00",
+      "threadId": "�",
       "tabId": "G6",
       "viewport": {
         "_tag": "fill"
@@ -5948,8 +5948,8 @@
       "updatedAt": "-1"
     },
     {
-      "threadId": "\ud800",
-      "tabId": "\ud800",
+      "threadId": "�",
+      "tabId": "�",
       "navStatus": {
         "_tag": "Success",
         "url": "0",
@@ -5969,13 +5969,13 @@
       },
       "canGoBack": true,
       "canGoForward": false,
-      "updatedAt": "\udc00"
+      "updatedAt": "�"
     }
   ],
   "preview.resize.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "filesystem:write"
     },
     {
@@ -6062,7 +6062,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "settings:write"
     }
   ],
@@ -6098,7 +6098,7 @@
     {
       "_tag": "SourceControlRepositoryError",
       "provider": "lwd",
-      "operation": "\ud800",
+      "operation": "�",
       "detail": "0"
     },
     {
@@ -6116,9 +6116,9 @@
       "destinationPath": "\u0000"
     },
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "title": "xO",
-      "createdAt": "\ud800",
+      "createdAt": "�",
       "destinationPath": "R9C"
     },
     {
@@ -6130,7 +6130,7 @@
   ],
   "projectClone.start.success": [
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "cwd": "S",
       "remoteUrl": "'_C",
       "repository": {
@@ -6153,7 +6153,7 @@
     },
     {
       "projectId": "S~",
-      "cwd": "\udc00",
+      "cwd": "�",
       "remoteUrl": "K4",
       "repository": {
         "provider": "is",
@@ -6166,12 +6166,12 @@
   "projectClone.start.error": [
     {
       "_tag": "OrchestrationDispatchCommandError",
-      "message": "\ud800",
+      "message": "�",
       "bootstrapThreadDisposition": "deleted"
     },
     {
       "_tag": "OrchestrationDispatchCommandError",
-      "message": "\udc00"
+      "message": "�"
     },
     {
       "_tag": "SourceControlRepositoryError",
@@ -6236,7 +6236,7 @@
       "workspaceRoot": "5"
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "workspaceRoot": "x"
     },
     {
@@ -6264,7 +6264,7 @@
   "projects.ensureScratch.payload": [{}, {}, {}],
   "projects.ensureScratch.success": [
     {
-      "projectId": "\ud800"
+      "projectId": "�"
     },
     {
       "projectId": "z"
@@ -6299,7 +6299,7 @@
       "directoryPath": null
     },
     {
-      "cwd": "\ud800"
+      "cwd": "�"
     }
   ],
   "projects.listEntries.success": [
@@ -6319,7 +6319,7 @@
   "projects.listEntries.error": [
     {
       "_tag": "ProjectListEntriesError",
-      "message": "\udc00"
+      "message": "�"
     },
     {
       "_tag": "EnvironmentAuthorizationError",
@@ -6374,7 +6374,7 @@
           "byteLength": 2
         },
         {
-          "path": "\ud800",
+          "path": "�",
           "byteLength": 6
         },
         {
@@ -6448,7 +6448,7 @@
       ],
       "createdAt": "\"",
       "updatedAt": "M",
-      "deletedAt": "\udc00"
+      "deletedAt": "�"
     },
     {
       "id": "Sw9",
@@ -6500,7 +6500,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "access:read"
     },
     {
@@ -6546,7 +6546,7 @@
   "projects.readFile.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "relay:write"
     },
     {
@@ -6571,14 +6571,14 @@
     },
     {
       "cwd": "-1",
-      "query": "\udc00",
+      "query": "�",
       "limit": 7,
       "caseSensitive": true,
       "wholeWord": true,
       "useRegex": false
     },
     {
-      "cwd": "\udc00",
+      "cwd": "�",
       "query": "|(",
       "limit": 159,
       "caseSensitive": true,
@@ -6601,7 +6601,7 @@
           ]
         },
         {
-          "path": "\ud800",
+          "path": "�",
           "lineNumber": 3,
           "lineContent": "",
           "matchRanges": [
@@ -6620,7 +6620,7 @@
           ]
         },
         {
-          "path": "\udc00",
+          "path": "�",
           "lineNumber": 9,
           "lineContent": "😀",
           "matchRanges": []
@@ -6663,7 +6663,7 @@
       "limit": 93
     },
     {
-      "cwd": "\udc00",
+      "cwd": "�",
       "query": "",
       "limit": 4
     },
@@ -6713,7 +6713,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "terminal:operate"
     }
   ],
@@ -6764,7 +6764,7 @@
   "provider.auth.cancel.payload": [
     {
       "instanceId": "V",
-      "flowId": "\udc00"
+      "flowId": "�"
     },
     {
       "instanceId": "b",
@@ -6809,7 +6809,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "relay:read"
     },
     {
@@ -6847,9 +6847,9 @@
     {
       "instanceId": "V",
       "phase": "starting",
-      "flowId": "\udc00",
+      "flowId": "�",
       "authorizationUrl": null,
-      "expiresAt": "\ud800",
+      "expiresAt": "�",
       "message": "\n"
     },
     {
@@ -6970,7 +6970,7 @@
     {
       "instanceId": "T",
       "phase": "verifying",
-      "flowId": "\udc00",
+      "flowId": "�",
       "authorizationUrl": null,
       "expiresAt": null,
       "message": "😀"
@@ -7071,7 +7071,7 @@
   "provider.auth.start.payload": [
     {
       "instanceId": "JuM",
-      "methodId": "\ud800",
+      "methodId": "�",
       "returnUrl": ""
     },
     {
@@ -7088,7 +7088,7 @@
       "phase": "succeeded",
       "flowId": null,
       "authorizationUrl": null,
-      "expiresAt": "\udc00",
+      "expiresAt": "�",
       "message": ""
     },
     {
@@ -7096,7 +7096,7 @@
       "phase": "verifying",
       "flowId": null,
       "authorizationUrl": null,
-      "expiresAt": "\udc00",
+      "expiresAt": "�",
       "message": null
     },
     {
@@ -7112,7 +7112,7 @@
     {
       "_tag": "ProviderSetupError",
       "instanceId": "m",
-      "operation": "\ud800",
+      "operation": "�",
       "detail": "%5{"
     },
     {
@@ -7187,7 +7187,7 @@
       "instanceId": "W",
       "environmentId": "Kor",
       "attemptId": "\"",
-      "returnUrl": "\udc00",
+      "returnUrl": "�",
       "profile": {
         "clientId": "oaiapp_s",
         "idTokenHint": " "
@@ -7203,7 +7203,7 @@
     {
       "instanceId": "cmY",
       "environmentId": "a",
-      "attemptId": "\udc00",
+      "attemptId": "�",
       "returnUrl": "66o",
       "profile": null
     }
@@ -7216,11 +7216,11 @@
           "clientId": "oaiapp_N"
         },
         "credentials": {
-          "clientId": "\ud800",
+          "clientId": "�",
           "accessToken": "\n",
           "refreshToken": null,
           "idToken": "J",
-          "issuer": "\udc00",
+          "issuer": "�",
           "expiresAt": 2.1579769233460556e234,
           "earliestRefreshAt": null,
           "scopes": ["", " ", ""],
@@ -7262,7 +7262,7 @@
           "accessToken": "\"",
           "refreshToken": null,
           "idToken": "\n",
-          "issuer": "\udc00",
+          "issuer": "�",
           "expiresAt": 4.222820540175665e-119,
           "earliestRefreshAt": 6.4e-323,
           "scopes": [],
@@ -7276,7 +7276,7 @@
     {
       "_tag": "ProviderSetupError",
       "instanceId": "F",
-      "operation": "\udc00",
+      "operation": "�",
       "detail": "L"
     },
     {
@@ -7300,7 +7300,7 @@
         "credentials": {
           "clientId": "\t",
           "accessToken": "f",
-          "refreshToken": "\ud800",
+          "refreshToken": "�",
           "idToken": "0",
           "issuer": " ",
           "expiresAt": -1.7976931348623141e308,
@@ -7347,7 +7347,7 @@
           "issuer": "@$L",
           "expiresAt": 3.7279857070466057e96,
           "earliestRefreshAt": null,
-          "scopes": ["", "\ud800"],
+          "scopes": ["", "�"],
           "subject": "\n",
           "email": "😀"
         }
@@ -7440,7 +7440,7 @@
       "_tag": "ProviderSetupError",
       "instanceId": "MBy",
       "operation": "=",
-      "detail": "\ud800"
+      "detail": "�"
     }
   ],
   "provider.consumeResetCredit.payload": [
@@ -7481,7 +7481,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "source-control:write"
     }
   ],
@@ -7543,7 +7543,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "review:write"
     },
     {
@@ -7593,10 +7593,10 @@
       "phase": "verifying",
       "downloadedBytes": 6,
       "totalBytes": null,
-      "version": "\ud800",
+      "version": "�",
       "installedVersion": "Fx0",
       "canRemove": true,
-      "message": "\ud800"
+      "message": "�"
     }
   ],
   "provider.install.remove.error": [
@@ -7668,7 +7668,7 @@
       "_tag": "ProviderSetupError",
       "instanceId": "P",
       "operation": " ",
-      "detail": "\udc00"
+      "detail": "�"
     },
     {
       "_tag": "EnvironmentAuthorizationError",
@@ -7747,7 +7747,7 @@
   "provider.mcpSignIn.complete.payload": [
     {
       "threadId": "gT",
-      "providerThreadId": "\udc00",
+      "providerThreadId": "�",
       "server": "qj",
       "callbackUrl": "/"
     },
@@ -7758,7 +7758,7 @@
       "callbackUrl": "jHn"
     },
     {
-      "threadId": "\udc00",
+      "threadId": "�",
       "providerThreadId": "😀",
       "server": "CZ,",
       "callbackUrl": "-1"
@@ -7796,7 +7796,7 @@
     {
       "threadId": "😀",
       "providerThreadId": "g",
-      "server": "\udc00"
+      "server": "�"
     },
     {
       "threadId": "\\s\"",
@@ -7848,8 +7848,8 @@
       "threadId": "!"
     },
     {
-      "threadId": "\ud800",
-      "reason": "\ud800"
+      "threadId": "�",
+      "reason": "�"
     }
   ],
   "provider.uploadFeedback.success": [
@@ -7876,13 +7876,13 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "diagnostics:read"
     }
   ],
   "pullRequests.activity.payload": [
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "0",
       "number": 4
     },
@@ -8102,13 +8102,13 @@
   "pullRequests.comment.payload": [
     {
       "projectId": "{",
-      "repository": "\udc00",
+      "repository": "�",
       "number": 1,
-      "body": "\ud800"
+      "body": "�"
     },
     {
       "projectId": "U",
-      "repository": "\udc00",
+      "repository": "�",
       "number": 2,
       "body": "CG:"
     },
@@ -8116,7 +8116,7 @@
       "projectId": "g+t",
       "repository": "0",
       "number": 2,
-      "body": "\ud800"
+      "body": "�"
     }
   ],
   "pullRequests.comment.success": [null, null, null],
@@ -8140,11 +8140,11 @@
   "pullRequests.detail.payload": [
     {
       "projectId": "(",
-      "repository": "\ud800",
+      "repository": "�",
       "number": 7
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "k",
       "number": 6
     },
@@ -8240,7 +8240,7 @@
       "projectId": "{",
       "projectTitle": "y",
       "workspaceRoot": "v",
-      "repository": "\udc00",
+      "repository": "�",
       "number": 1,
       "title": "$",
       "body": "",
@@ -8256,8 +8256,8 @@
       "additions": 1,
       "deletions": 0,
       "changedFiles": 0,
-      "headBranch": "\udc00",
-      "baseBranch": "\udc00",
+      "headBranch": "�",
+      "baseBranch": "�",
       "createdAt": "",
       "updatedAt": "",
       "mergedAt": null,
@@ -8297,10 +8297,10 @@
         "verdicts": [],
         "requestReviewers": false
       },
-      "projectId": "\udc00",
+      "projectId": "�",
       "projectTitle": "&",
       "workspaceRoot": "O",
-      "repository": "\udc00",
+      "repository": "�",
       "number": 2,
       "title": "V",
       "body": "",
@@ -8359,7 +8359,7 @@
       "newPath": "%Ca"
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "eS|",
       "number": 3,
       "changeType": "deleted",
@@ -8378,10 +8378,10 @@
   "pullRequests.diffFileContents.success": [
     {
       "oldContents": " ",
-      "newContents": "\ud800"
+      "newContents": "�"
     },
     {
-      "oldContents": "\udc00",
+      "oldContents": "�",
       "newContents": "\n"
     },
     {
@@ -8417,7 +8417,7 @@
     },
     {
       "projectId": "0",
-      "repository": "\ud800",
+      "repository": "�",
       "number": 3
     }
   ],
@@ -8470,7 +8470,7 @@
     {
       "_tag": "PullRequestOperationError",
       "operation": "P9m",
-      "detail": "\udc00"
+      "detail": "�"
     },
     {
       "_tag": "PullRequestUnavailableError",
@@ -8510,7 +8510,7 @@
           "state": "merged"
         },
         {
-          "reference": "\ud800",
+          "reference": "�",
           "kind": "change-request",
           "number": 3,
           "title": "\t",
@@ -8553,7 +8553,7 @@
       ],
       "references": [
         {
-          "reference": "\udc00",
+          "reference": "�",
           "kind": "issue",
           "number": 8,
           "title": "",
@@ -8654,7 +8654,7 @@
     {
       "_tag": "PullRequestOperationError",
       "operation": ",)r",
-      "detail": "\ud800"
+      "detail": "�"
     }
   ],
   "pullRequests.labelCandidates.payload": [
@@ -8698,7 +8698,7 @@
   "pullRequests.labelCandidates.error": [
     {
       "_tag": "PullRequestOperationError",
-      "operation": "\udc00",
+      "operation": "�",
       "detail": "\u0000"
     },
     {
@@ -8739,13 +8739,13 @@
           "archivedAt": ""
         },
         {
-          "id": "\ud800",
+          "id": "�",
           "projectId": "\u0000",
           "title": "y.H",
           "archivedAt": null
         },
         {
-          "id": "\udc00",
+          "id": "�",
           "projectId": "*",
           "title": "c\"7",
           "archivedAt": null
@@ -8760,7 +8760,7 @@
         {
           "id": ":",
           "projectId": "t'",
-          "title": "\udc00",
+          "title": "�",
           "archivedAt": null
         }
       ]
@@ -8770,7 +8770,7 @@
     {
       "_tag": "PullRequestOperationError",
       "operation": "8D",
-      "detail": "\udc00"
+      "detail": "�"
     },
     {
       "_tag": "PullRequestUnavailableError",
@@ -8812,7 +8812,7 @@
           "url": "p",
           "author": null,
           "headBranch": "'",
-          "baseBranch": "\ud800",
+          "baseBranch": "�",
           "state": "closed",
           "isDraft": true,
           "mergeability": "unknown",
@@ -8823,7 +8823,7 @@
           "viewerReviewRequested": false,
           "labels": [
             {
-              "name": "\udc00",
+              "name": "�",
               "color": null
             }
           ]
@@ -8891,12 +8891,12 @@
     {
       "refs": [
         {
-          "projectId": "\ud800",
+          "projectId": "�",
           "repository": "]",
           "number": 4
         },
         {
-          "projectId": "\ud800",
+          "projectId": "�",
           "repository": "M",
           "number": 10
         }
@@ -8941,7 +8941,7 @@
     {
       "stats": [
         {
-          "projectId": "\ud800",
+          "projectId": "�",
           "repository": "Q+m",
           "number": 4,
           "additions": 0,
@@ -8966,7 +8966,7 @@
     {
       "_tag": "PullRequestOperationError",
       "operation": "/*",
-      "detail": "\ud800"
+      "detail": "�"
     },
     {
       "_tag": "PullRequestOperationError",
@@ -8997,9 +8997,9 @@
       "repository": "MQ",
       "number": 4,
       "title": "yd)",
-      "url": "\ud800",
+      "url": "�",
       "author": {
-        "login": "\udc00",
+        "login": "�",
         "name": null,
         "avatarUrl": "\t"
       },
@@ -9011,7 +9011,7 @@
       "projectId": "\u0000",
       "repository": "\u0000",
       "number": 7,
-      "title": "\ud800",
+      "title": "�",
       "url": "\u0000",
       "author": {
         "login": "w",
@@ -9056,7 +9056,7 @@
   ],
   "pullRequests.replyToThread.payload": [
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "0",
       "number": 2,
       "threadId": "\u0000",
@@ -9070,11 +9070,11 @@
       "body": "?"
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "t",
       "number": 10,
       "threadId": "3",
-      "body": "\udc00"
+      "body": "�"
     }
   ],
   "pullRequests.replyToThread.success": [null, null, null],
@@ -9134,7 +9134,7 @@
     {
       "_tag": "PullRequestOperationError",
       "operation": " ",
-      "detail": "\ud800"
+      "detail": "�"
     },
     {
       "_tag": "PullRequestUnavailableError",
@@ -9145,7 +9145,7 @@
   "pullRequests.requestReviewers.payload": [
     {
       "projectId": "0",
-      "repository": "\ud800",
+      "repository": "�",
       "number": 10,
       "reviewers": [
         {
@@ -9156,7 +9156,7 @@
       "requested": false
     },
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "repository": "!",
       "number": 5,
       "reviewers": [
@@ -9165,18 +9165,18 @@
           "kind": "team"
         },
         {
-          "id": "\udc00",
+          "id": "�",
           "kind": "user"
         },
         {
-          "id": "\udc00",
+          "id": "�",
           "kind": "user"
         }
       ],
       "requested": false
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": ".!E",
       "number": 1,
       "reviewers": [
@@ -9216,13 +9216,13 @@
   ],
   "pullRequests.reviewGuide.payload": [
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "oa",
       "number": 1
     },
     {
-      "projectId": "\udc00",
-      "repository": "\ud800",
+      "projectId": "�",
+      "repository": "�",
       "number": 3
     },
     {
@@ -9284,7 +9284,7 @@
       "number": 1
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "😀",
       "number": 2
     },
@@ -9305,7 +9305,7 @@
           "login": "9",
           "name": "",
           "avatarUrl": null,
-          "id": "\udc00",
+          "id": "�",
           "kind": "user",
           "isRequested": false
         },
@@ -9320,7 +9320,7 @@
         {
           "login": "0",
           "name": null,
-          "avatarUrl": "\ud800",
+          "avatarUrl": "�",
           "id": "sbG",
           "kind": "team",
           "isRequested": true
@@ -9379,7 +9379,7 @@
       "accountId": "C",
       "host": "-1",
       "provider": "ht",
-      "viewer": "\ud800",
+      "viewer": "�",
       "projectTitle": "\u0000",
       "workspaceRoot": "%X"
     },
@@ -9436,7 +9436,7 @@
       "accountId": "Dl_",
       "host": "@",
       "provider": "vsr",
-      "viewer": "\ud800"
+      "viewer": "�"
     }
   ],
   "pullRequests.routingIdentity.error": [
@@ -9457,7 +9457,7 @@
   ],
   "pullRequests.runAction.payload": [
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "repository": "/",
       "number": 3,
       "action": "draft"
@@ -9522,13 +9522,13 @@
     },
     {
       "projectId": "0",
-      "repository": "\udc00",
+      "repository": "�",
       "number": 2,
       "files": []
     },
     {
       "projectId": "😀",
-      "repository": "\ud800",
+      "repository": "�",
       "number": 8,
       "files": []
     }
@@ -9537,7 +9537,7 @@
   "pullRequests.setFilesViewed.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "providers:manage"
     },
     {
@@ -9563,7 +9563,7 @@
       "projectId": "<0>",
       "repository": "Sc",
       "number": 4,
-      "labels": ["\udc00"],
+      "labels": ["�"],
       "applied": true
     },
     {
@@ -9659,12 +9659,12 @@
   "pullRequests.setThreadResolution.error": [
     {
       "_tag": "PullRequestOperationError",
-      "operation": "\ud800",
+      "operation": "�",
       "detail": "😀"
     },
     {
       "_tag": "PullRequestOperationError",
-      "operation": "\udc00",
+      "operation": "�",
       "detail": "\u0000"
     },
     {
@@ -9684,7 +9684,7 @@
       "number": 1
     },
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "repository": "O;!",
       "number": 1
     }
@@ -9725,14 +9725,14 @@
   ],
   "pullRequests.submitReview.payload": [
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "repository": "A",
       "number": 3,
       "verdict": "comment",
       "body": " ",
       "comments": [
         {
-          "path": "\udc00",
+          "path": "�",
           "position": {
             "kind": "added",
             "newLine": 3
@@ -9766,7 +9766,7 @@
       "comments": []
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "0",
       "number": 2,
       "verdict": "approve",
@@ -9783,7 +9783,7 @@
     {
       "_tag": "PullRequestOperationError",
       "operation": "",
-      "detail": "\ud800"
+      "detail": "�"
     },
     {
       "_tag": "EnvironmentAuthorizationError",
@@ -9822,7 +9822,7 @@
     2,
     {
       "revision": 8,
-      "streamId": "\ud800",
+      "streamId": "�",
       "reason": "checks-rerun"
     }
   ],
@@ -9839,7 +9839,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "orchestration:operate"
     }
   ],
@@ -9850,7 +9850,7 @@
       "number": 3
     },
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "repository": "8iC",
       "number": 9
     },
@@ -9864,10 +9864,10 @@
     {
       "provider": "w",
       "projectId": "\u0000",
-      "repository": "\ud800",
+      "repository": "�",
       "number": 2,
       "title": "6l",
-      "url": "\udc00",
+      "url": "�",
       "state": "closed",
       "headBranch": "P",
       "baseBranch": "Z8X",
@@ -9881,7 +9881,7 @@
       "title": "0",
       "url": "0",
       "state": "open",
-      "headBranch": "\ud800",
+      "headBranch": "�",
       "baseBranch": "Z",
       "updatedAt": "\u0000"
     },
@@ -9891,7 +9891,7 @@
       "repository": "=",
       "number": 10,
       "title": "h",
-      "url": "\udc00",
+      "url": "�",
       "state": "merged",
       "headBranch": "N",
       "baseBranch": "k",
@@ -9912,7 +9912,7 @@
     {
       "_tag": "PullRequestOperationError",
       "operation": "0",
-      "detail": "\ud800"
+      "detail": "�"
     }
   ],
   "pullRequests.threadComments.payload": [
@@ -9924,14 +9924,14 @@
       "cursor": "i-"
     },
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "repository": "1",
       "number": 2,
-      "threadId": "\udc00",
+      "threadId": "�",
       "cursor": "-1"
     },
     {
-      "projectId": "\udc00",
+      "projectId": "�",
       "repository": "0R9",
       "number": 4,
       "threadId": "%%",
@@ -9974,7 +9974,7 @@
     {
       "_tag": "PullRequestUnavailableError",
       "reason": "cli-missing",
-      "requirement": "\udc00"
+      "requirement": "�"
     }
   ],
   "pullRequests.update.payload": [
@@ -10014,8 +10014,8 @@
   ],
   "pullRequests.updateComment.payload": [
     {
-      "projectId": "\udc00",
-      "repository": "\udc00",
+      "projectId": "�",
+      "repository": "�",
       "number": 1,
       "commentId": "J",
       "kind": "review-comment",
@@ -10106,13 +10106,13 @@
           "committedAt": "-1"
         },
         {
-          "sha": "\ud800",
+          "sha": "�",
           "subject": "/C,",
           "committedAt": "zj"
         },
         {
           "sha": "F",
-          "subject": "\udc00",
+          "subject": "�",
           "committedAt": "[WT"
         }
       ],
@@ -10128,7 +10128,7 @@
     {
       "_tag": "VcsProcessExitError",
       "operation": "rvq",
-      "command": "\udc00",
+      "command": "�",
       "cwd": "TW5",
       "exitCode": 7.368592841320612e-107,
       "detail": "-1"
@@ -10158,7 +10158,7 @@
       "changeType": "deleted",
       "baseRef": "z!3",
       "headRef": null,
-      "oldPath": "\udc00",
+      "oldPath": "�",
       "newPath": ",n~"
     },
     {
@@ -10181,14 +10181,14 @@
       "newContents": "pq"
     },
     {
-      "oldContents": "\udc00",
+      "oldContents": "�",
       "newContents": "\t"
     }
   ],
   "review.getDiffFileContents.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "terminal:read"
     },
     {
@@ -10229,7 +10229,7 @@
       "sources": []
     },
     {
-      "cwd": "\ud800",
+      "cwd": "�",
       "generatedAt": "1969-12-31T23:59:59.992Z",
       "sources": []
     }
@@ -10255,7 +10255,7 @@
   ],
   "scheduledTasks.delete.payload": [
     {
-      "id": "\ud800"
+      "id": "�"
     },
     {
       "id": "0"
@@ -10278,12 +10278,12 @@
   "scheduledTasks.delete.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "providers:manage"
     },
     {
       "_tag": "ScheduledTaskError",
-      "message": "\udc00",
+      "message": "�",
       "taskId": null
     },
     {
@@ -10311,7 +10311,7 @@
   "scheduledTasks.getWebhookDelivery.success": [
     {
       "delivery": {
-        "id": "\udc00",
+        "id": "�",
         "taskId": "😀",
         "receivedAt": "\u0000",
         "method": "\u0000",
@@ -10343,10 +10343,10 @@
         "outcome": "duplicate",
         "signatureVerified": true,
         "missingFields": ["w", "0"],
-        "error": "\udc00",
+        "error": "�",
         "query": "3-%",
         "headers": {
-          "0": "\ud800",
+          "0": "�",
           "p": "\u0000",
           ";": "\t"
         },
@@ -10358,7 +10358,7 @@
     {
       "delivery": {
         "id": "C",
-        "taskId": "\ud800",
+        "taskId": "�",
         "receivedAt": "",
         "method": "O",
         "contentType": "",
@@ -10436,7 +10436,7 @@
       "id": "Kl|"
     },
     {
-      "id": "\udc00"
+      "id": "�"
     },
     {
       "id": "0"
@@ -10466,8 +10466,8 @@
         "interactionMode": "default",
         "createdBy": "agent",
         "creationSource": "web",
-        "createdAt": "\ud800",
-        "updatedAt": "\udc00",
+        "createdAt": "�",
+        "updatedAt": "�",
         "nextRunAt": null,
         "lastRunAt": "",
         "lastRunStatus": "failed",
@@ -10576,7 +10576,7 @@
       "task": {
         "id": "\u0000",
         "title": "0",
-        "prompt": "\ud800",
+        "prompt": "�",
         "enabled": true,
         "schedule": {
           "type": "interval",
@@ -10625,13 +10625,13 @@
         },
         "modelSelection": {
           "instanceId": "LCH",
-          "model": "\ud800"
+          "model": "�"
         },
         "runtimeMode": "auto",
         "interactionMode": "plan",
         "createdBy": "user",
         "creationSource": "web",
-        "createdAt": "\ud800",
+        "createdAt": "�",
         "updatedAt": "Lg\"",
         "nextRunAt": null,
         "lastRunAt": null,
@@ -10643,8 +10643,8 @@
     {
       "task": {
         "id": "8fH",
-        "title": "\udc00",
-        "prompt": "\udc00",
+        "title": "�",
+        "prompt": "�",
         "enabled": false,
         "schedule": {
           "type": "webhook",
@@ -10654,7 +10654,7 @@
             "prefix": ",1)"
           }
         },
-        "projectId": "\ud800",
+        "projectId": "�",
         "threadId": "0",
         "workspaceStrategy": {
           "type": "existing_worktree",
@@ -10669,7 +10669,7 @@
         "createdBy": "agent",
         "creationSource": "web",
         "createdAt": "",
-        "updatedAt": "\ud800",
+        "updatedAt": "�",
         "nextRunAt": null,
         "lastRunAt": null,
         "lastRunStatus": "failed",
@@ -10701,7 +10701,7 @@
       "enabled": true
     },
     {
-      "id": "\ud800",
+      "id": "�",
       "enabled": true
     },
     {
@@ -10713,7 +10713,7 @@
     {
       "task": {
         "id": "E7",
-        "title": "\udc00",
+        "title": "�",
         "prompt": "8us",
         "enabled": false,
         "schedule": {
@@ -10763,7 +10763,7 @@
         "threadId": "-1",
         "workspaceStrategy": {
           "type": "existing_worktree",
-          "worktreePath": "\udc00"
+          "worktreePath": "�"
         },
         "modelSelection": {
           "instanceId": "e",
@@ -10775,7 +10775,7 @@
         "creationSource": "mobile",
         "createdAt": "\n",
         "updatedAt": "L@w",
-        "nextRunAt": "\ud800",
+        "nextRunAt": "�",
         "lastRunAt": "",
         "lastRunStatus": "succeeded",
         "lastRunError": null,
@@ -10901,7 +10901,7 @@
       "interactionMode": "default"
     },
     {
-      "title": "\ud800",
+      "title": "�",
       "prompt": ")",
       "enabled": true,
       "schedule": {
@@ -10947,7 +10947,7 @@
           },
           {
             "id": "5p",
-            "value": "\udc00"
+            "value": "�"
           }
         ]
       },
@@ -10960,7 +10960,7 @@
       "task": {
         "id": "rY",
         "title": "$L",
-        "prompt": "\udc00",
+        "prompt": "�",
         "enabled": true,
         "schedule": {
           "type": "webhook",
@@ -10970,7 +10970,7 @@
         "threadId": null,
         "workspaceStrategy": {
           "type": "worktree",
-          "baseRef": "\ud800"
+          "baseRef": "�"
         },
         "modelSelection": {
           "instanceId": "t_O",
@@ -10992,7 +10992,7 @@
     {
       "task": {
         "id": "b",
-        "title": "\udc00",
+        "title": "�",
         "prompt": "m$?",
         "enabled": false,
         "schedule": {
@@ -11035,7 +11035,7 @@
         "createdBy": "system",
         "creationSource": "server",
         "createdAt": "Fs*",
-        "updatedAt": "\udc00",
+        "updatedAt": "�",
         "nextRunAt": "-1",
         "lastRunAt": null,
         "lastRunStatus": "succeeded",
@@ -11079,7 +11079,7 @@
   "scheduledTasks.upsert.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "relay:read"
     },
     {
@@ -11103,7 +11103,7 @@
       }
     },
     {
-      "threadId": "\ud800",
+      "threadId": "�",
       "turnItemId": "yHx",
       "answer": {
         "type": "decline"
@@ -11180,15 +11180,15 @@
   "server.checkOtlpEndpoint.payload": [
     {
       "signal": "logs",
-      "url": "http://localhost:4318"
+      "url": "https://example.test/-9"
     },
     {
       "signal": "traces",
-      "url": "http://localhost:4318"
+      "url": "https://example.test/-4"
     },
     {
       "signal": "logs",
-      "url": "http://localhost:4318"
+      "url": "https://example.test/-4"
     }
   ],
   "server.checkOtlpEndpoint.success": [
@@ -11308,7 +11308,7 @@
     },
     {
       "_tag": "ServerSelfUpdateError",
-      "reason": "\ud800",
+      "reason": "�",
       "cause": null
     },
     {
@@ -11376,7 +11376,7 @@
     {
       "instanceId": "jXq",
       "projectId": "k",
-      "providerId": "\udc00"
+      "providerId": "�"
     }
   ],
   "server.disableAcpRegistryProvider.success": [
@@ -11512,16 +11512,16 @@
         "policy": "remote-reachable",
         "bootstrapMethods": [],
         "sessionMethods": [],
-        "sessionCookieName": "\ud800"
+        "sessionCookieName": "�"
       },
       "cwd": "E",
-      "keybindingsConfigPath": "\udc00",
+      "keybindingsConfigPath": "�",
       "keybindings": [],
       "issues": [],
       "providers": [],
       "availableEditors": [],
       "observability": {
-        "logsDirectoryPath": "\ud800",
+        "logsDirectoryPath": "�",
         "localTracingEnabled": false,
         "otlpTracesEnabled": true,
         "otlpMetricsEnabled": false,
@@ -11815,7 +11815,7 @@
         },
         "sourceControlWriterModelSelection": {
           "instanceId": "s",
-          "model": "\udc00"
+          "model": "�"
         },
         "reviewGuidesEnabled": false,
         "reviewGuideModelSelection": null,
@@ -11841,7 +11841,7 @@
     },
     {
       "environment": {
-        "environmentId": "\ud800",
+        "environmentId": "�",
         "label": "?",
         "platform": {
           "os": "unknown",
@@ -11865,7 +11865,7 @@
       "providers": [],
       "availableEditors": [],
       "observability": {
-        "logsDirectoryPath": "\udc00",
+        "logsDirectoryPath": "�",
         "localTracingEnabled": true,
         "otlpTracesEnabled": true,
         "otlpMetricsEnabled": true,
@@ -12026,7 +12026,7 @@
     },
     {
       "_tag": "KeybindingsConfigParseError",
-      "configPath": "\udc00",
+      "configPath": "�",
       "detail": "😀"
     },
     {
@@ -12187,7 +12187,7 @@
             "_tag": "Some",
             "value": 3
           },
-          "status": "\ud800",
+          "status": "�",
           "cpuPercent": 6.4e-323,
           "rssBytes": 2,
           "elapsed": "😀",
@@ -12422,7 +12422,7 @@
     },
     {
       "instanceId": "qP",
-      "cwd": "\ud800"
+      "cwd": "�"
     }
   ],
   "server.getProviderRuntimeModeLimits.success": [
@@ -12905,7 +12905,7 @@
       "projectAutoPullOverrides": {},
       "defaultModelSelection": {
         "instanceId": "N",
-        "model": "\ud800"
+        "model": "�"
       },
       "fallbackModelSelection": null,
       "defaultRuntimeMode": "approval-required",
@@ -13117,7 +13117,7 @@
       "reviewGuidesEnabled": true,
       "reviewGuideModelSelection": {
         "instanceId": "I",
-        "model": "\ud800"
+        "model": "�"
       },
       "reviewGuideInstructions": "",
       "pullRequestMergeMethod": null,
@@ -13195,7 +13195,7 @@
       "slowSpanThresholdMs": 0,
       "slowSpanCount": 9,
       "logLevelCounts": {
-        "\udc00": 7,
+        "�": 7,
         "(": 9
       },
       "topSpansByCount": [
@@ -13241,7 +13241,7 @@
       }
     },
     {
-      "traceFilePath": "\udc00",
+      "traceFilePath": "�",
       "scannedFilePaths": ["T=9"],
       "readAt": "1969-12-31T23:59:59.980Z",
       "recordCount": 4,
@@ -13294,7 +13294,7 @@
           "spanId": "Xw"
         },
         {
-          "name": "\ud800",
+          "name": "�",
           "durationMs": -2.152615118756093e33,
           "endedAt": "-271821-04-20T00:00:00.034Z",
           "traceId": "Mf",
@@ -13315,7 +13315,7 @@
           "count": 4,
           "lastSeenAt": "+055874-02-26T14:30:04.060Z",
           "traceId": "\u0000",
-          "spanId": "\udc00"
+          "spanId": "�"
         },
         {
           "name": "<",
@@ -13398,7 +13398,7 @@
         },
         {
           "name": "\u0000",
-          "cause": "\ud800",
+          "cause": "�",
           "durationMs": 1.0264112489596278e-197,
           "endedAt": "+148870-06-11T01:23:45.117Z",
           "traceId": "g",
@@ -13538,7 +13538,7 @@
       "sources": [],
       "pricing": {
         "status": "cached",
-        "source": "\ud800",
+        "source": "�",
         "fetchedAt": null,
         "knownModels": 6
       },
@@ -13637,7 +13637,7 @@
     },
     {
       "instanceId": "raB",
-      "projectId": "\udc00"
+      "projectId": "�"
     }
   ],
   "server.listAcpRegistryProviders.success": [
@@ -13676,7 +13676,7 @@
     {
       "instanceId": "Wt4",
       "projectId": "FQ(",
-      "cursor": "\udc00"
+      "cursor": "�"
     },
     {
       "instanceId": "zH",
@@ -13763,7 +13763,7 @@
         },
         {
           "id": "(",
-          "name": "\udc00"
+          "name": "�"
         }
       ],
       "testedModel": null
@@ -13775,7 +13775,7 @@
   "server.listTextGeneratorModels.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "preview:operate"
     },
     {
@@ -14116,7 +14116,7 @@
       "observedAt": "7636-02-04T14:03:27.285Z"
     },
     {
-      "clientId": "\udc00",
+      "clientId": "�",
       "clientKind": "desktop-renderer",
       "visible": true,
       "focused": true,
@@ -14242,7 +14242,7 @@
             },
             {
               "component": "0",
-              "operation": "\udc00",
+              "operation": "�",
               "logicalReadBytes": 9,
               "logicalWriteBytes": 5,
               "count": 1,
@@ -14302,7 +14302,7 @@
             "depth": 0,
             "name": "\u0000",
             "command": "\"l$",
-            "status": "\udc00",
+            "status": "�",
             "category": "server-child",
             "cpuPercent": 8.4e-323,
             "cpuTimeMs": 9,
@@ -14704,7 +14704,7 @@
   "server.runStorageCleanup.success": [
     {
       "trigger": "automatic",
-      "startedAt": "\ud800",
+      "startedAt": "�",
       "finishedAt": "-1",
       "entries": [],
       "counts": {
@@ -14723,7 +14723,7 @@
         {
           "kind": "browser-artifacts",
           "outcome": "failed",
-          "reason": "\udc00",
+          "reason": "�",
           "path": "",
           "projectPath": "\t",
           "threadId": null,
@@ -14842,13 +14842,13 @@
     {
       "_tag": "AcpRegistryOperationError",
       "reason": "project_not_found",
-      "message": "\ud800"
+      "message": "�"
     }
   ],
   "server.setAcpRegistryProvider.payload": [
     {
       "instanceId": "E",
-      "projectId": "\udc00",
+      "projectId": "�",
       "providerId": "O",
       "apiType": "-1",
       "baseUrl": ""
@@ -15042,11 +15042,11 @@
   ],
   "server.updateServer.payload": [
     {
-      "targetVersion": "\udc00",
+      "targetVersion": "�",
       "targetDatabaseMigration": 4
     },
     {
-      "targetVersion": "\ud800",
+      "targetVersion": "�",
       "stageOnly": false
     },
     {
@@ -15061,7 +15061,7 @@
       "method": "respawn"
     },
     {
-      "targetVersion": "\udc00",
+      "targetVersion": "�",
       "method": "boot-service",
       "desktopUpdateToken": "Q"
     },
@@ -15109,7 +15109,7 @@
     {
       "type": "complete",
       "result": {
-        "targetVersion": "\udc00",
+        "targetVersion": "�",
         "method": "boot-service",
         "desktopUpdateToken": "v,."
       }
@@ -15141,31 +15141,67 @@
   ],
   "server.updateSettings.payload": [
     {
-      "patch": {}
-    },
-    {
-      "patch": {},
-      "providerInstanceMutation": {
-        "operation": "create",
-        "instanceId": "J",
-        "instance": {
-          "driver": "fsZ",
-          "displayName": "😀",
-          "accentColor": "😀"
+      "patch": {
+        "providerInstances": {
+          "Q": {
+            "driver": "P5Q"
+          },
+          "a": {
+            "driver": "bmB",
+            "displayName": "Z"
+          }
         }
       },
-      "settingsDefaultsDigest": "0"
-    },
-    {
-      "patch": {}
-    },
-    {
-      "patch": {}
+      "sparseResult": true,
+      "settingsDefaultsDigest": "&"
     },
     {
       "patch": {
-        "defaultModelSelection": null
-      }
+        "storageCleanup": {
+          "worktreeSettledAfterDays": null,
+          "logsAfterDays": 795
+        },
+        "defaultModelSelection": null,
+        "compactIdleThreads": "onReturn"
+      },
+      "sparseResult": true
+    },
+    {
+      "patch": {
+        "defaultModelSelection": {
+          "instanceId": "Qp",
+          "model": ",",
+          "options": [
+            {
+              "id": "0",
+              "value": "zq."
+            },
+            {
+              "id": "V*",
+              "value": false
+            },
+            {
+              "id": "#oQ",
+              "value": false
+            }
+          ]
+        }
+      },
+      "providerInstanceMutation": {
+        "operation": "upsert",
+        "instanceId": "n",
+        "instance": {
+          "driver": "a3l",
+          "enabled": true,
+          "config": [
+            {
+              "0": null
+            },
+            "\t"
+          ]
+        }
+      },
+      "sparseResult": true
     }
   ],
   "server.updateSettings.success": [
@@ -15220,7 +15256,7 @@
       "projectAutoPullOverrides": {},
       "defaultModelSelection": {
         "instanceId": "Y",
-        "model": "\udc00"
+        "model": "�"
       },
       "fallbackModelSelection": null,
       "defaultRuntimeMode": "auto-accept-edits",
@@ -15287,7 +15323,7 @@
       "reviewGuidesEnabled": false,
       "reviewGuideModelSelection": {
         "instanceId": "j",
-        "model": "\ud800"
+        "model": "�"
       },
       "reviewGuideInstructions": "",
       "pullRequestMergeMethod": "rebase",
@@ -15426,7 +15462,7 @@
       "ghqCloneLayout": false,
       "textGenerationModelSelection": {
         "instanceId": "v",
-        "model": "\udc00"
+        "model": "�"
       },
       "threadTitleInstructions": "",
       "branchNamingMode": "semantic",
@@ -15513,7 +15549,7 @@
       "projectAutoPullOverrides": {},
       "defaultModelSelection": {
         "instanceId": "S",
-        "model": "\udc00"
+        "model": "�"
       },
       "fallbackModelSelection": null,
       "defaultRuntimeMode": "auto",
@@ -15625,11 +15661,11 @@
       "command": "script.y.run"
     },
     {
-      "key": "\udc00",
+      "key": "�",
       "command": "preview.toggle"
     },
     {
-      "key": "\udc00",
+      "key": "�",
       "command": "preview.find"
     }
   ],
@@ -15705,7 +15741,7 @@
   "server.upsertKeybinding.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "settings:write"
     },
     {
@@ -15738,7 +15774,7 @@
   "shell.openInEditor.error": [
     {
       "_tag": "ExternalLauncherUnknownEditorError",
-      "editor": "\ud800"
+      "editor": "�"
     },
     {
       "_tag": "ExternalLauncherUnsupportedEditorError",
@@ -15756,7 +15792,7 @@
   "sourceControl.appAccess.payload": [
     {
       "provider": "ykw",
-      "host": "\ud800",
+      "host": "�",
       "repository": "YZ"
     },
     {
@@ -15803,7 +15839,7 @@
       "destinationPath": "@"
     },
     {
-      "destinationPath": "\ud800",
+      "destinationPath": "�",
       "protocol": null
     },
     {
@@ -15879,7 +15915,7 @@
       "provider": "dru",
       "nameWithOwner": ",",
       "url": "gvD",
-      "sshUrl": "\udc00"
+      "sshUrl": "�"
     },
     {
       "provider": "d3-",
@@ -15899,7 +15935,7 @@
       "_tag": "SourceControlRepositoryError",
       "provider": "iky",
       "operation": "4",
-      "detail": "\udc00"
+      "detail": "�"
     },
     {
       "_tag": "SourceControlRepositoryError",
@@ -15944,9 +15980,9 @@
     {
       "repository": {
         "provider": "s9h",
-        "nameWithOwner": "\ud800",
+        "nameWithOwner": "�",
         "url": "'m",
-        "sshUrl": "\ud800"
+        "sshUrl": "�"
       },
       "remoteName": "X",
       "remoteUrl": "S_Y",
@@ -16027,7 +16063,7 @@
     },
     {
       "provider": "gc1",
-      "host": "\ud800"
+      "host": "�"
     },
     {
       "provider": "b",
@@ -16036,13 +16072,13 @@
   ],
   "sourceControl.signInStart.success": [
     {
-      "userCode": "\ud800",
+      "userCode": "�",
       "verificationUri": "0",
       "expiresAt": -1.7976931348623135e308
     },
     {
       "userCode": ".F",
-      "verificationUri": "\udc00",
+      "verificationUri": "�",
       "expiresAt": 6.4e-323
     },
     {
@@ -16086,24 +16122,24 @@
   ],
   "sourceControl.signInWait.success": [
     {
-      "account": "\udc00"
+      "account": "�"
     },
     {
       "account": "0"
     },
     {
-      "account": "\udc00"
+      "account": "�"
     }
   ],
   "sourceControl.signInWait.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "relay:write"
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "diagnostics:read"
     },
     {
@@ -16153,7 +16189,7 @@
     {
       "provider": "n",
       "host": "IM#",
-      "repository": "\udc00"
+      "repository": "�"
     },
     {
       "provider": "oj7",
@@ -16162,7 +16198,7 @@
     },
     {
       "provider": "a9-",
-      "host": "\ud800",
+      "host": "�",
       "repository": "Or"
     }
   ],
@@ -16180,7 +16216,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "relay:write"
     }
   ],
@@ -16232,7 +16268,7 @@
     {
       "hostStatus": "disabled",
       "hostStatuses": {
-        "\ud800": {
+        "�": {
           "status": "starting",
           "androidDiscoveryIncomplete": null,
           "incompletePlatforms": null
@@ -16290,11 +16326,11 @@
       "devices": [],
       "sessions": [
         {
-          "threadId": "\ud800",
+          "threadId": "�",
           "hostId": "%!8",
           "deviceId": "$",
           "platform": "ios",
-          "openedAt": "\ud800"
+          "openedAt": "�"
         },
         {
           "threadId": "|",
@@ -16355,7 +16391,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "access:read"
     }
   ],
@@ -16367,7 +16403,7 @@
       "configuredUrls": null
     },
     {
-      "configuredUrls": ["\udc00"]
+      "configuredUrls": ["�"]
     }
   ],
   "subscribeDiscoveredLocalServers.success": [
@@ -16388,7 +16424,7 @@
   "subscribeDiscoveredLocalServers.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "relay:read"
     },
     {
@@ -16398,7 +16434,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "relay:read"
     }
   ],
@@ -16457,7 +16493,7 @@
         "tabId": "nd",
         "navStatus": {
           "_tag": "Success",
-          "url": "\ud800",
+          "url": "�",
           "title": "\n"
         },
         "canGoBack": false,
@@ -16467,13 +16503,13 @@
     },
     {
       "threadId": "s\\|",
-      "tabId": "\ud800",
-      "createdAt": "\udc00",
+      "tabId": "�",
+      "createdAt": "�",
       "serverEpoch": "\u0000",
       "revision": 4,
       "type": "navigated",
       "snapshot": {
-        "threadId": "\ud800",
+        "threadId": "�",
         "tabId": "dY^",
         "navStatus": {
           "_tag": "Idle"
@@ -16486,12 +16522,12 @@
     {
       "threadId": "Um",
       "tabId": "~",
-      "createdAt": "\ud800",
+      "createdAt": "�",
       "serverEpoch": "q_",
       "revision": 3,
       "type": "opened",
       "snapshot": {
-        "threadId": "\ud800",
+        "threadId": "�",
         "tabId": "G",
         "navStatus": {
           "_tag": "Loading",
@@ -16507,7 +16543,7 @@
   "subscribePreviewEvents.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "source-control:write"
     },
     {
@@ -16541,7 +16577,7 @@
         "sequence": 0
       },
       {
-        "projectId": "\udc00",
+        "projectId": "�",
         "remoteUrl": "x",
         "destinationPath": "0",
         "repository": null,
@@ -16779,7 +16815,7 @@
           "childPids": [10],
           "depth": 9,
           "name": "s",
-          "command": "\udc00",
+          "command": "�",
           "status": "h",
           "category": "provider-root",
           "cpuPercent": 7.549972455197227e172,
@@ -17036,7 +17072,7 @@
         "readAt": "+035104-11-21T05:01:04.445Z",
         "entries": [
           {
-            "component": "\udc00",
+            "component": "�",
             "operation": "9@4",
             "logicalReadBytes": 7,
             "logicalWriteBytes": 3,
@@ -17097,7 +17133,7 @@
   "subscribeResourceTelemetry.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "relay:read"
     },
     {
@@ -17236,7 +17272,7 @@
         "exitSignal": null,
         "hasRunningSubprocess": true,
         "label": "",
-        "updatedAt": "\udc00"
+        "updatedAt": "�"
       }
     },
     {
@@ -17289,7 +17325,7 @@
     {
       "_tag": "GitCommandError",
       "operation": "😀",
-      "command": "\ud800",
+      "command": "�",
       "cwd": "Cr!",
       "detail": ""
     },
@@ -17303,7 +17339,7 @@
       "cwd": "😀",
       "pullRequestNumber": 5,
       "headRepository": null,
-      "headBranch": "\udc00",
+      "headBranch": "�",
       "localBranch": "d",
       "cause": null
     }
@@ -17316,7 +17352,7 @@
       "cwd": "5&"
     },
     {
-      "cwd": "\ud800",
+      "cwd": "�",
       "includeRemote": null
     }
   ],
@@ -17377,7 +17413,7 @@
   "subscribeVcsStatus.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "orchestration:read"
     },
     {
@@ -17401,7 +17437,7 @@
       "threadId": "#"
     },
     {
-      "threadId": "\udc00"
+      "threadId": "�"
     }
   ],
   "subscribeWorktreeSetup.success": [
@@ -17415,7 +17451,7 @@
       "baseRef": "M",
       "worktreePath": null,
       "setupScript": {
-        "name": "\udc00",
+        "name": "�",
         "command": "p1J",
         "terminalId": "Ter"
       },
@@ -17481,7 +17517,7 @@
       "terminalId": "😀"
     },
     {
-      "threadId": "\udc00",
+      "threadId": "�",
       "terminalId": "Y(!"
     }
   ],
@@ -17502,10 +17538,10 @@
         "worktreePath": null,
         "status": "running",
         "pid": 5,
-        "history": "\udc00",
+        "history": "�",
         "exitCode": null,
         "exitSignal": -5,
-        "label": "\ud800",
+        "label": "�",
         "updatedAt": "'`t"
       }
     },
@@ -17523,7 +17559,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "relay:write"
     },
     {
@@ -17607,7 +17643,7 @@
     },
     {
       "threadId": "-1",
-      "terminalId": "\ud800",
+      "terminalId": "�",
       "afterSequence": 7
     }
   ],
@@ -17622,9 +17658,9 @@
     {
       "type": "snapshot",
       "snapshot": {
-        "threadId": "\ud800",
+        "threadId": "�",
         "terminalId": "\t",
-        "cwd": "\udc00",
+        "cwd": "�",
         "worktreePath": null,
         "status": "exited",
         "pid": null,
@@ -17682,7 +17718,7 @@
       "worktreePath": null,
       "status": "starting",
       "pid": 3,
-      "history": "\ud800",
+      "history": "�",
       "exitCode": 1,
       "exitSignal": null,
       "label": "\t",
@@ -17740,7 +17776,7 @@
       "rows": 495
     },
     {
-      "threadId": "\ud800",
+      "threadId": "�",
       "terminalId": "\u0000",
       "cols": 3,
       "rows": 2
@@ -17765,7 +17801,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "orchestration:operate"
     }
   ],
@@ -17776,8 +17812,8 @@
       "data": "|#"
     },
     {
-      "threadId": "\ud800",
-      "terminalId": "\ud800",
+      "threadId": "�",
+      "terminalId": "�",
       "data": "R(5"
     },
     {
@@ -17795,7 +17831,7 @@
     },
     {
       "_tag": "TerminalResizeError",
-      "threadId": "\ud800",
+      "threadId": "�",
       "terminalId": "kuC",
       "terminalPid": 80549.86231532274,
       "cols": 501,
@@ -17815,7 +17851,7 @@
       "threadId": "O"
     },
     {
-      "threadId": "\udc00"
+      "threadId": "�"
     }
   ],
   "threadHandoff.adopt.success": [{}, {}, {}],
@@ -17863,7 +17899,7 @@
     {
       "_tag": "ThreadHandoffError",
       "reason": "failed",
-      "message": "\udc00"
+      "message": "�"
     }
   ],
   "threadHandoff.options.payload": [
@@ -17928,7 +17964,7 @@
   "threadHandoff.start.payload": [
     {
       "threadId": "j",
-      "environmentId": "\udc00",
+      "environmentId": "�",
       "projectId": null
     },
     {
@@ -17939,7 +17975,7 @@
     {
       "threadId": "oPm",
       "environmentId": "😀",
-      "projectId": "\udc00"
+      "projectId": "�"
     }
   ],
   "threadHandoff.start.success": [
@@ -17952,9 +17988,9 @@
     {
       "state": "departed",
       "handoffId": "6",
-      "environmentId": "\ud800",
+      "environmentId": "�",
       "label": " ",
-      "threadId": "\udc00"
+      "threadId": "�"
     },
     {
       "state": "failed",
@@ -17990,7 +18026,7 @@
       }
     },
     {
-      "threadId": "\udc00",
+      "threadId": "�",
       "target": {
         "type": "scratch"
       }
@@ -18020,7 +18056,7 @@
   "threads.moveWorkspace.error": [
     {
       "_tag": "OrchestrationDispatchCommandError",
-      "message": "\ud800"
+      "message": "�"
     },
     {
       "_tag": "OrchestrationDispatchCommandError",
@@ -18045,7 +18081,7 @@
         },
         {
           "name": "``(",
-          "valuesToEnter": ["😀", "\n", "\udc00"],
+          "valuesToEnter": ["😀", "\n", "�"],
           "dropped": ["-1"],
           "sources": []
         }
@@ -18076,7 +18112,7 @@
           ]
         },
         {
-          "name": "\ud800",
+          "name": "�",
           "valuesToEnter": ["\t", ")*&"],
           "dropped": ["~[U"],
           "sources": [
@@ -18091,7 +18127,7 @@
               "file": "x(^"
             },
             {
-              "agent": "\ud800",
+              "agent": "�",
               "driver": "h7s",
               "file": "~6"
             }
@@ -18104,7 +18140,7 @@
         {
           "name": "-1",
           "valuesToEnter": [],
-          "dropped": [" ", "\udc00"],
+          "dropped": [" ", "�"],
           "sources": [
             {
               "agent": "😀",
@@ -18179,7 +18215,7 @@
         },
         {
           "name": "s",
-          "summary": "\udc00",
+          "summary": "�",
           "definedBy": "settings",
           "settingsEnabled": true,
           "enabled": true
@@ -18333,7 +18369,7 @@
       "path": null
     },
     {
-      "cwd": "\ud800",
+      "cwd": "�",
       "refName": "!|",
       "path": null
     }
@@ -18370,7 +18406,7 @@
       "_tag": "GitCommandError",
       "operation": "",
       "command": "\t",
-      "cwd": "\ud800",
+      "cwd": "�",
       "detail": "sh7"
     },
     {
@@ -18387,7 +18423,7 @@
       "kind": null
     },
     {
-      "cwd": "\udc00"
+      "cwd": "�"
     },
     {
       "cwd": "]^c"
@@ -18402,7 +18438,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "providers:manage"
     },
     {
@@ -18423,7 +18459,7 @@
       "refresh": null
     },
     {
-      "cwd": "\udc00"
+      "cwd": "�"
     }
   ],
   "vcs.listRefs.success": [
@@ -18439,7 +18475,7 @@
           "name": "N",
           "current": true,
           "isDefault": true,
-          "worktreePath": "\udc00"
+          "worktreePath": "�"
         },
         {
           "name": "eXP",
@@ -18456,10 +18492,10 @@
     {
       "refs": [
         {
-          "name": "\udc00",
+          "name": "�",
           "current": false,
           "isDefault": false,
-          "worktreePath": "\ud800"
+          "worktreePath": "�"
         }
       ],
       "isRepo": true,
@@ -18496,7 +18532,7 @@
   ],
   "vcs.pull.payload": [
     {
-      "cwd": "\udc00"
+      "cwd": "�"
     },
     {
       "cwd": "😀"
@@ -18538,7 +18574,7 @@
     {
       "_tag": "GitCommandError",
       "operation": " ",
-      "command": "\ud800",
+      "command": "�",
       "cwd": "",
       "detail": "mbF"
     }
@@ -18548,7 +18584,7 @@
       "cwd": "$\\="
     },
     {
-      "cwd": "\udc00"
+      "cwd": "�"
     },
     {
       "cwd": "0"
@@ -18579,7 +18615,7 @@
       "omitResult": null
     },
     {
-      "cwd": "\udc00"
+      "cwd": "�"
     },
     {
       "cwd": ")"
@@ -18600,12 +18636,12 @@
             "deletions": 1
           },
           {
-            "path": "\udc00",
+            "path": "�",
             "insertions": 9,
             "deletions": 7
           },
           {
-            "path": "\ud800",
+            "path": "�",
             "insertions": 2,
             "deletions": 1
           }
@@ -18657,19 +18693,19 @@
   "vcs.refreshStatus.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "providers:manage"
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "filesystem:read"
     },
     {
       "_tag": "SourceControlProviderError",
       "provider": "ur",
       "operation": "",
-      "cwd": "\ud800",
+      "cwd": "�",
       "detail": "-1"
     }
   ],
@@ -18726,7 +18762,7 @@
   ],
   "vcs.switchRef.success": [
     {
-      "refName": "\ud800"
+      "refName": "�"
     },
     {
       "refName": "\u0000"
@@ -18743,7 +18779,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "orchestration:operate"
     },
     {
@@ -18751,7 +18787,7 @@
       "operation": "\\F4",
       "command": "MFm",
       "cwd": "😀",
-      "detail": "\udc00"
+      "detail": "�"
     }
   ],
   "workflows.about.payload": [
@@ -18791,7 +18827,7 @@
           "title": "tZS",
           "status": "cancelled",
           "detail": null,
-          "result": "\ud800",
+          "result": "�",
           "pauses": 1.1275547777669306e-153,
           "retired": false,
           "resumesAt": null,
@@ -18909,7 +18945,7 @@
     },
     {
       "_tag": "WorkflowRequestError",
-      "message": "\ud800"
+      "message": "�"
     },
     {
       "_tag": "WorkflowRequestError",
@@ -18945,7 +18981,7 @@
   "workflows.counts.error": [
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\ud800",
+      "message": "�",
       "requiredScope": "terminal:operate"
     },
     {
@@ -18975,7 +19011,7 @@
       "changed": true,
       "problems": [
         {
-          "message": "\udc00",
+          "message": "�",
           "file": ""
         },
         {
@@ -19025,7 +19061,7 @@
       "runId": ""
     },
     {
-      "runId": "\udc00"
+      "runId": "�"
     }
   ],
   "workflows.get.success": [
@@ -19092,7 +19128,7 @@
         {
           "kind": "😀",
           "key": "'ut",
-          "address": ["\ud800"],
+          "address": ["�"],
           "title": "-1",
           "url": null,
           "state": "",
@@ -19135,8 +19171,8 @@
         "resumesAt": "",
         "parentRunId": null,
         "parentStep": "",
-        "startedAt": "\udc00",
-        "updatedAt": "\ud800",
+        "startedAt": "�",
+        "updatedAt": "�",
         "endedAt": null
       },
       "steps": [
@@ -19162,7 +19198,7 @@
           "threadId": null,
           "environmentId": "fjw",
           "result": null,
-          "said": "\udc00",
+          "said": "�",
           "startedAt": "Wbu",
           "endedAt": null
         },
@@ -19173,11 +19209,11 @@
           "attempts": -5.184960956469535e136,
           "detail": null,
           "threadId": "",
-          "environmentId": "\udc00",
+          "environmentId": "�",
           "result": "0",
           "said": "*L'",
-          "startedAt": "\ud800",
-          "endedAt": "\udc00"
+          "startedAt": "�",
+          "endedAt": "�"
         }
       ],
       "references": [
@@ -19202,7 +19238,7 @@
           "origin": "step"
         },
         {
-          "kind": "\udc00",
+          "kind": "�",
           "key": "😀",
           "address": {
             "\u0000": -5.2849990560882884e-64,
@@ -19228,7 +19264,7 @@
         "pauses": -3e-323,
         "retired": true,
         "resumesAt": null,
-        "parentRunId": "\ud800",
+        "parentRunId": "�",
         "parentStep": "",
         "startedAt": "",
         "updatedAt": "",
@@ -19261,7 +19297,7 @@
       "files": [],
       "problems": [
         {
-          "message": "\udc00",
+          "message": "�",
           "file": null
         },
         {
@@ -19282,7 +19318,7 @@
       "files": [],
       "problems": [
         {
-          "message": "\udc00",
+          "message": "�",
           "file": "",
           "line": -1.7976931348623143e308
         },
@@ -19299,7 +19335,7 @@
       "single": false,
       "files": [
         {
-          "name": "\udc00",
+          "name": "�",
           "source": " ",
           "workflows": [""],
           "problems": [
@@ -19318,7 +19354,7 @@
         },
         {
           "name": "bk3",
-          "source": "\ud800",
+          "source": "�",
           "workflows": ["\t"],
           "problems": []
         },
@@ -19332,7 +19368,7 @@
             },
             {
               "message": "sQ-",
-              "file": "\ud800",
+              "file": "�",
               "line": null
             },
             {
@@ -19368,7 +19404,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "orchestration:read"
     },
     {
@@ -19432,7 +19468,7 @@
           "line": 1.7471808623576221e165
         },
         {
-          "message": "\udc00",
+          "message": "�",
           "file": "}WU",
           "line": -5e-324
         }
@@ -19466,7 +19502,7 @@
     },
     {
       "_tag": "EnvironmentAuthorizationError",
-      "message": "\udc00",
+      "message": "�",
       "requiredScope": "preview:operate"
     },
     {
@@ -19536,7 +19572,7 @@
     {
       "_tag": "changed",
       "runs": [],
-      "removed": ["\ud800", "\u0000"],
+      "removed": ["�", "\u0000"],
       "questions": [],
       "closed": []
     },
@@ -19597,7 +19633,7 @@
       "questions": [
         {
           "runId": "\t",
-          "name": "\udc00",
+          "name": "�",
           "request": 6.403397064131442e-308,
           "askedAt": "",
           "thread": {
@@ -19609,7 +19645,7 @@
           "runId": "0",
           "name": "\t",
           "request": true,
-          "askedAt": "\ud800",
+          "askedAt": "�",
           "thread": null
         },
         {
@@ -19670,7 +19706,7 @@
         {
           "repositoryPath": "Asz",
           "worktreePath": "😀",
-          "name": "\ud800"
+          "name": "�"
         },
         {
           "repositoryPath": "=F-",
@@ -19680,7 +19716,7 @@
       ]
     },
     {
-      "root": "\udc00",
+      "root": "�",
       "projectId": "-1",
       "projectRoot": "]",
       "anchor": "8v`",
@@ -19704,7 +19740,7 @@
       "repositories": [
         {
           "repositoryPath": "-;D",
-          "worktreePath": "\udc00",
+          "worktreePath": "�",
           "name": "5"
         },
         {
@@ -19729,12 +19765,12 @@
     {
       "_tag": "TaskFolderError",
       "operation": "plan",
-      "detail": "\ud800"
+      "detail": "�"
     },
     {
       "_tag": "TaskFolderError",
       "operation": "create",
-      "detail": "\udc00"
+      "detail": "�"
     }
   ],
   "workspace.approveLayoutCommands.payload": [
@@ -19765,7 +19801,7 @@
       ]
     },
     {
-      "projectId": "\ud800",
+      "projectId": "�",
       "approvals": [
         {
           "kind": "create",
@@ -19842,7 +19878,7 @@
       "projectId": "("
     },
     {
-      "projectId": "\udc00"
+      "projectId": "�"
     },
     {
       "projectId": "WzI"
@@ -19915,7 +19951,7 @@
           "state": "missing"
         },
         {
-          "name": "\ud800",
+          "name": "�",
           "path": "#X",
           "state": "missing"
         },
@@ -19952,7 +19988,7 @@
       "workspaceRoot": "x"
     },
     {
-      "workspaceRoot": "\udc00"
+      "workspaceRoot": "�"
     },
     {
       "workspaceRoot": "😀"
@@ -19978,7 +20014,7 @@
         },
         {
           "path": "😀",
-          "name": "\ud800",
+          "name": "�",
           "isGitRepository": true,
           "source": "child"
         }
@@ -20030,7 +20066,7 @@
     {
       "_tag": "WorkspaceFoldersError",
       "operation": "scan",
-      "detail": "\ud800"
+      "detail": "�"
     }
   ],
   "workspace.taskFolder.payload": [
@@ -20041,7 +20077,7 @@
       "worktreePath": "c|X"
     },
     {
-      "worktreePath": "\ud800"
+      "worktreePath": "�"
     }
   ],
   "workspace.taskFolder.success": [
@@ -20082,10 +20118,10 @@
   ],
   "worktreeSetup.cancel.payload": [
     {
-      "threadId": "\ud800"
+      "threadId": "�"
     },
     {
-      "threadId": "\ud800"
+      "threadId": "�"
     },
     {
       "threadId": "("
@@ -20124,5 +20160,29 @@
     "9925066795860502282032086174789342754058258541226934721557013088862397254350482026604662817581071336508164273629568970978558043282777820195982731",
     "1274872651325704222358895932538558281870484496951497941329985813900864656965275683626311708037426516878898527850787050403635786375774137387517"
   ],
-  "Bytes": ["AwOQ", "", "734="]
+  "Bytes": ["AwOQ", "", "734="],
+  "KeybindingWhenNode": [
+    {
+      "type": "identifier",
+      "name": "L4"
+    },
+    {
+      "type": "identifier",
+      "name": "�"
+    },
+    {
+      "type": "not",
+      "node": {
+        "type": "and",
+        "left": {
+          "type": "identifier",
+          "name": "\n"
+        },
+        "right": {
+          "type": "identifier",
+          "name": "\u0000"
+        }
+      }
+    }
+  ]
 }
