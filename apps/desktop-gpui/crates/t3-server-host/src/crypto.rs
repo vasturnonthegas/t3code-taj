@@ -16,7 +16,8 @@ pub const DESKTOP_READINESS_CHALLENGE_PARAM: &str = "challenge";
 /// (`Effect.orDie` over WebCrypto's `InvalidKey`), so this panics instead of inventing a value.
 fn hmac_sha256_hex(key: &str, message: &str) -> String {
     assert!(!key.is_empty(), "an HMAC key cannot be empty");
-    let mut mac = Hmac::<Sha256>::new_from_slice(key.as_bytes()).expect("HMAC accepts any key length");
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(key.as_bytes()).expect("HMAC accepts any key length");
     mac.update(message.as_bytes());
     to_hex(&mac.finalize().into_bytes())
 }
@@ -55,7 +56,12 @@ pub fn is_valid_desktop_bootstrap_token(secret: &str, token: &str, now_ms: i64) 
     let current = window_index(now_ms);
     [current - 1, current, current + 1]
         .into_iter()
-        .any(|window| timing_safe_equal(derive_bootstrap_token(secret, window).as_bytes(), token.as_bytes()))
+        .any(|window| {
+            timing_safe_equal(
+                derive_bootstrap_token(secret, window).as_bytes(),
+                token.as_bytes(),
+            )
+        })
 }
 
 /// `desktopReadinessProof` (`desktopReadinessProof.ts:12-19`).
@@ -65,7 +71,10 @@ pub fn desktop_readiness_proof(secret: &str, challenge: &str) -> String {
 
 /// `isValidDesktopReadinessProof` (`desktopReadinessProof.ts:21-30`); the presented body is trimmed.
 pub fn is_valid_desktop_readiness_proof(secret: &str, challenge: &str, proof: &str) -> bool {
-    timing_safe_equal(desktop_readiness_proof(secret, challenge).as_bytes(), proof.trim().as_bytes())
+    timing_safe_equal(
+        desktop_readiness_proof(secret, challenge).as_bytes(),
+        proof.trim().as_bytes(),
+    )
 }
 
 /// Hex of `bytes` OS-random bytes, as Electron's `Hex.encode(random.randomBytes(n))`.
@@ -92,12 +101,17 @@ mod tests {
     }
 
     fn str_of<'a>(case: &'a Value, key: &str) -> &'a str {
-        case[key].as_str().unwrap_or_else(|| panic!("{key} is a string"))
+        case[key]
+            .as_str()
+            .unwrap_or_else(|| panic!("{key} is a string"))
     }
 
     #[test]
     fn window_matches_typescript_constant() {
-        assert_eq!(vectors()["windowMs"].as_i64(), Some(DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS));
+        assert_eq!(
+            vectors()["windowMs"].as_i64(),
+            Some(DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS)
+        );
     }
 
     #[test]
@@ -121,7 +135,11 @@ mod tests {
         for case in vectors["validity"].as_array().expect("validity") {
             let now_ms = case["nowMs"].as_i64().expect("nowMs");
             assert_eq!(
-                is_valid_desktop_bootstrap_token(str_of(case, "secret"), str_of(case, "token"), now_ms),
+                is_valid_desktop_bootstrap_token(
+                    str_of(case, "secret"),
+                    str_of(case, "token"),
+                    now_ms
+                ),
                 case["valid"].as_bool().expect("valid"),
                 "{case}"
             );
@@ -161,7 +179,10 @@ mod tests {
     fn random_hex_is_fresh_lowercase_hex() {
         let a = random_hex(32);
         assert_eq!(a.len(), 64);
-        assert!(a.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
+        assert!(
+            a.bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        );
         assert_ne!(a, random_hex(32));
     }
 }

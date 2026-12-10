@@ -27,7 +27,9 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-pub use config::{ReadinessMode, ServerEntry, ServerHostConfig, ServerLayout, resolve_server_entry, select_port};
+pub use config::{
+    ReadinessMode, ServerEntry, ServerHostConfig, ServerLayout, resolve_server_entry, select_port,
+};
 
 use child::{ExitStatus, ProcessGroup, SpawnSpec};
 use config::LaunchSecrets;
@@ -86,16 +88,28 @@ pub struct StartupFailure {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HostEvent {
-    Started { pid: u32 },
+    Started {
+        pid: u32,
+    },
     Ready(Connection),
-    Exited { pid: u32, reason: String, code: Option<i32> },
-    RestartScheduled { attempt: u32, delay: Duration, reason: String },
+    Exited {
+        pid: u32,
+        reason: String,
+        code: Option<i32>,
+    },
+    RestartScheduled {
+        attempt: u32,
+        delay: Duration,
+        reason: String,
+    },
     /// Electron's `onStartupFailure`: repeated crashes or a readiness timeout before ready.
     StartupFailure(StartupFailure),
     /// Exit 78: another server owns this T3 home. Supervision stops (Electron `onStateDirOwned`).
     StateDirOwned,
     /// The server is ready but the bootstrap exchange failed.
-    AuthFailed { reason: String },
+    AuthFailed {
+        reason: String,
+    },
     /// Supervision ended; no server process remains.
     Stopped,
 }
@@ -126,7 +140,10 @@ impl fmt::Display for HostError {
             Self::Port(error) => write!(f, "no desktop backend port is available: {error}"),
             Self::Thread(error) => write!(f, "could not start the supervisor thread: {error}"),
             Self::Timeout => f.write_str("timed out waiting for the server"),
-            Self::Auth(reason) => write!(f, "failed to create the local desktop bearer session: {reason}"),
+            Self::Auth(reason) => write!(
+                f,
+                "failed to create the local desktop bearer session: {reason}"
+            ),
             Self::StateDirOwned => f.write_str("another server owns this T3 home"),
             Self::Stopped => f.write_str("the server host has stopped"),
         }
@@ -170,10 +187,20 @@ impl Shared {
 
 enum Msg {
     Stop,
-    ServerReady { run: u64 },
-    ReadinessTimeout { run: u64 },
-    Token { run: u64, result: Result<String, String> },
-    Exited { run: u64, status: ExitStatus },
+    ServerReady {
+        run: u64,
+    },
+    ReadinessTimeout {
+        run: u64,
+    },
+    Token {
+        run: u64,
+        result: Result<String, String>,
+    },
+    Exited {
+        run: u64,
+        status: ExitStatus,
+    },
 }
 
 /// Supervises one local server. Dropping it stops the server and waits for the process to exit.
@@ -192,11 +219,16 @@ impl ServerHost {
             Some(port) => port,
             None => select_port(config::DEFAULT_PORT).map_err(HostError::Port)?,
         };
-        let home_dir = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"));
+        let home_dir = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("/"));
         let entry = resolve_server_entry(&config.layout, &home_dir);
         let host_scope = config::read_or_create_host_scope(&config::state_dir(&config.base_dir));
         let shared = Arc::new(Shared {
-            state: Mutex::new(State { desired_running: true, ..State::default() }),
+            state: Mutex::new(State {
+                desired_running: true,
+                ..State::default()
+            }),
             changed: Condvar::new(),
             subscribers: Mutex::new(Vec::new()),
         });
@@ -220,13 +252,22 @@ impl ServerHost {
             .name("t3-server-host".into())
             .spawn(move || supervisor.run())
             .map_err(HostError::Thread)?;
-        Ok(Self { shared, commands, supervisor: Some(supervisor), port })
+        Ok(Self {
+            shared,
+            commands,
+            supervisor: Some(supervisor),
+            port,
+        })
     }
 
     /// A new subscription; it receives events emitted after this call.
     pub fn events(&self) -> Receiver<HostEvent> {
         let (sender, receiver) = mpsc::channel();
-        self.shared.subscribers.lock().unwrap_or_else(|e| e.into_inner()).push(sender);
+        self.shared
+            .subscribers
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(sender);
         receiver
     }
 
@@ -248,7 +289,12 @@ impl ServerHost {
 
     /// The current run's connection once it is proven ready and authenticated.
     pub fn connection(&self) -> Option<Connection> {
-        self.shared.state.lock().unwrap_or_else(|e| e.into_inner()).connection.clone()
+        self.shared
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .connection
+            .clone()
     }
 
     /// Blocks until a ready, authenticated server is available (Electron `waitForReady` plus
@@ -273,7 +319,12 @@ impl ServerHost {
             if remaining.is_zero() {
                 return Err(HostError::Timeout);
             }
-            state = self.shared.changed.wait_timeout(state, remaining).unwrap_or_else(|e| e.into_inner()).0;
+            state = self
+                .shared
+                .changed
+                .wait_timeout(state, remaining)
+                .unwrap_or_else(|e| e.into_inner())
+                .0;
         }
     }
 
@@ -313,7 +364,7 @@ struct Supervisor {
     shared: Arc<Shared>,
     inbox: Receiver<Msg>,
     outbox: Sender<Msg>,
-    /// Electron caches the bearer token for the app's lifetime (`DesktopLocalEnvironmentAuth.ts:76-82`);
+    /// Electron caches the bearer token for the app's lifetime (`DesktopLocalEnvironmentAuth.ts:73-82,133`);
     /// sessions live in the server's database, so a restarted server still accepts it.
     bearer_token: Option<String>,
     next_run: u64,
@@ -323,7 +374,10 @@ impl Supervisor {
     fn run(mut self) {
         loop {
             let (reason, code) = if !self.entry.entry.is_file() {
-                (format!("missing server entry at {}", self.entry.entry.display()), None)
+                (
+                    format!("missing server entry at {}", self.entry.entry.display()),
+                    None,
+                )
             } else {
                 match self.run_once() {
                     RunEnd::Stopped => break,
@@ -366,7 +420,11 @@ impl Supervisor {
             s.restart_scheduled = true;
             (s.restart_attempt, delay)
         });
-        self.shared.emit(HostEvent::RestartScheduled { attempt, delay, reason: reason.to_owned() });
+        self.shared.emit(HostEvent::RestartScheduled {
+            attempt,
+            delay,
+            reason: reason.to_owned(),
+        });
         let managed_policy = code == Some(SERVER_EXIT_CODE_MANAGED_POLICY);
         if managed_policy || attempt >= STARTUP_FAILURE_RESTART_ATTEMPTS {
             self.shared.emit(HostEvent::StartupFailure(StartupFailure {
@@ -377,7 +435,10 @@ impl Supervisor {
         }
         let deadline = Instant::now() + delay;
         loop {
-            match self.inbox.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+            match self
+                .inbox
+                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            {
                 Ok(Msg::Stop) | Err(RecvTimeoutError::Disconnected) => return false,
                 Ok(_stale) => {}
                 Err(RecvTimeoutError::Timeout) => {
@@ -393,7 +454,8 @@ impl Supervisor {
         let run = self.next_run;
         // A secret per launch: only the backend started with it can pass that launch's probe.
         let readiness_secret = crypto::random_hex(32);
-        let bootstrap_token = crypto::current_desktop_bootstrap_token(&self.bootstrap_secret, crypto::now_ms());
+        let bootstrap_token =
+            crypto::current_desktop_bootstrap_token(&self.bootstrap_secret, crypto::now_ms());
         let bootstrap_line = config::bootstrap_envelope(
             &self.config,
             self.port,
@@ -434,7 +496,11 @@ impl Supervisor {
         let run_ready = Arc::new(AtomicBool::new(false));
         let output_tail = Arc::new(Mutex::new(VecDeque::with_capacity(OUTPUT_TAIL_BYTES)));
         let log = self.open_output_log(pid);
-        drain_output(spawned.stdout, Arc::clone(&output_tail), log.as_ref().and_then(|f| f.try_clone().ok()));
+        drain_output(
+            spawned.stdout,
+            Arc::clone(&output_tail),
+            log.as_ref().and_then(|f| f.try_clone().ok()),
+        );
         drain_output(spawned.stderr, Arc::clone(&output_tail), log);
 
         self.shared.update(|s| {
@@ -458,11 +524,15 @@ impl Supervisor {
             );
         }
 
-        let mut control_deadline = control_channel.then(|| Instant::now() + self.config.readiness_timeout);
+        let mut control_deadline =
+            control_channel.then(|| Instant::now() + self.config.readiness_timeout);
         let end = loop {
             let message = match control_deadline {
                 Some(deadline) if !run_ready.load(Ordering::SeqCst) => {
-                    match self.inbox.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                    match self
+                        .inbox
+                        .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                    {
                         Ok(message) => message,
                         Err(RecvTimeoutError::Timeout) => Msg::ReadinessTimeout { run },
                         Err(RecvTimeoutError::Disconnected) => Msg::Stop,
@@ -488,9 +558,13 @@ impl Supervisor {
                             "The server signalled readiness but the listener at its port did not prove it belongs to this launch.",
                             &output_tail,
                         );
-                        group.signal_while_leader_alive(libc::SIGTERM);
-                        control_deadline = None;
-                        continue;
+                        run_alive.store(false, Ordering::SeqCst);
+                        let (status, stop_requested) = self.terminate(&group, run);
+                        if stop_requested {
+                            self.shared.update(|s| s.desired_running = false);
+                            break RunEnd::Stopped;
+                        }
+                        break RunEnd::Exited(status.unwrap_or(ExitStatus::Signal(libc::SIGTERM)));
                     }
                     run_ready.store(true, Ordering::SeqCst);
                     // Electron resets restartAttempt on ready (DesktopBackendManager.ts:1090-1105).
@@ -510,25 +584,32 @@ impl Supervisor {
                         ),
                     }
                 }
-                Msg::ReadinessTimeout { run: r } if r == run && !run_ready.load(Ordering::SeqCst) => {
+                Msg::ReadinessTimeout { run: r }
+                    if r == run && !run_ready.load(Ordering::SeqCst) =>
+                {
                     if let Some(deadline) = &mut control_deadline {
                         *deadline = Instant::now() + self.config.readiness_timeout;
                     }
                     // DesktopBackendManager.ts:1124-1142: a migrating database is slow, not stuck.
                     if !is_running_database_migrations(&tail_text(&output_tail)) {
-                        self.report_startup_failure("The server started but did not become ready in time.", &output_tail);
+                        self.report_startup_failure(
+                            "The server started but did not become ready in time.",
+                            &output_tail,
+                        );
                     }
                 }
-                Msg::Token { run: r, result } if r == run && run_ready.load(Ordering::SeqCst) => match result {
-                    Ok(token) => {
-                        self.bearer_token = Some(token.clone());
-                        self.publish(pid, token);
+                Msg::Token { run: r, result } if r == run && run_ready.load(Ordering::SeqCst) => {
+                    match result {
+                        Ok(token) => {
+                            self.bearer_token = Some(token.clone());
+                            self.publish(pid, token);
+                        }
+                        Err(reason) => {
+                            self.shared.update(|s| s.auth_error = Some(reason.clone()));
+                            self.shared.emit(HostEvent::AuthFailed { reason });
+                        }
                     }
-                    Err(reason) => {
-                        self.shared.update(|s| s.auth_error = Some(reason.clone()));
-                        self.shared.emit(HostEvent::AuthFailed { reason });
-                    }
-                },
+                }
                 Msg::Exited { run: r, status } if r == run => {
                     run_alive.store(false, Ordering::SeqCst);
                     run_ready.store(false, Ordering::SeqCst);
@@ -548,7 +629,11 @@ impl Supervisor {
             s.active_pid = None;
         });
         if let Some(status) = status {
-            self.shared.emit(HostEvent::Exited { pid, reason: status.reason(), code: status.code() });
+            self.shared.emit(HostEvent::Exited {
+                pid,
+                reason: status.reason(),
+                code: status.code(),
+            });
         }
         end
     }
@@ -569,7 +654,11 @@ impl Supervisor {
 
     fn report_startup_failure(&self, reason: &str, tail: &Mutex<VecDeque<u8>>) {
         let output = tail_text(tail);
-        let start = output.char_indices().rev().nth(STARTUP_FAILURE_OUTPUT_CHARS - 1).map_or(0, |(i, _)| i);
+        let start = output
+            .char_indices()
+            .rev()
+            .nth(STARTUP_FAILURE_OUTPUT_CHARS - 1)
+            .map_or(0, |(i, _)| i);
         self.shared.emit(HostEvent::StartupFailure(StartupFailure {
             reason: reason.to_owned(),
             managed_policy: false,
@@ -578,29 +667,38 @@ impl Supervisor {
     }
 
     /// Stop sequence of Effect's spawner with `killSignal: "SIGTERM"`, `forceKillAfter: 5s`
-    /// (`DesktopBackendManager.ts:524-525`, `NodeChildProcessSpawner.ts:606-633`).
-    fn terminate(&self, group: &ProcessGroup, run: u64) {
-        let mut exited = !group.signal_while_leader_alive(libc::SIGTERM);
-        let deadline = Instant::now() + TERMINATE_GRACE;
-        while !exited {
-            match self.inbox.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                Ok(Msg::Exited { run: r, .. }) if r == run => exited = true,
-                Ok(_) => {}
-                Err(_) => break,
-            }
-        }
-        if !exited {
-            group.signal_while_leader_alive(libc::SIGKILL);
-            // SIGKILL cannot be ignored; wait for the exit so nothing is orphaned.
-            loop {
-                match self.inbox.recv() {
-                    Ok(Msg::Exited { run: r, .. }) if r == run => break,
-                    Ok(_) => {}
+    /// (`DesktopBackendManager.ts:524-525`, `NodeChildProcessSpawner.ts:606-633`). Returns the
+    /// observed exit and whether a stop request arrived meanwhile.
+    fn terminate(&self, group: &ProcessGroup, run: u64) -> (Option<ExitStatus>, bool) {
+        let mut status = None;
+        let mut stop_requested = false;
+        let mut record = |message: Msg, status: &mut Option<ExitStatus>| match message {
+            Msg::Exited { run: r, status: s } if r == run => *status = Some(s),
+            Msg::Stop => stop_requested = true,
+            _ => {}
+        };
+        if group.signal_while_leader_alive(libc::SIGTERM) {
+            let deadline = Instant::now() + TERMINATE_GRACE;
+            while status.is_none() {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                match self.inbox.recv_timeout(remaining) {
+                    Ok(message) => record(message, &mut status),
                     Err(_) => break,
                 }
             }
+            if status.is_none() {
+                group.signal_while_leader_alive(libc::SIGKILL);
+            }
+        }
+        // SIGKILL cannot be ignored; wait for the exit so nothing is orphaned.
+        while status.is_none() {
+            match self.inbox.recv() {
+                Ok(message) => record(message, &mut status),
+                Err(_) => break,
+            }
         }
         group.sweep_after_exit(TERMINATE_GRACE);
+        (status, stop_requested)
     }
 
     fn open_output_log(&self, pid: u32) -> Option<File> {
@@ -608,8 +706,17 @@ impl Supervisor {
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        let mut file = OpenOptions::new().create(true).append(true).open(path).ok()?;
-        let _ = writeln!(file, "---- t3-server-host run pid={pid} port={} cwd={} ----", self.port, self.entry.cwd.display());
+        let mut file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .ok()?;
+        let _ = writeln!(
+            file,
+            "---- t3-server-host run pid={pid} port={} cwd={} ----",
+            self.port,
+            self.entry.cwd.display()
+        );
         Some(file)
     }
 }
@@ -620,7 +727,11 @@ fn spawn_named(name: &str, f: impl FnOnce() + Send + 'static) {
     }
 }
 
-fn drain_output(mut stream: impl Read + Send + 'static, tail: Arc<Mutex<VecDeque<u8>>>, mut log: Option<File>) {
+fn drain_output(
+    mut stream: impl Read + Send + 'static,
+    tail: Arc<Mutex<VecDeque<u8>>>,
+    mut log: Option<File>,
+) {
     spawn_named("t3-server-output", move || {
         let mut buffer = [0u8; 8192];
         loop {
@@ -659,7 +770,9 @@ fn read_control_channel(control: File, run: u64, outbox: Sender<Msg>) {
     spawn_named("t3-server-control", move || {
         for line in BufReader::new(control).lines() {
             let Ok(line) = line else { return };
-            let Ok(message) = serde_json::from_str::<serde_json::Value>(line.trim()) else { continue };
+            let Ok(message) = serde_json::from_str::<serde_json::Value>(line.trim()) else {
+                continue;
+            };
             if message["type"] == "serverReady" {
                 let _ = outbox.send(Msg::ServerReady { run });
             }
@@ -757,10 +870,19 @@ fn exchange_bootstrap_token(
     // Secret-authenticated backends accept the current window token; the launch token may be stale.
     let credential = crypto::current_desktop_bootstrap_token(bootstrap_secret, crypto::now_ms());
     let body = http::form_urlencode(&[
-        ("grant_type", "urn:ietf:params:oauth:grant-type:token-exchange"),
+        (
+            "grant_type",
+            "urn:ietf:params:oauth:grant-type:token-exchange",
+        ),
         ("subject_token", &credential),
-        ("subject_token_type", "urn:t3:params:oauth:token-type:environment-bootstrap"),
-        ("requested_token_type", "urn:ietf:params:oauth:token-type:access_token"),
+        (
+            "subject_token_type",
+            "urn:t3:params:oauth:token-type:environment-bootstrap",
+        ),
+        (
+            "requested_token_type",
+            "urn:ietf:params:oauth:token-type:access_token",
+        ),
         ("client_label", client_label),
         ("client_device_type", "desktop"),
     ]);
@@ -774,12 +896,17 @@ fn exchange_bootstrap_token(
             "POST",
             "/oauth/token",
             &[("Accept", "application/json")],
-            Some(http::Body { content_type: "application/x-www-form-urlencoded", bytes: body.as_bytes() }),
+            Some(http::Body {
+                content_type: "application/x-www-form-urlencoded",
+                bytes: body.as_bytes(),
+            }),
             TOKEN_REQUEST_TIMEOUT,
         );
         let transient = match attempt {
             Ok(response) if response.status == 200 => return parse_access_token(&response.body),
-            Ok(response) if matches!(response.status, 502..=504) => format!("HTTP {}", response.status),
+            Ok(response) if matches!(response.status, 502..=504) => {
+                format!("HTTP {}", response.status)
+            }
             Ok(response) => return Err(format!("HTTP {}: {}", response.status, response.body)),
             Err(http::HttpError::Malformed(reason)) => return Err(reason),
             Err(error) => error.to_string(),
@@ -792,7 +919,8 @@ fn exchange_bootstrap_token(
 }
 
 fn parse_access_token(body: &str) -> Result<String, String> {
-    let value: serde_json::Value = serde_json::from_str(body).map_err(|error| format!("bad token response: {error}"))?;
+    let value: serde_json::Value =
+        serde_json::from_str(body).map_err(|error| format!("bad token response: {error}"))?;
     if value["token_type"] != "Bearer" {
         return Err(format!("unexpected token_type {}", value["token_type"]));
     }
@@ -810,14 +938,23 @@ mod tests {
     #[test]
     fn migration_detection_matches_typescript_rules() {
         assert!(!is_running_database_migrations(""));
-        assert!(is_running_database_migrations("x\nRunning database migrations\n"));
-        assert!(is_running_database_migrations("Running database migrations\nUpgrading database (1 of 3)"));
-        assert!(!is_running_database_migrations("Running database migrations\nMigrations ran successfully"));
+        assert!(is_running_database_migrations(
+            "x\nRunning database migrations\n"
+        ));
+        assert!(is_running_database_migrations(
+            "Running database migrations\nUpgrading database (1 of 3)"
+        ));
+        assert!(!is_running_database_migrations(
+            "Running database migrations\nMigrations ran successfully"
+        ));
     }
 
     #[test]
     fn access_token_must_be_a_bearer_token() {
-        assert_eq!(parse_access_token(r#"{"access_token":"a.b","token_type":"Bearer"}"#), Ok("a.b".into()));
+        assert_eq!(
+            parse_access_token(r#"{"access_token":"a.b","token_type":"Bearer"}"#),
+            Ok("a.b".into())
+        );
         assert!(parse_access_token(r#"{"access_token":"a.b","token_type":"DPoP"}"#).is_err());
         assert!(parse_access_token(r#"{"token_type":"Bearer"}"#).is_err());
     }

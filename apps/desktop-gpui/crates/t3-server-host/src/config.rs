@@ -70,8 +70,15 @@ pub fn resolve_server_entry(layout: &ServerLayout, home_dir: &Path) -> ServerEnt
     match layout {
         ServerLayout::Development { repo_root } => {
             let built = repo_root.join("apps/server/dist/bin.mjs");
-            let entry = if built.is_file() { built } else { repo_root.join("apps/server/src/bin.ts") };
-            ServerEntry { entry, cwd: repo_root.clone() }
+            let entry = if built.is_file() {
+                built
+            } else {
+                repo_root.join("apps/server/src/bin.ts")
+            };
+            ServerEntry {
+                entry,
+                cwd: repo_root.clone(),
+            }
         }
         ServerLayout::Packaged { server_root } => ServerEntry {
             entry: server_root.join("apps/server/dist/bin.mjs"),
@@ -138,7 +145,12 @@ pub fn select_port(start: u16) -> io::Result<u16> {
                 .iter()
                 .all(|&host| TcpListener::bind(SocketAddr::new(host, port)).is_ok())
         })
-        .ok_or_else(|| io::Error::new(io::ErrorKind::AddrInUse, format!("no free port in {start}..=65535")))
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::AddrInUse,
+                format!("no free port in {start}..=65535"),
+            )
+        })
 }
 
 /// The server's state directory for an explicit base dir (`apps/server/src/config.ts:155`).
@@ -152,7 +164,11 @@ pub fn read_or_create_host_scope(state_dir: &Path) -> String {
     let path = state_dir.join(HOST_SCOPE_FILE_NAME);
     if let Ok(existing) = std::fs::read_to_string(&path) {
         let existing = existing.trim();
-        if existing.len() == 32 && existing.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+        if existing.len() == 32
+            && existing
+                .bytes()
+                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        {
             return existing.to_owned();
         }
     }
@@ -182,9 +198,18 @@ pub(crate) fn bootstrap_envelope(
     envelope.insert("port".into(), json!(port));
     envelope.insert("t3Home".into(), json!(config.base_dir.to_string_lossy()));
     envelope.insert("host".into(), json!(LOOPBACK_HOST.to_string()));
-    envelope.insert("desktopBootstrapToken".into(), json!(secrets.bootstrap_token));
-    envelope.insert("desktopBootstrapSecret".into(), json!(secrets.bootstrap_secret));
-    envelope.insert("desktopReadinessSecret".into(), json!(secrets.readiness_secret));
+    envelope.insert(
+        "desktopBootstrapToken".into(),
+        json!(secrets.bootstrap_token),
+    );
+    envelope.insert(
+        "desktopBootstrapSecret".into(),
+        json!(secrets.bootstrap_secret),
+    );
+    envelope.insert(
+        "desktopReadinessSecret".into(),
+        json!(secrets.readiness_secret),
+    );
     envelope.insert("tailscaleServeEnabled".into(), json!(false));
     // PortSchema rejects 0 even when Serve is disabled (DesktopBackendConfiguration.ts:632-634).
     envelope.insert("tailscaleServePort".into(), json!(443));
@@ -209,9 +234,14 @@ pub(crate) fn server_args(entry: &ServerEntry, base_dir: &Path) -> Vec<OsString>
 
 /// The Electron env patch (`DesktopBackendConfiguration.ts:578-585`) over the inherited
 /// environment (`extendEnv: true`), followed by the caller's overrides.
-pub(crate) fn child_env_patch(config: &ServerHostConfig, host_scope: &str) -> Vec<(OsString, Option<OsString>)> {
-    let mut patch: Vec<(OsString, Option<OsString>)> =
-        CLEARED_ENV_NAMES.iter().map(|name| (OsString::from(name), None)).collect();
+pub(crate) fn child_env_patch(
+    config: &ServerHostConfig,
+    host_scope: &str,
+) -> Vec<(OsString, Option<OsString>)> {
+    let mut patch: Vec<(OsString, Option<OsString>)> = CLEARED_ENV_NAMES
+        .iter()
+        .map(|name| (OsString::from(name), None))
+        .collect();
     patch.push((HOST_SCOPE_ENV.into(), Some(host_scope.into())));
     patch.extend(config.env.iter().cloned());
     patch
@@ -223,29 +253,55 @@ mod tests {
 
     #[test]
     fn development_prefers_built_entry_then_source() {
-        let root = std::env::temp_dir().join(format!("t3-host-layout-{}", crate::crypto::random_hex(4)));
-        let layout = ServerLayout::Development { repo_root: root.clone() };
+        let root =
+            std::env::temp_dir().join(format!("t3-host-layout-{}", crate::crypto::random_hex(4)));
+        let layout = ServerLayout::Development {
+            repo_root: root.clone(),
+        };
         let home = Path::new("/home/someone");
-        assert_eq!(resolve_server_entry(&layout, home).entry, root.join("apps/server/src/bin.ts"));
+        assert_eq!(
+            resolve_server_entry(&layout, home).entry,
+            root.join("apps/server/src/bin.ts")
+        );
         std::fs::create_dir_all(root.join("apps/server/dist")).unwrap();
         std::fs::write(root.join("apps/server/dist/bin.mjs"), "").unwrap();
         let entry = resolve_server_entry(&layout, home);
-        assert_eq!(entry, ServerEntry { entry: root.join("apps/server/dist/bin.mjs"), cwd: root.clone() });
+        assert_eq!(
+            entry,
+            ServerEntry {
+                entry: root.join("apps/server/dist/bin.mjs"),
+                cwd: root.clone()
+            }
+        );
         std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
     fn packaged_runs_built_entry_from_home() {
-        let layout = ServerLayout::Packaged { server_root: PathBuf::from("/Applications/T3.app/Contents/Resources/app") };
+        let layout = ServerLayout::Packaged {
+            server_root: PathBuf::from("/Applications/T3.app/Contents/Resources/app"),
+        };
         let entry = resolve_server_entry(&layout, Path::new("/Users/someone"));
-        assert_eq!(entry.entry, PathBuf::from("/Applications/T3.app/Contents/Resources/app/apps/server/dist/bin.mjs"));
+        assert_eq!(
+            entry.entry,
+            PathBuf::from("/Applications/T3.app/Contents/Resources/app/apps/server/dist/bin.mjs")
+        );
         assert_eq!(entry.cwd, PathBuf::from("/Users/someone"));
     }
 
     #[test]
     fn envelope_carries_launch_secrets_and_control_fd_only_in_control_mode() {
-        let mut config = ServerHostConfig::new(ServerLayout::Development { repo_root: "/r".into() }, "/tmp/home");
-        let secrets = LaunchSecrets { bootstrap_token: "tok", bootstrap_secret: "sec", readiness_secret: "rdy" };
+        let mut config = ServerHostConfig::new(
+            ServerLayout::Development {
+                repo_root: "/r".into(),
+            },
+            "/tmp/home",
+        );
+        let secrets = LaunchSecrets {
+            bootstrap_token: "tok",
+            bootstrap_secret: "sec",
+            readiness_secret: "rdy",
+        };
         let line = bootstrap_envelope(&config, 4000, &secrets);
         assert!(line.ends_with('\n') && !line[..line.len() - 1].contains('\n'));
         let value: Value = serde_json::from_str(&line).unwrap();
@@ -260,23 +316,33 @@ mod tests {
         assert!(value.get("shellEnvironmentPrepared").is_none());
         assert!(value.get("desktopTelemetryFd").is_none());
         config.readiness = ReadinessMode::HttpProof;
-        let value: Value = serde_json::from_str(&bootstrap_envelope(&config, 4000, &secrets)).unwrap();
+        let value: Value =
+            serde_json::from_str(&bootstrap_envelope(&config, 4000, &secrets)).unwrap();
         assert!(value.get("desktopTelemetryControlFd").is_none());
     }
 
     #[test]
     fn env_patch_clears_desktop_overrides_before_caller_overrides() {
-        let mut config = ServerHostConfig::new(ServerLayout::Development { repo_root: "/r".into() }, "/h");
+        let mut config = ServerHostConfig::new(
+            ServerLayout::Development {
+                repo_root: "/r".into(),
+            },
+            "/h",
+        );
         config.env.push(("T3CODE_PORT".into(), Some("1".into())));
         let patch = child_env_patch(&config, "abc");
         assert_eq!(patch.iter().position(|(k, _)| k == "T3CODE_PORT"), Some(0));
-        assert_eq!(patch.last(), Some(&("T3CODE_PORT".into(), Some("1".into()))));
+        assert_eq!(
+            patch.last(),
+            Some(&("T3CODE_PORT".into(), Some("1".into())))
+        );
         assert!(patch.contains(&(HOST_SCOPE_ENV.into(), Some("abc".into()))));
     }
 
     #[test]
     fn host_scope_persists() {
-        let dir = std::env::temp_dir().join(format!("t3-host-scope-{}", crate::crypto::random_hex(4)));
+        let dir =
+            std::env::temp_dir().join(format!("t3-host-scope-{}", crate::crypto::random_hex(4)));
         let first = read_or_create_host_scope(&dir);
         assert_eq!(first.len(), 32);
         assert_eq!(read_or_create_host_scope(&dir), first);

@@ -133,12 +133,18 @@ fn high_cloexec_dup(fd: OwnedFd) -> io::Result<OwnedFd> {
 }
 
 /// `on_exit` runs on a watcher thread once the process has exited and been reaped.
-pub fn spawn(spec: SpawnSpec, on_exit: impl FnOnce(ExitStatus) + Send + 'static) -> io::Result<Spawned> {
+pub fn spawn(
+    spec: SpawnSpec,
+    on_exit: impl FnOnce(ExitStatus) + Send + 'static,
+) -> io::Result<Spawned> {
     let (bootstrap_read, bootstrap_write) = io::pipe()?;
     let bootstrap_read = high_cloexec_dup(bootstrap_read.into())?;
     let control = if spec.control_channel {
         let (read, write) = io::pipe()?;
-        Some((File::from(OwnedFd::from(read)), high_cloexec_dup(write.into())?))
+        Some((
+            File::from(OwnedFd::from(read)),
+            high_cloexec_dup(write.into())?,
+        ))
     } else {
         None
     };
@@ -168,10 +174,10 @@ pub fn spawn(spec: SpawnSpec, on_exit: impl FnOnce(ExitStatus) + Send + 'static)
             if libc::dup2(bootstrap_child_fd, BOOTSTRAP_FD) < 0 {
                 return Err(io::Error::last_os_error());
             }
-            if let Some(fd) = control_child_fd {
-                if libc::dup2(fd, CONTROL_FD) < 0 {
-                    return Err(io::Error::last_os_error());
-                }
+            if let Some(fd) = control_child_fd
+                && libc::dup2(fd, CONTROL_FD) < 0
+            {
+                return Err(io::Error::last_os_error());
             }
             Ok(())
         });
@@ -207,7 +213,12 @@ pub fn spawn(spec: SpawnSpec, on_exit: impl FnOnce(ExitStatus) + Send + 'static)
         return Err(error);
     }
 
-    Ok(Spawned { group, control, stdout, stderr })
+    Ok(Spawned {
+        group,
+        control,
+        stdout,
+        stderr,
+    })
 }
 
 /// Blocks until `pid` exits without reaping it, marks it reaped under the lock that guards
@@ -217,7 +228,12 @@ fn wait_for_exit(pid: i32, leader_reaped: &Mutex<bool>) -> ExitStatus {
         // SAFETY: zeroed siginfo_t is a valid out-parameter for waitid.
         let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
         let result = unsafe {
-            libc::waitid(libc::P_PID, pid as libc::id_t, &mut info, libc::WEXITED | libc::WNOWAIT)
+            libc::waitid(
+                libc::P_PID,
+                pid as libc::id_t,
+                &mut info,
+                libc::WEXITED | libc::WNOWAIT,
+            )
         };
         if result == 0 || io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
             break;

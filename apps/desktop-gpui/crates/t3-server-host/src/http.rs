@@ -55,14 +55,22 @@ pub fn request(
     timeout: Duration,
 ) -> Result<HttpResponse, HttpError> {
     let deadline = Instant::now() + timeout;
-    let mut stream = TcpStream::connect_timeout(&addr, timeout).map_err(|error| match error.kind() {
-        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock => HttpError::Timeout,
-        _ => HttpError::Connect(error),
-    })?;
-    let remaining = || deadline.saturating_duration_since(Instant::now()).max(Duration::from_millis(1));
-    stream.set_write_timeout(Some(remaining())).map_err(HttpError::Io)?;
+    let mut stream =
+        TcpStream::connect_timeout(&addr, timeout).map_err(|error| match error.kind() {
+            io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock => HttpError::Timeout,
+            _ => HttpError::Connect(error),
+        })?;
+    let remaining = || {
+        deadline
+            .saturating_duration_since(Instant::now())
+            .max(Duration::from_millis(1))
+    };
+    stream
+        .set_write_timeout(Some(remaining()))
+        .map_err(HttpError::Io)?;
 
-    let mut head = format!("{method} {path_and_query} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n");
+    let mut head =
+        format!("{method} {path_and_query} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n");
     for (name, value) in headers {
         head.push_str(&format!("{name}: {value}\r\n"));
     }
@@ -85,7 +93,9 @@ pub fn request(
         if Instant::now() >= deadline {
             return Err(HttpError::Timeout);
         }
-        stream.set_read_timeout(Some(remaining())).map_err(HttpError::Io)?;
+        stream
+            .set_read_timeout(Some(remaining()))
+            .map_err(HttpError::Io)?;
         match stream.read(&mut chunk) {
             Ok(0) => break,
             Ok(read) => raw.extend_from_slice(&chunk[..read]),
@@ -104,7 +114,8 @@ fn parse_response(raw: &[u8]) -> Result<HttpResponse, HttpError> {
         .windows(4)
         .position(|window| window == b"\r\n\r\n")
         .ok_or_else(|| HttpError::Malformed("no header terminator".into()))?;
-    let head = std::str::from_utf8(&raw[..split]).map_err(|_| HttpError::Malformed("non-UTF-8 head".into()))?;
+    let head = std::str::from_utf8(&raw[..split])
+        .map_err(|_| HttpError::Malformed("non-UTF-8 head".into()))?;
     let mut lines = head.split("\r\n");
     let status = lines
         .next()
@@ -114,7 +125,9 @@ fn parse_response(raw: &[u8]) -> Result<HttpResponse, HttpError> {
     let mut chunked = false;
     let mut content_length = None;
     for line in lines {
-        let Some((name, value)) = line.split_once(':') else { continue };
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
         let value = value.trim();
         if name.eq_ignore_ascii_case("transfer-encoding") && value.eq_ignore_ascii_case("chunked") {
             chunked = true;
@@ -132,14 +145,20 @@ fn parse_response(raw: &[u8]) -> Result<HttpResponse, HttpError> {
     } else {
         rest.to_vec()
     };
-    Ok(HttpResponse { status, body: String::from_utf8_lossy(&body).into_owned() })
+    Ok(HttpResponse {
+        status,
+        body: String::from_utf8_lossy(&body).into_owned(),
+    })
 }
 
 fn decode_chunked(mut input: &[u8]) -> Result<Vec<u8>, HttpError> {
     let malformed = || HttpError::Malformed("bad chunked encoding".into());
     let mut out = Vec::new();
     loop {
-        let line_end = input.windows(2).position(|w| w == b"\r\n").ok_or_else(malformed)?;
+        let line_end = input
+            .windows(2)
+            .position(|w| w == b"\r\n")
+            .ok_or_else(malformed)?;
         let size_text = std::str::from_utf8(&input[..line_end]).map_err(|_| malformed())?;
         let size_text = size_text.split(';').next().unwrap_or_default().trim();
         let size = usize::from_str_radix(size_text, 16).map_err(|_| malformed())?;
@@ -157,7 +176,9 @@ pub fn form_urlencode(pairs: &[(&str, &str)]) -> String {
     fn encode(value: &str, out: &mut String) {
         for byte in value.bytes() {
             match byte {
-                b'*' | b'-' | b'.' | b'_' | b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z' => out.push(byte as char),
+                b'*' | b'-' | b'.' | b'_' | b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z' => {
+                    out.push(byte as char)
+                }
                 b' ' => out.push('+'),
                 _ => out.push_str(&format!("%{byte:02X}")),
             }
@@ -193,7 +214,10 @@ mod tests {
     #[test]
     fn form_encoding_matches_url_search_params() {
         assert_eq!(
-            form_urlencode(&[("grant_type", "urn:ietf:params:oauth"), ("client_label", "T3 Code Desktop")]),
+            form_urlencode(&[
+                ("grant_type", "urn:ietf:params:oauth"),
+                ("client_label", "T3 Code Desktop")
+            ]),
             "grant_type=urn%3Aietf%3Aparams%3Aoauth&client_label=T3+Code+Desktop"
         );
     }
