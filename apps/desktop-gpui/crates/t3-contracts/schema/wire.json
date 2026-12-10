@@ -26120,7 +26120,10 @@
       "type": "object",
       "properties": {
         "type": {
-          "type": "string"
+          "type": "string",
+          "not": {
+            "enum": ["image", "file"]
+          }
         },
         "id": {
           "type": "string"
@@ -33325,6 +33328,12 @@
         "rose"
       ]
     },
+    "ForwardCompatibleTag1": {
+      "type": "string",
+      "not": {
+        "enum": ["lucide", "emoji", "monogram"]
+      }
+    },
     "ReceivedProjectIcon": {
       "anyOf": [
         {
@@ -33399,7 +33408,7 @@
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string"
+              "$ref": "#/definitions/ForwardCompatibleTag1"
             }
           },
           "required": ["kind"],
@@ -41057,6 +41066,40 @@
       "type": "string",
       "enum": ["pending", "accepted", "declined", "cancelled"]
     },
+    "ForwardCompatibleTag2": {
+      "type": "string",
+      "not": {
+        "enum": [
+          "notification",
+          "user_message",
+          "assistant_message",
+          "reasoning",
+          "proposed_plan",
+          "todo_list",
+          "user_input_request",
+          "file_change",
+          "command_execution",
+          "file_search",
+          "web_search",
+          "approval_request",
+          "checkpoint",
+          "run_interrupt_request",
+          "run_interrupt_result",
+          "system_notice",
+          "error",
+          "compaction",
+          "handoff",
+          "fork",
+          "thread_created",
+          "secret_request",
+          "link_request",
+          "feedback_request",
+          "handoff_request",
+          "subagent",
+          "dynamic_tool"
+        ]
+      }
+    },
     "OrchestrationV2CheckpointScope": {
       "type": "object",
       "properties": {
@@ -41793,6 +41836,40 @@
         "consumedAt"
       ],
       "additionalProperties": false
+    },
+    "ForwardCompatibleTag3": {
+      "type": "string",
+      "not": {
+        "enum": [
+          "notification",
+          "user_message",
+          "assistant_message",
+          "reasoning",
+          "proposed_plan",
+          "todo_list",
+          "user_input_request",
+          "file_change",
+          "command_execution",
+          "file_search",
+          "web_search",
+          "approval_request",
+          "checkpoint",
+          "run_interrupt_request",
+          "run_interrupt_result",
+          "system_notice",
+          "error",
+          "compaction",
+          "handoff",
+          "fork",
+          "thread_created",
+          "secret_request",
+          "link_request",
+          "feedback_request",
+          "handoff_request",
+          "subagent",
+          "dynamic_tool"
+        ]
+      }
     },
     "OrchestrationV2ThreadProjection": {
       "type": "object",
@@ -50088,7 +50165,7 @@
                 "type": "object",
                 "properties": {
                   "type": {
-                    "type": "string"
+                    "$ref": "#/definitions/ForwardCompatibleTag2"
                   }
                 },
                 "required": ["type"],
@@ -57169,7 +57246,7 @@
                     "type": "object",
                     "properties": {
                       "type": {
-                        "type": "string"
+                        "$ref": "#/definitions/ForwardCompatibleTag3"
                       }
                     },
                     "required": ["type"],
@@ -71582,6 +71659,40 @@
       "required": ["environmentId", "threadId", "cursor"],
       "additionalProperties": false
     },
+    "ForwardCompatibleTag4": {
+      "type": "string",
+      "not": {
+        "enum": [
+          "notification",
+          "user_message",
+          "assistant_message",
+          "reasoning",
+          "proposed_plan",
+          "todo_list",
+          "user_input_request",
+          "file_change",
+          "command_execution",
+          "file_search",
+          "web_search",
+          "approval_request",
+          "checkpoint",
+          "run_interrupt_request",
+          "run_interrupt_result",
+          "system_notice",
+          "error",
+          "compaction",
+          "handoff",
+          "fork",
+          "thread_created",
+          "secret_request",
+          "link_request",
+          "feedback_request",
+          "handoff_request",
+          "subagent",
+          "dynamic_tool"
+        ]
+      }
+    },
     "OrchestrationV2ThreadHistoryPage": {
       "type": "object",
       "properties": {
@@ -78638,7 +78749,7 @@
                     "type": "object",
                     "properties": {
                       "type": {
-                        "type": "string"
+                        "$ref": "#/definitions/ForwardCompatibleTag4"
                       }
                     },
                     "required": ["type"],

@@ -473,15 +473,16 @@ impl Generator {
             props.insert(k.clone(), prop);
         }
         let required: Vec<_> = props.keys().cloned().collect();
-        let extras = if s["additionalProperties"].is_object() {
-            local.field(
+        let mut product = json!({"type":"object","properties":props,"required":required});
+        // Effect drops undeclared struct fields on decode. Only an index
+        // signature turns those fields into data for a flattened record.
+        if s["additionalProperties"].is_object() {
+            product["additionalProperties"] = local.field(
                 self.type_for(&s["additionalProperties"], &format!("{name}Extra")),
                 false,
-            )
-        } else {
-            json!(false)
-        };
-        json!({"type":"object","properties":props,"required":required,"additionalProperties":extras})
+            );
+        }
+        product
     }
 
     fn tag_key(&self, variants: &[Value]) -> Option<String> {

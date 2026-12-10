@@ -6,6 +6,7 @@ import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as JsonSchema from "effect/JsonSchema";
 import * as Path from "effect/Path";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
 import { Command } from "effect/cli";
@@ -89,6 +90,39 @@ const settingsResult = Schema.Union([sparseEnvelope, C.ServerSettings]);
 const decodeSettings = Schema.decodeEffect(Schema.toCodecJson(C.ServerSettings));
 const encodeSettingsResult = Schema.encodeEffect(Schema.toCodecJson(C.ServerSettingsUpdateResult));
 const decodeThreadItem = Schema.decodeEffect(Schema.toCodecJson(C.OrchestrationV2ThreadStreamItem));
+
+// ForwardCompatibleUnion ends with a tag-only struct. JSON Schema loses its
+// executable "not a known tag" check; without it a malformed known variant
+// can decode as that fallback once its other fields are ignored.
+function forwardCompatibleTags(root: Schema.Top) {
+  const guards = new Map<SchemaAST.AST, { name: string; schema: JsonSchema.JsonSchema }>();
+  Schema.toRepresentation(Schema.toCodecJson(root), {
+    referencePolicy: ({ ast }) => {
+      if (ast._tag !== "Union") return;
+      const fallback = ast.types.at(-1);
+      if (fallback?._tag !== "Objects" || fallback.propertySignatures.length !== 1) return;
+      const [tag] = fallback.propertySignatures;
+      if (tag?.type._tag !== "String" || !tag.type.checks) return;
+      const accepts = Schema.is(Schema.make(tag.type));
+      const excluded = new Set<string>();
+      for (const member of ast.types.slice(0, -1)) {
+        if (member._tag !== "Objects") return;
+        const field = member.propertySignatures.find((p) => p.name === tag.name)?.type;
+        for (const literal of field?._tag === "Union" ? field.types : [field]) {
+          if (literal?._tag !== "Literal" || typeof literal.literal !== "string") return;
+          if (!accepts(literal.literal)) excluded.add(literal.literal);
+        }
+      }
+      if (excluded.size && !guards.has(tag.type)) {
+        guards.set(tag.type, {
+          name: `ForwardCompatibleTag${guards.size + 1}`,
+          schema: { type: "string", not: { enum: [...excluded] } },
+        });
+      }
+    },
+  });
+  return guards;
+}
 
 const expandedSamples = Effect.fn("gpui.contracts.expandedSamples")(function* (
   key: string,
@@ -236,12 +270,29 @@ export const generate = Effect.fn("gpui.contracts.generate")(function* () {
     const item = yield* decodeThreadItem(body);
     if (item.kind !== "unknown-event") return yield* Effect.die("Expected unknown thread event");
   }
+  const slots = Schema.Struct(fields);
+  const guards = forwardCompatibleTags(slots);
   const { schema, definitions } = JsonSchema.toDocumentDraft07(
-    Schema.toJsonSchemaDocument(Schema.Struct(fields), {
-      referencePolicy: ({ ast, identifier }) => names.get(ast) ?? identifier,
+    Schema.toJsonSchemaDocument(slots, {
+      referencePolicy: ({ ast, identifier }) =>
+        guards.get(ast)?.name ?? names.get(ast) ?? identifier,
       onExcessProperty: "error",
     }),
   );
+  for (const { name, schema: guard } of guards.values()) {
+    if (!definitions[name]) throw new Error(`Missing forward-compatible tag: ${name}`);
+    definitions[name] = { ...definitions[name], ...guard };
+  }
+  // This fallback's tag filter runs *after* trimming, so it isn't on the
+  // encoded AST. Preserve the exclusions from the actual contract predicate.
+  const attachment = definitions.ChatUnknownAttachment?.properties;
+  if (!Predicate.isObject(attachment) || !Predicate.isObject(attachment.type))
+    return yield* Effect.die("Missing unknown attachment discriminator");
+  const acceptsAttachment = Schema.is(C.ChatUnknownAttachment.fields.type);
+  const excludedAttachments = C.ChatAttachment.members.flatMap(({ fields: { type } }) =>
+    "literal" in type && !acceptsAttachment(type.literal) ? [type.literal] : [],
+  );
+  if (excludedAttachments.length) attachment.type.not = { enum: excludedAttachments };
   yield* write("schema/wire.json", {
     $schema: JsonSchema.META_SCHEMA_URI_DRAFT_07,
     ...schema,
