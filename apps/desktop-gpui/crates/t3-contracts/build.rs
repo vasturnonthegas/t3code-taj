@@ -83,6 +83,11 @@ fn shape(mut s: Value) -> Value {
             s[key] = shape(s[key].take());
         }
     }
+    for key in ["then", "else"] {
+        if s.get(key).is_some() {
+            s[key] = shape(s[key].take());
+        }
+    }
     if let Some(variants) = s.get_mut("anyOf").and_then(Value::as_array_mut) {
         let mut unique = Vec::new();
         for v in variants.drain(..).map(shape) {
@@ -107,6 +112,9 @@ fn shape(mut s: Value) -> Value {
                 | "additionalProperties"
                 | "anyOf"
                 | "items"
+                | "if"
+                | "then"
+                | "else"
         )),
         "unsupported schema keywords: {s}"
     );
@@ -366,6 +374,10 @@ impl Generator {
             writeln!(self.rust, "{item}").unwrap();
             return name;
         }
+        if let Some(condition) = s.get("if") {
+            self.dispatch(&name, condition, &s["then"], &s["else"]);
+            return name;
+        }
         self.building.insert(name.clone());
         let mut local = Local::default();
         let mut untagged = false;
@@ -454,6 +466,40 @@ impl Generator {
         writeln!(self.rust, "{}", local.finish(&name, schema, untagged)).unwrap();
         self.building.remove(&name);
         name
+    }
+
+    // An untagged enum would retry `else` when `then` fails. Effect's decoder
+    // commits on the condition, so a malformed `then` body must stay an error.
+    fn dispatch(&mut self, name: &str, condition: &Value, then: &Value, otherwise: &Value) {
+        let label = |s: &Value, fallback: &str| {
+            reference(s).map_or(fallback.to_owned(), str::to_upper_camel_case)
+        };
+        let (then_label, else_label) = (label(then, "Then"), label(otherwise, "Else"));
+        let then_ty = self.type_for(then, &format!("{name}{then_label}"));
+        let else_ty = self.type_for(otherwise, &format!("{name}{else_label}"));
+        let ident: syn::Ident = syn::parse_str(name).unwrap();
+        let [then_label, else_label]: [syn::Ident; 2] =
+            [then_label, else_label].map(|l| syn::parse_str(&l).unwrap());
+        let [then_ty, else_ty]: [syn::Type; 2] =
+            [then_ty, else_ty].map(|t| syn::parse_str(&t).unwrap());
+        let matches: syn::Expr = syn::parse_str(&predicate(condition, "value")).unwrap();
+        let item = quote::quote! {
+            #[derive(Clone, Debug, serde::Serialize)]
+            #[serde(untagged)]
+            pub enum #ident { #then_label(#then_ty), #else_label(#else_ty) }
+            impl<'de> serde::Deserialize<'de> for #ident {
+                fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                    let value = serde_json::Value::deserialize(d)?;
+                    let decoded = if #matches {
+                        serde_json::from_value(value).map(Self::#then_label)
+                    } else {
+                        serde_json::from_value(value).map(Self::#else_label)
+                    };
+                    decoded.map_err(serde::de::Error::custom)
+                }
+            }
+        };
+        writeln!(self.rust, "{item}").unwrap();
     }
 
     fn product(&mut self, s: &Value, name: &str, tag: Option<&str>, local: &mut Local) -> Value {
@@ -566,6 +612,54 @@ impl Generator {
             Some("integer" | "number") => json!(1),
             _ => Value::Null,
         }
+    }
+}
+
+// Rust boolean expression for a JSON Schema condition over `value: &Value`.
+fn predicate(s: &Value, value: &str) -> String {
+    let mut checks = Vec::new();
+    for (keyword, arg) in object(s) {
+        match keyword.as_str() {
+            "type" => checks.push(match arg.as_str().unwrap() {
+                "object" => format!("{value}.is_object()"),
+                "array" => format!("{value}.is_array()"),
+                "string" => format!("{value}.is_string()"),
+                "boolean" => format!("{value}.is_boolean()"),
+                "null" => format!("{value}.is_null()"),
+                other => panic!("unsupported condition type {other}"),
+            }),
+            "enum" => {
+                let literals: Vec<_> = arg
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| format!("{:?}", v.as_str().expect("string condition literal")))
+                    .collect();
+                checks.push(format!(
+                    "matches!({value}.as_str(), Some({}))",
+                    literals.join("|")
+                ));
+            }
+            "required" => {
+                for key in arg.as_array().unwrap() {
+                    checks.push(format!(
+                        "({value}.get({key}).is_some() || !{value}.is_object())"
+                    ));
+                }
+            }
+            "properties" => {
+                for (key, sub) in object(arg) {
+                    let inner = predicate(sub, "v");
+                    checks.push(format!("{value}.get({key:?}).is_none_or(|v| {inner})"));
+                }
+            }
+            other => panic!("unsupported condition keyword {other}: {s}"),
+        }
+    }
+    if checks.is_empty() {
+        "true".to_owned()
+    } else {
+        checks.join(" && ")
     }
 }
 

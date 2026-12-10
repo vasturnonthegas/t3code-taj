@@ -83,41 +83,65 @@ const threadWire = Schema.Union([
   futureEventWire,
 ]);
 // This tag exists only in the custom encoder's code, not in its decodeTo target.
-const sparseEnvelope = Schema.TaggedStruct("SparseServerSettings", {
-  settings: C.SparseServerSettings,
-});
+// Hydration only adds keys derived from present ones, so the sparse record
+// decodes as the encoded settings it was stripped from.
+const sparseTag = "SparseServerSettings";
+const sparseEnvelope = Schema.TaggedStruct(sparseTag, { settings: C.ServerSettings });
 const settingsResult = Schema.Union([sparseEnvelope, C.ServerSettings]);
+// The decoder commits to the envelope on this shape alone; a malformed sparse
+// record must fail, not retry as full settings that ignore `_tag`.
+const sparseDispatch = {
+  type: "object",
+  required: ["_tag", "settings"],
+  properties: { _tag: { enum: [sparseTag] }, settings: { type: "object" } },
+};
 const decodeSettings = Schema.decodeEffect(Schema.toCodecJson(C.ServerSettings));
 const encodeSettingsResult = Schema.encodeEffect(Schema.toCodecJson(C.ServerSettingsUpdateResult));
 const decodeThreadItem = Schema.decodeEffect(Schema.toCodecJson(C.OrchestrationV2ThreadStreamItem));
 
-// ForwardCompatibleUnion ends with a tag-only struct. JSON Schema loses its
-// executable "not a known tag" check; without it a malformed known variant
-// can decode as that fallback once its other fields are ignored.
+// Optional and nullable members wrap the value type in a union with these.
+const absent = (ast: SchemaAST.AST) => ast._tag === "Undefined" || ast._tag === "Null";
+const present = (ast: SchemaAST.AST | undefined) =>
+  ast?._tag === "Union" ? ast.types.filter((t) => !absent(t)) : ast ? [ast] : [];
+
+// Forward-compatible unions end with a fallback whose discriminant is a string
+// filtered to reject known values. JSON Schema loses that executable check;
+// without it a malformed known variant decodes as the fallback once its other
+// fields are ignored. Restore the exclusion on the filtered string itself.
 function forwardCompatibleTags(root: Schema.Top) {
   const guards = new Map<SchemaAST.AST, { name: string; schema: JsonSchema.JsonSchema }>();
   Schema.toRepresentation(Schema.toCodecJson(root), {
     referencePolicy: ({ ast }) => {
       if (ast._tag !== "Union") return;
       const fallback = ast.types.at(-1);
-      if (fallback?._tag !== "Objects" || fallback.propertySignatures.length !== 1) return;
-      const [tag] = fallback.propertySignatures;
-      if (tag?.type._tag !== "String" || !tag.type.checks) return;
-      const accepts = Schema.is(Schema.make(tag.type));
-      const excluded = new Set<string>();
-      for (const member of ast.types.slice(0, -1)) {
-        if (member._tag !== "Objects") return;
-        const field = member.propertySignatures.find((p) => p.name === tag.name)?.type;
-        for (const literal of field?._tag === "Union" ? field.types : [field]) {
-          if (literal?._tag !== "Literal" || typeof literal.literal !== "string") return;
+      const preceding = ast.types.slice(0, -1);
+      if (fallback?._tag !== "Objects") return;
+      if (!preceding.length || !preceding.every((m) => m._tag === "Objects")) return;
+      for (const property of fallback.propertySignatures) {
+        const [tag, ...rest] = present(property.type);
+        if (rest.length || tag?._tag !== "String" || !tag.checks) continue;
+        // The discriminant is a string literal on every preceding member.
+        const literals = preceding.map((member) =>
+          present(member.propertySignatures.find((p) => p.name === property.name)?.type),
+        );
+        const isDiscriminant = literals.every(
+          (types) =>
+            types.length > 0 &&
+            types.every((t) => t._tag === "Literal" && typeof t.literal === "string"),
+        );
+        if (!isDiscriminant) continue;
+        const accepts = Schema.is(Schema.make(tag));
+        const excluded = new Set<string>();
+        for (const literal of literals.flat()) {
+          if (literal._tag !== "Literal" || typeof literal.literal !== "string") continue;
           if (!accepts(literal.literal)) excluded.add(literal.literal);
         }
-      }
-      if (excluded.size && !guards.has(tag.type)) {
-        guards.set(tag.type, {
-          name: `ForwardCompatibleTag${guards.size + 1}`,
-          schema: { type: "string", not: { enum: [...excluded] } },
-        });
+        if (excluded.size && !guards.has(tag)) {
+          guards.set(tag, {
+            name: `ForwardCompatibleTag${guards.size + 1}`,
+            schema: { type: "string", not: { enum: [...excluded] } },
+          });
+        }
       }
     },
   });
@@ -293,6 +317,13 @@ export const generate = Effect.fn("gpui.contracts.generate")(function* () {
     "literal" in type && !acceptsAttachment(type.literal) ? [type.literal] : [],
   );
   if (excludedAttachments.length) attachment.type.not = { enum: excludedAttachments };
+  const properties = schema.properties as Record<string, JsonSchema.JsonSchema>;
+  const settingsKey = "server.updateSettings.success";
+  const [envelope, legacy, ...extra] = (properties[settingsKey]?.anyOf ??
+    []) as JsonSchema.JsonSchema[];
+  if (!envelope || !legacy || extra.length) return yield* Effect.die("Unexpected settings result");
+  // oxlint-disable-next-line unicorn/no-thenable -- JSON Schema's conditional keyword, never awaited.
+  properties[settingsKey] = { if: sparseDispatch, then: envelope, else: legacy };
   yield* write("schema/wire.json", {
     $schema: JsonSchema.META_SCHEMA_URI_DRAFT_07,
     ...schema,

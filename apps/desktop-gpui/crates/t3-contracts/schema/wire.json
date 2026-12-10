@@ -22123,14 +22123,24 @@
       "$ref": "#/definitions/ServerSettings"
     },
     "server.updateSettings.success": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/SparseServerSettingsEnvelope"
-        },
-        {
-          "$ref": "#/definitions/ServerSettings"
+      "if": {
+        "type": "object",
+        "required": ["_tag", "settings"],
+        "properties": {
+          "_tag": {
+            "enum": ["SparseServerSettings"]
+          },
+          "settings": {
+            "type": "object"
+          }
         }
-      ]
+      },
+      "then": {
+        "$ref": "#/definitions/SparseServerSettingsEnvelope"
+      },
+      "else": {
+        "$ref": "#/definitions/ServerSettings"
+      }
     },
     "SparseServerSettingsEnvelope": {
       "$ref": "#/definitions/SparseServerSettingsEnvelope"
@@ -32647,6 +32657,20 @@
       "required": ["status"],
       "additionalProperties": false
     },
+    "ForwardCompatibleTag1": {
+      "type": "string",
+      "not": {
+        "enum": [
+          "delegated_task",
+          "background_task",
+          "background_command",
+          "subagent",
+          "command",
+          "monitor",
+          "system"
+        ]
+      }
+    },
     "OrchestrationV2NotificationSource": {
       "anyOf": [
         {
@@ -32930,7 +32954,7 @@
             "kind": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "$ref": "#/definitions/ForwardCompatibleTag1"
                 },
                 {
                   "type": "null"
@@ -33328,7 +33352,7 @@
         "rose"
       ]
     },
-    "ForwardCompatibleTag1": {
+    "ForwardCompatibleTag2": {
       "type": "string",
       "not": {
         "enum": ["lucide", "emoji", "monogram"]
@@ -33408,7 +33432,7 @@
           "type": "object",
           "properties": {
             "kind": {
-              "$ref": "#/definitions/ForwardCompatibleTag1"
+              "$ref": "#/definitions/ForwardCompatibleTag2"
             }
           },
           "required": ["kind"],
@@ -34300,6 +34324,12 @@
       },
       "required": ["id", "role", "text", "updatedAt"],
       "additionalProperties": false
+    },
+    "ForwardCompatibleTag3": {
+      "type": "string",
+      "not": {
+        "enum": ["subagent", "command", "monitor", "background_task"]
+      }
     },
     "OrchestrationV2ProviderGoalStatus": {
       "type": "string",
@@ -35534,7 +35564,7 @@
                       "kind": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "$ref": "#/definitions/ForwardCompatibleTag3"
                           },
                           {
                             "type": "null"
@@ -39100,7 +39130,7 @@
                       "kind": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "$ref": "#/definitions/ForwardCompatibleTag3"
                           },
                           {
                             "type": "null"
@@ -41066,7 +41096,7 @@
       "type": "string",
       "enum": ["pending", "accepted", "declined", "cancelled"]
     },
-    "ForwardCompatibleTag2": {
+    "ForwardCompatibleTag4": {
       "type": "string",
       "not": {
         "enum": [
@@ -41837,7 +41867,7 @@
       ],
       "additionalProperties": false
     },
-    "ForwardCompatibleTag3": {
+    "ForwardCompatibleTag5": {
       "type": "string",
       "not": {
         "enum": [
@@ -50165,7 +50195,7 @@
                 "type": "object",
                 "properties": {
                   "type": {
-                    "$ref": "#/definitions/ForwardCompatibleTag2"
+                    "$ref": "#/definitions/ForwardCompatibleTag4"
                   }
                 },
                 "required": ["type"],
@@ -57246,7 +57276,7 @@
                     "type": "object",
                     "properties": {
                       "type": {
-                        "$ref": "#/definitions/ForwardCompatibleTag3"
+                        "$ref": "#/definitions/ForwardCompatibleTag5"
                       }
                     },
                     "required": ["type"],
@@ -58630,7 +58660,7 @@
             "kind": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "$ref": "#/definitions/ForwardCompatibleTag3"
                 },
                 {
                   "type": "null"
@@ -71659,7 +71689,7 @@
       "required": ["environmentId", "threadId", "cursor"],
       "additionalProperties": false
     },
-    "ForwardCompatibleTag4": {
+    "ForwardCompatibleTag6": {
       "type": "string",
       "not": {
         "enum": [
@@ -78749,7 +78779,7 @@
                     "type": "object",
                     "properties": {
                       "type": {
-                        "$ref": "#/definitions/ForwardCompatibleTag4"
+                        "$ref": "#/definitions/ForwardCompatibleTag6"
                       }
                     },
                     "required": ["type"],
@@ -102168,9 +102198,6 @@
         }
       ]
     },
-    "SparseServerSettings": {
-      "type": "object"
-    },
     "SparseServerSettingsEnvelope": {
       "type": "object",
       "properties": {
@@ -102179,7 +102206,7 @@
           "enum": ["SparseServerSettings"]
         },
         "settings": {
-          "$ref": "#/definitions/SparseServerSettings"
+          "$ref": "#/definitions/ServerSettings"
         }
       },
       "required": ["_tag", "settings"],
@@ -103621,6 +103648,9 @@
       "items": {
         "$ref": "#/definitions/ProjectCloneSnapshot"
       }
+    },
+    "SparseServerSettings": {
+      "type": "object"
     },
     "ModelCapabilityProfiles": {
       "type": "object",
