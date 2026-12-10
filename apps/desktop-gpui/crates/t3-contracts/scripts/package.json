@@ -1,0 +1,14 @@
+{
+  "name": "@t3tools/gpui-contracts-codegen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "regenerate": "node generate.ts && vp -C .. fmt schema golden README.md",
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@t3tools/contracts": "workspace:*",
+    "effect": "catalog:"
+  }
+}
