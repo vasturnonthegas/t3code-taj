@@ -6,18 +6,12 @@ Accepted
 
 ## Context
 
-T3 Code's chat composer is far richer than a plain `<textarea>`. Today's web/Electron app builds on TipTap/ProseMirror (`apps/web/package.json:47-62`, `apps/web/src/components/ComposerPromptEditorTiptap.tsx:15-100`, `apps/web/src/components/chat/ChatComposer.tsx:93-160`):
-
-- **Multiline & formatting**: Auto-growing multiline input with soft wrap, configurable Enter-to-send vs. Shift+Enter newline, fenced code-block indentation (`ComposerPromptEditorTiptap.tsx:1598-1625`), prompt history up/down (`composerPromptHistory.ts`), and per-line RTL/BiDi direction (`ComposerPromptEditorTiptap.tsx:75,1459`).
-- **IME composition**: Full CJK, dead-key, and emoji-picker composition with `isComposing` / `keyCode === 229` guards on Enter, arrow navigation, and shortcuts (`ComposerPromptEditorTiptap.tsx:1474,1523,1590-1593`), plus deleting range selections bounded by inline chips on `compositionstart` (`:838-845`).
-- **Structured inline chips / mentions**: Atomic inline nodes for `@` file/folder mentions (`composer-mention` at `:288`), `/` slash commands & skills (`composer-skill` at `:358`), model mentions (`composer-model` at `:397`), assistant citations (`composer-citation` at `:462`), and context references (`composer-context-reference` at `:618`), plus pending terminal contexts (`ComposerPendingTerminalContexts.tsx`). Arrow keys step atomically across chips (`:1547-1559`), and range selections highlight spanned chips (`:824-860`).
-- **Attachments, drag-drop & paste**: Image/file attachment strip with contract size/count limits (`PROVIDER_SEND_TURN_MAX_ATTACHMENTS`, `PROVIDER_SEND_TURN_MAX_IMAGE_BYTES`, `PROVIDER_SEND_TURN_MAX_FILE_BYTES` — `ChatComposer.tsx:56-59`), native file drag-and-drop (`ComposerPromptEditorTiptap.tsx:1`), clipboard image paste (`useComposerAttachmentIntake.ts:34-43`), oversized text-paste auto-conversion into `.txt` attachments (`useComposerAttachmentIntake.ts:44-48`), paste-as-text shortcut, and internal chip clipboard round-tripping (`COMPOSER_CONTEXT_CLIPBOARD_MIME` at `ComposerPromptEditorTiptap.tsx:2247`).
-- **Undo/redo**: Coalesced undo grouping (`ComposerUndoGroupingExtension` at `:987`) synchronized with attachment/context undo recovery (`composerContextUndo.ts`).
+The web composer distinguishes composing text, navigating structured context chips and dispatching commands. Arrow keys step across adjacent chips (`apps/web/src/components/ComposerPromptEditorTiptap.tsx:1547-1559`); Enter during composition must not send a message (`apps/web/src/components/ComposerPromptEditorTiptap.tsx:1590-1593`). Indentation inside a code block is another command, not ordinary Tab traversal (`apps/web/src/components/ComposerPromptEditorTiptap.tsx:1598-1609`). Clipboard content may be text, files or structured context, so paste cannot always mean "insert this string."
 
 ### What GPUI Provides vs. What It Does Not
 
-- **GPUI provides** low-level text shaping (`Window::text_system().shape_line` / `wrap_line`), clipboard read/write (`cx.read_from_clipboard`, `cx.write_to_clipboard`), drag-and-drop file events (`ExternalPaths`), and the OS IME bridge: `gpui::EntityInputHandler` + `ElementInputHandler` registered via `Window::handle_input(bounds, ...)`. `EntityInputHandler` supplies UTF-16-indexed hooks (`text_for_range`, `selected_text_range`, `marked_text_range`, `unmark_text`, `replace_text_in_range`, `replace_and_mark_text_in_range`, `bounds_for_range`, `character_index_for_point`) wired to macOS `NSTextInputClient`, Windows TSF/IME, and Linux XIM/Wayland `text-input-v3`.
-- **GPUI does NOT provide** a built-in multiline rich text widget. Zed's `crates/editor` is **GPL-3.0** and MUST NOT be copied or depended upon in this MIT repo.
+- GPUI's [input-handler contract](https://docs.rs/gpui/0.2.2/gpui/trait.EntityInputHandler.html) exposes selected/marked text ranges, replacement, IME geometry and hit-testing. Register the focused element with [`Window::handle_input`](https://docs.rs/gpui/0.2.2/gpui/struct.Window.html#method.handle_input). These are editing primitives, not a T3 composer.
+- At the GPUI 0.2.2 source revision, [the X11 backend attempts to initialize an XIM client](https://github.com/zed-industries/zed/blob/69e2130295c2649963eb639fc70b4f2ee8ea1624/crates/gpui/src/platform/linux/x11/client.rs#L428-L433) and [Wayland handles text-input-v3 commit and preedit events](https://github.com/zed-industries/zed/blob/69e2130295c2649963eb639fc70b4f2ee8ea1624/crates/gpui/src/platform/linux/wayland/client.rs#L1432-L1462). This establishes code paths, not compatibility with a particular input method, compositor or the eventual desktop pin.
 
 ## Decision
 
@@ -25,33 +19,34 @@ T3 Code's chat composer is far richer than a plain `<textarea>`. Today's web/Ele
 
 1. **Document model (UTF-8 string/rope + atomic chip anchors)**:
    - Store prompt text in a UTF-8 buffer (`String` for v1 prompts up to `PROVIDER_SEND_TURN_MAX_INPUT_CHARS`, upgradable to `ropey::Rope` [MIT] if needed) paired with an ordered `Vec<InlineChip>` anchored at single Unicode Object Replacement Character (`\u{FFFC}`) sentinels in the text stream.
-   - Because each chip occupies exactly one `\u{FFFC}` code point (1 UTF-16 unit, 3 UTF-8 bytes), cursor motion, word movement, selection ranges, undo deltas, and IME `replace_text_in_range` naturally treat every mention/skill/citation/context chip as an atomic unit without ProseMirror's DOM/contentEditable quirks.
+   - Treat a sentinel and its anchored chip as one edit: movement crosses it in one step, and replacing a range removes the associated chips in the same undo transaction. A literal pasted `\u{FFFC}` without chip metadata is not a context reference.
    - Maintain an O(1) or cached UTF-8 ↔ UTF-16 offset conversion helper (`offset_to_utf16` / `utf16_to_offset`) so `EntityInputHandler` never splits a multi-byte UTF-8 character or surrogate pair.
 2. **IME composition**:
    - Store `marked_range: Option<Range<usize>>` on the `ComposerInput` entity.
    - In `replace_and_mark_text_in_range`, replace the target range (or active `marked_range`/selection), update `marked_range`, and paint a platform-native underline beneath the marked span.
    - In `bounds_for_range`, query the cached wrapped `ShapedLine` array for the exact screen `Bounds<Pixels>` of the caret/marked range so macOS/Windows/Linux OS IME candidate popups anchor accurately below the cursor.
-   - Gate Enter-to-send, Tab-complete, mention-menu arrows, and prompt history on `marked_range.is_none()` (matching `ComposerPromptEditorTiptap.tsx:1590-1593`).
+   - While the IME handles a key, suppress Enter-to-send, Tab-complete, mention-menu arrows and prompt history. The Enter that commits a candidate must not also send, even if it clears `marked_range` in the same event.
 3. **Mentions, slash commands & chips**:
    - On every non-IME text mutation, scan backward from the caret for `@` or `/` trigger tokens (porting `detectComposerTrigger` from `apps/web/src/composer-logic.ts`), opening a GPUI anchored popup menu (`ComposerCommandMenu`). Selecting an item replaces the trigger range with `\u{FFFC}` + the typed `InlineChip` payload and appends a trailing space.
    - Render `\u{FFFC}` positions inline by measuring chip pill widths and reserving inline boxes or painting chip badges at shaped placeholder advances (matching web's chip styling).
 4. **Paste, drag-drop & attachments**:
-   - Intercept Cmd/Ctrl+V before text insertion: inspect `cx.read_from_clipboard()` for image data (PNG/TIFF/JPEG → add to `ComposerAttachmentStrip`), file paths (attach or insert `@` mention), custom T3 chip metadata, or plain text (auto-convert pastes exceeding the text-length threshold into a `.txt` attachment per `useComposerAttachmentIntake.ts:44-48`; honor Shift+Cmd/Ctrl+V paste-as-text).
+   - Classify a paste before inserting text. Preserve internal chip metadata alongside a plain-text fallback (`apps/web/src/components/ComposerPromptEditorTiptap.tsx:2241-2249`). For an image, follow the same intake as a dropped file: prepare within the image limit and materialize bytes before publishing the attachment (`readComposerImageBytes`, `apps/web/src/components/chat/useComposerAttachmentIntake.ts:391-407`).
+   - For text, account for the replaced selection, the input limit and the paste-as-text shortcut. The web hook calls `pastedTextDisposition` and checks whether an attachment can be staged (`apps/web/src/components/chat/useComposerAttachmentIntake.ts:549-583`), then creates/stages the text file (`apps/web/src/components/chat/useComposerAttachmentIntake.ts:591-611`). Match the **32 KiB byte** threshold and the Shift+Cmd/Ctrl+V bypass, not a character-count-only rule (`packages/client-runtime/src/textPaste.ts:1-5`, `packages/client-runtime/src/textPaste.ts:13-44`).
    - Handle GPUI `ExternalPaths` drop events on the composer container to attach dropped images/files or insert folder mentions.
 5. **Undo / redo**:
    - Implement a deterministic snapshot/delta `UndoStack` (coalescing consecutive single-character inserts within 500 ms and breaking on whitespace, paste, chip insertion, or IME commit) storing `(text, chips, selection, removed_attachment_refs)` so Cmd/Ctrl+Z atomically restores deleted chips and their attachment bindings (matching `composerContextUndo.ts`).
-6. **v1 scope trim**: Ship plain text + atomic inline chips + fenced-code auto-indent in v1; defer WYSIWYG inline bold/italic/heading formatting inside the composer (`RICH_TEXT_EXTENSIONS` in `ComposerPromptEditorTiptap.tsx:1437`) past v1 since prompts serialize to plain Markdown on send.
+6. **v1 scope trim**: Ship plain text, atomic inline chips and fenced-code indentation. Defer WYSIWYG formatting rather than port both web editor modes (`apps/web/src/components/ComposerPromptEditorTiptap.tsx:1435-1440`).
 
 ## Consequences
 
-- **Positive**: Eliminates contentEditable/ProseMirror IME bugs (like Chrome's chip-boundary bug at `ComposerPromptEditorTiptap.tsx:838`), delivers zero-latency native typing and accurate OS IME candidate placement, and stays 100% MIT-licensed.
+- **Positive**: T3 owns the editing transactions and need not reproduce the browser workaround for composition across chip boundaries (`apps/web/src/components/ComposerPromptEditorTiptap.tsx:838-844`).
 - **Negative**: Building a rock-solid multiline editor (word wrapping, Home/End/Cmd+Arrow, double/triple-click selection, mouse drag selection, scroll-caret-into-view, BiDi) is a substantial engineering investment (~2k–3k LOC + exhaustive IME tests across macOS/Windows/Linux).
 
 ## Risks
 
 - **UTF-8 / UTF-16 index mismatch panics**: OS IMEs pass UTF-16 ranges; slicing a Rust `String` on an unaligned byte boundary panics. *Mitigation*: Funnel all `EntityInputHandler` ranges through a single fuzz-tested `Utf16Mapper` with emoji/CJK/surrogate-pair unit tests.
 - **Inline chip width measurement in wrapped lines**: GPUI's `TextSystem::wrap_line` wraps uniform runs and does not natively lay out arbitrary inline widget widths mid-line. *Mitigation*: Either measure chip pills and substitute exact-width space/custom-advance runs during line shaping (painting the chip quad over that span) or render chips via custom styled monospace/pill runs with padding, validating wrap boundaries in tests.
-- **Linux Wayland IME quirks**: Upstream GPUI Linux IME (`text-input-v3` / IBus / Fcitx5) has historically lagged macOS/Windows. *Mitigation*: Pin a GPUI revision with verified `text-input-v3` support and include a manual CJK IME verification gate in release QA.
+- **Platform QA**: On the chosen GPUI revision, test composition, cancellation, candidate positioning after wrapping and a commit adjacent to a chip on macOS, Windows, X11 and Wayland. Verify a CJK candidate commit does not send, and that the next explicit Enter can send. Do not infer an OS-level pass from handler unit tests.
 
 ## Alternatives Considered
 
