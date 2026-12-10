@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/contracts-spike-codegen",
+  "name": "@t3tools/gpui-contracts-codegen",
   "private": true,
   "type": "module",
   "scripts": {
