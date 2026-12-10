@@ -1,0 +1,267 @@
+// Builds the isolated T3 home every benchmark run starts from: one project with one thread of
+// N synthetic messages. The first two turns come from the real server (Replay (dev) provider
+// through the CLI); the rest are clones of the second turn written straight into the isolated
+// statev2.sqlite, because 2,500 real replayed turns would take hours.
+import * as NodeSqlite from "node:sqlite";
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import * as NodeNet from "node:net";
+
+import { killTree, run, sleep, spawnLogged } from "./proc.mjs";
+
+export const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = NodeNet.createServer();
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+    server.on("error", reject);
+  });
+
+const TEMPLATE_ORDINAL = 2;
+// Turn items a plain conversation has; `heavy` adds the tool/reasoning/todo/file items too.
+const CHAT_ITEM_TYPES = new Set(["user_message", "assistant_message"]);
+const CHAT_NODE_KINDS = new Set(["root_turn", "assistant_message"]);
+const SKIPPED_ITEM_TYPES = new Set(["checkpoint"]);
+const SECONDS_PER_TURN = 90;
+
+const columnsOf = (db, table) =>
+  db
+    .prepare(`pragma table_info(${table})`)
+    .all()
+    .map((column) => column.name);
+
+const substitute = (value, ordinal) =>
+  value
+    .replace(/(ordinal(?:%25)*(?:%3A|:))2(?!\d)/g, `$1${ordinal}`)
+    .replace(/(turn(?:%25)*(?:%3A|:))2(?!\d)/g, `$1${ordinal}`)
+    .replace(/"ordinal":2(?=\d{6}\b)/g, `"ordinal":${ordinal}`)
+    .replace(/"ordinal":2(?!\d)/g, `"ordinal":${ordinal}`)
+    .replace(
+      /(thread-send(?:%25)*(?:%3A|:))[0-9a-f]{8}-/g,
+      (_, prefix) => `${prefix}${ordinal.toString(16).padStart(8, "0")}-`,
+    )
+    .replace(/\bTurn 2\b/g, `Turn ${ordinal}`)
+    .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/g, (iso) =>
+      new Date(
+        Date.parse(iso) + (ordinal - TEMPLATE_ORDINAL) * SECONDS_PER_TURN * 1000,
+      ).toISOString(),
+    );
+
+/**
+ * Appends `turns` clones of run 2 to the thread, each adding a user and an assistant message.
+ * The server must be stopped: the rows are written behind its back.
+ */
+export const cloneTurns = (dbPath, { turns, profile }) => {
+  const db = new NodeSqlite.DatabaseSync(dbPath);
+  try {
+    const run2 = db
+      .prepare("select * from orchestration_v2_projection_runs where ordinal = ?")
+      .get(TEMPLATE_ORDINAL);
+    if (!run2) throw new Error("template run (ordinal 2) missing from the seeded database");
+    const runId = run2.run_id;
+    const select = (table, where, ...params) =>
+      db.prepare(`select * from orchestration_v2_${table} where ${where}`).all(...params);
+
+    const attempts = select("projection_run_attempts", "run_id = ?", runId);
+    const nodes = select("projection_nodes", "run_id = ?", runId).filter(
+      (row) => profile === "heavy" || CHAT_NODE_KINDS.has(row.kind),
+    );
+    const messages = select("projection_messages", "run_id = ?", runId);
+    const items = select("projection_turn_items", "run_id = ?", runId).filter(
+      (row) =>
+        !SKIPPED_ITEM_TYPES.has(row.type) && (profile === "heavy" || CHAT_ITEM_TYPES.has(row.type)),
+    );
+    const itemIds = new Set(items.map((row) => row.turn_item_id));
+    const positions = select("turn_item_positions", "thread_id = ?", run2.thread_id).filter((row) =>
+      itemIds.has(row.turn_item_id),
+    );
+    const providerTurns = select(
+      "projection_provider_turns",
+      `run_attempt_id in (${attempts.map(() => "?").join(",")})`,
+      ...attempts.map((row) => row.attempt_id),
+    );
+    const plans = profile === "heavy" ? select("projection_plans", "run_id = ?", runId) : [];
+
+    const plan = [
+      ["projection_runs", [run2]],
+      ["projection_run_attempts", attempts],
+      ["projection_provider_turns", providerTurns],
+      ["projection_nodes", nodes],
+      ["projection_messages", messages],
+      ["projection_turn_items", items],
+      ["projection_plans", plans],
+      ["turn_item_positions", positions],
+    ].map(([table, rows]) => {
+      const columns = columnsOf(db, `orchestration_v2_${table}`);
+      return {
+        table,
+        rows,
+        columns,
+        insert: db.prepare(
+          `insert into orchestration_v2_${table} (${columns.join(",")}) values (${columns
+            .map(() => "?")
+            .join(",")})`,
+        ),
+      };
+    });
+
+    const firstOrdinal =
+      db.prepare("select max(ordinal) m from orchestration_v2_projection_runs").get().m + 1;
+    db.exec("begin");
+    for (let ordinal = firstOrdinal; ordinal < firstOrdinal + turns; ordinal++) {
+      for (const { table, rows, columns, insert } of plan) {
+        for (const row of rows) {
+          insert.run(
+            ...columns.map((column) => {
+              const value = row[column];
+              if (typeof value === "string") return substitute(value, ordinal);
+              if (typeof value !== "number") return value;
+              if (table === "projection_runs" && column === "ordinal") return ordinal;
+              if (table === "projection_provider_turns" && column === "ordinal") return ordinal;
+              if (column === "ordinal") return ordinal * 1_000_000 + (value % 1_000_000);
+              return value;
+            }),
+          );
+        }
+      }
+    }
+    db.prepare("update orchestration_v2_projection_provider_threads set last_run_ordinal = ?").run(
+      firstOrdinal + turns - 1,
+    );
+    db.exec("commit");
+
+    const count = (table) => db.prepare(`select count(*) c from orchestration_v2_${table}`).get().c;
+    return {
+      runs: count("projection_runs"),
+      messages: count("projection_messages"),
+      turnItems: count("projection_turn_items"),
+      nodes: count("projection_nodes"),
+    };
+  } finally {
+    db.close();
+  }
+};
+
+/**
+ * Creates `<root>/golden`: a T3 base dir (`t3/`) and fake HOME (`home/`) holding one project and
+ * one thread of about `messages` messages. Runs copy this directory instead of re-seeding.
+ */
+export const seedGolden = async ({
+  repoRoot,
+  golden,
+  messages,
+  profile,
+  node = process.execPath,
+}) => {
+  const baseDir = NodePath.join(golden, "t3");
+  const home = NodePath.join(golden, "home");
+  const project = NodePath.join(golden, "project");
+  NodeFS.rmSync(golden, { recursive: true, force: true });
+  NodeFS.mkdirSync(NodePath.join(baseDir, "userdata"), { recursive: true });
+  NodeFS.mkdirSync(home, { recursive: true });
+  NodeFS.mkdirSync(project, { recursive: true });
+  NodeFS.writeFileSync(NodePath.join(project, "README.md"), "# bench\n");
+  run("git", ["init", "-q", "-b", "main"], { cwd: project });
+  run("git", ["add", "."], { cwd: project });
+  run(
+    "git",
+    ["-c", "user.email=bench@t3.codes", "-c", "user.name=bench", "commit", "-qm", "init"],
+    {
+      cwd: project,
+    },
+  );
+
+  // The bundled desktop server has no Replay (dev) provider; the source server needs it
+  // registered by hand.
+  NodeFS.writeFileSync(
+    NodePath.join(baseDir, "userdata", "settings.json"),
+    JSON.stringify({
+      providerInstances: {
+        devReplay: {
+          displayName: "Replay (dev)",
+          driver: "acpRegistry",
+          config: {
+            source: "local",
+            commandPath: node,
+            commandArgs: [NodePath.join(repoRoot, "apps/server/scripts/dev-replay-agent.ts")],
+          },
+        },
+      },
+    }),
+  );
+
+  const serverDir = NodePath.join(repoRoot, "apps/server");
+  const env = {
+    ...process.env,
+    HOME: home,
+    T3CODE_DEV_SEED: "0",
+    T3CODE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "0",
+    OTEL_SDK_DISABLED: "true",
+  };
+  for (const name of ["T3CODE_HOME", "VITE_HTTP_URL", "VITE_WS_URL"]) delete env[name];
+  const port = await freePort();
+  const server = spawnLogged(
+    node,
+    ["src/bin.ts", "serve", "--base-dir", baseDir, "--port", `${port}`, "--host", "127.0.0.1"],
+    { cwd: serverDir, env },
+  );
+  try {
+    const deadline = Date.now() + 120_000;
+    for (;;) {
+      if (Date.now() > deadline) throw new Error(`seed server never came up:\n${server.tail()}`);
+      if (server.child.exitCode !== null) throw new Error(`seed server exited:\n${server.tail()}`);
+      try {
+        if ((await fetch(`http://127.0.0.1:${port}/`)).ok) break;
+      } catch {
+        // not listening yet
+      }
+      await sleep(250);
+    }
+    const cli = (...args) =>
+      run(node, ["src/bin.ts", ...args, "--base-dir", baseDir], { cwd: serverDir, env });
+    cli("project", "add", project);
+    // Two real turns on bench-heavy: the first creates the thread, the second is the clone template.
+    // The provider's model catalog arrives from a background probe; retry until it lists the model.
+    let started;
+    for (const deadline = Date.now() + 120_000; ; await sleep(2_000)) {
+      try {
+        started = JSON.parse(
+          cli(
+            "thread",
+            "start",
+            project,
+            "Start",
+            "--title",
+            "Bench 5k",
+            "--provider",
+            "devReplay",
+            "--model",
+            "bench-heavy",
+            "--wait",
+            "--json",
+          )
+            .trim()
+            .split("\n")
+            .at(-1),
+        );
+        break;
+      } catch (error) {
+        if (!String(error.stderr).includes("not advertised") || Date.now() > deadline) throw error;
+      }
+    }
+    cli("thread", "send", started.threadId, "Turn 2", "--wait", "--json");
+    return await (async () => {
+      await killTree(server.child.pid);
+      await sleep(500);
+      const stats = cloneTurns(NodePath.join(baseDir, "userdata", "statev2.sqlite"), {
+        turns: Math.max(0, Math.ceil(messages / 2) - 2),
+        profile,
+      });
+      return { threadId: started.threadId, ...stats, profile };
+    })();
+  } finally {
+    await killTree(server.child.pid);
+  }
+};
