@@ -17,7 +17,7 @@
 
 pub mod proxy;
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::future::Future;
 use std::io;
 use std::os::unix::ffi::OsStringExt;
@@ -80,6 +80,9 @@ pub struct StopReport {
     /// Reported pids whose process group still existed after the host stopped. Report only: the
     /// harness never signals them, because after the host reaped a leader its pgid may be reused.
     pub leftover: Vec<u32>,
+    /// Process-table inspection failures, one per pgid that could not be checked. A failure is
+    /// never read as a clean stop.
+    pub inspection_errors: Vec<String>,
 }
 
 pub struct Harness {
@@ -94,8 +97,6 @@ pub struct Harness {
     connection: Connection,
     proxies: Mutex<Vec<(Supervisor, Proxy)>>,
     report: Option<StopReport>,
-    /// `stop()` handed the report to the caller, who asserts on it; Drop then only cleans up.
-    report_returned: bool,
 }
 
 impl Harness {
@@ -159,7 +160,6 @@ impl Harness {
             connection,
             proxies: Mutex::new(Vec::new()),
             report: None,
-            report_returned: false,
         }
     }
 
@@ -418,9 +418,9 @@ impl Harness {
     }
 
     /// Stops the client, then the server, and reports whether any reported process group
-    /// survived; the caller asserts on it. Dropping the harness instead fails on a leftover.
+    /// survived or could not be inspected; the caller asserts on it. Drop only cleans up and
+    /// preserves evidence—it never panics—so scenarios that need the assertion must call this.
     pub fn stop(mut self) -> StopReport {
-        self.report_returned = true;
         self.teardown()
     }
 
@@ -450,8 +450,23 @@ impl Harness {
                 pids.push(pid);
             }
         }
-        let leftover = pids.iter().copied().filter(|&p| group_exists(p)).collect();
-        let report = StopReport { pids, leftover };
+        let mut inspection_errors = Vec::new();
+        let leftover = pids
+            .iter()
+            .copied()
+            .filter(|&pid| match group_exists(pid) {
+                Ok(leftover) => leftover,
+                Err(error) => {
+                    inspection_errors.push(format!("pgid {pid}: {error}"));
+                    false
+                }
+            })
+            .collect();
+        let report = StopReport {
+            pids,
+            leftover,
+            inspection_errors,
+        };
         self.report = Some(report.clone());
         report
     }
@@ -459,18 +474,32 @@ impl Harness {
 
 impl Drop for Harness {
     fn drop(&mut self) {
-        let report = self.teardown();
-        let leaked = !report.leftover.is_empty();
-        if leaked || std::thread::panicking() || std::env::var_os(KEEP_ENV).is_some() {
+        let mut teardown_failed = false;
+        if self.report.is_none() && !std::thread::panicking() {
+            // Drop must never panic, including when a test is already unwinding. `stop()` calls
+            // teardown directly and reports its panic once; here a failure only preserves evidence.
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.teardown())).is_err() {
+                teardown_failed = true;
+            }
+        }
+        let failure = self.report.as_ref().is_some_and(|report| {
+            !report.leftover.is_empty() || !report.inspection_errors.is_empty()
+        }) || teardown_failed
+            || (self.report.is_none() && std::thread::panicking());
+        if failure {
+            if let Some(report) = &self.report {
+                eprintln!(
+                    "l3: stop inspection incomplete; leftover {:?}, inspection errors {:?}",
+                    report.leftover, report.inspection_errors
+                );
+            } else {
+                eprintln!("l3: stop inspection did not complete");
+            }
+        }
+        if failure || std::thread::panicking() || std::env::var_os(KEEP_ENV).is_some() {
             eprintln!("l3: kept {}", self.home.display());
         } else {
             let _ = std::fs::remove_dir_all(&self.home);
-        }
-        if leaked && !self.report_returned && !std::thread::panicking() {
-            panic!(
-                "server process groups survived the host's stop: {:?}",
-                report.leftover
-            );
         }
     }
 }
@@ -549,17 +578,27 @@ where
 }
 
 /// True while any process in group `pid` exists. Reads the process table and never signals,
-/// because a freed pgid can belong to an unrelated group.
-/// Panics when `ps` cannot be inspected: a failed inspection must not read as a clean stop.
-pub fn group_exists(pid: u32) -> bool {
+/// because a freed pgid can belong to an unrelated group. Inspection failure is data: it must
+/// never read as a clean stop.
+pub fn group_exists(pid: u32) -> io::Result<bool> {
     let output = Command::new("ps")
         .args(["-A", "-o", "pgid="])
         .output()
-        .expect("run ps to inspect process groups");
-    assert!(output.status.success(), "ps failed: {:?}", output.status);
-    String::from_utf8_lossy(&output.stdout)
+        .map_err(|error| {
+            io::Error::new(
+                error.kind(),
+                format!("run ps to inspect process groups: {error}"),
+            )
+        })?;
+    if !output.status.success() {
+        return Err(io::Error::other(format!(
+            "ps failed while inspecting process groups: {:?}",
+            output.status
+        )));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
         .lines()
-        .any(|line| line.trim().parse() == Ok(pid))
+        .any(|line| line.trim().parse() == Ok(pid)))
 }
 
 fn connect_client(http_base: &str, connection: &Connection) -> (Supervisor, String) {
@@ -596,19 +635,133 @@ pub fn prepare_home(options: &Options) -> PathBuf {
 
 /// Every place the developer's live T3 install can be: `.t3` under the account's home directory
 /// (from the password database, so an overridden `HOME` cannot hide it), under `$HOME` when that
-/// differs, and `$T3CODE_HOME` when exported.
+/// differs, and `$T3CODE_HOME` normalized the way `resolveBaseDir` does in the server
+/// (`apps/server/src/os-jank.ts`): trim, expand a leading `~` against the effective home, then
+/// resolve relative paths lexically against the process cwd. An undetermined account home returns
+/// no roots; `create_fixture_home` still fails closed.
 pub fn live_installs() -> Vec<PathBuf> {
+    let Some(account) = account_home() else {
+        return Vec::new();
+    };
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
+    live_installs_from_inputs(
+        Some(&account),
+        std::env::var_os("HOME").as_deref(),
+        std::env::var_os("T3CODE_HOME").as_deref(),
+        &cwd,
+    )
+}
+
+fn live_installs_from_inputs(
+    account_home: Option<&Path>,
+    env_home: Option<&OsStr>,
+    t3code_home: Option<&OsStr>,
+    cwd: &Path,
+) -> Vec<PathBuf> {
+    let Some(account_home) = account_home.filter(|home| valid_account_home(home)) else {
+        return Vec::new();
+    };
     let mut roots = Vec::new();
-    if let Some(home) = account_home() {
-        roots.push(home.join(".t3"));
+    push_unique_path(&mut roots, account_home.join(".t3"));
+
+    let env_home = env_home
+        .filter(|home| !home.is_empty() && !home.to_string_lossy().trim().is_empty())
+        .map(PathBuf::from);
+    if let Some(home) = &env_home {
+        push_unique_path(&mut roots, home.join(".t3"));
     }
-    if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
-        roots.push(PathBuf::from(home).join(".t3"));
-    }
-    if let Some(custom) = std::env::var_os("T3CODE_HOME").filter(|h| !h.is_empty()) {
-        roots.push(PathBuf::from(custom));
+
+    if let Some(custom) = t3code_home.filter(|home| !home.is_empty()) {
+        // Node exposes environment values as strings. A non-UTF-8 byte is lossy here, exactly as
+        // it would be replaced before the server's JavaScript string operations could use it.
+        let custom = custom.to_string_lossy();
+        let trimmed = custom.trim();
+        if !trimmed.is_empty() {
+            let effective_home = env_home.as_deref().unwrap_or(account_home);
+            let expanded = expand_home_like_server(trimmed, effective_home);
+            push_unique_path(&mut roots, resolve_like_node(&expanded, cwd));
+        }
     }
     roots
+}
+
+fn valid_account_home(home: &Path) -> bool {
+    !home.as_os_str().is_empty() && home.is_absolute()
+}
+
+fn push_unique_path(paths: &mut Vec<PathBuf>, path: PathBuf) {
+    if !paths.contains(&path) {
+        paths.push(path);
+    }
+}
+
+/// The server's `expandHomePath`: only a leading `~` or `~/`/`~\` expands, against the effective
+/// home (`$HOME` when non-empty; the account home after the server's HOME hydration otherwise).
+fn expand_home_like_server(input: &str, home: &Path) -> PathBuf {
+    if input == "~" {
+        return home.to_path_buf();
+    }
+    if let Some(rest) = input
+        .strip_prefix("~/")
+        .or_else(|| input.strip_prefix("~\\"))
+    {
+        return join_like_node(home, rest);
+    }
+    PathBuf::from(input)
+}
+
+/// Node's `path.join` concatenates its inputs before normalizing. In particular, unlike
+/// `Path::join`, an absolute-looking later segment does not discard the base.
+fn join_like_node(base: &Path, rest: &str) -> PathBuf {
+    if rest.is_empty() {
+        return normalize_like_node(base);
+    }
+    let mut combined = base.as_os_str().to_string_lossy().into_owned();
+    combined.push('/');
+    combined.push_str(rest);
+    normalize_like_node(Path::new(&combined))
+}
+
+fn normalize_like_node(path: &Path) -> PathBuf {
+    let absolute = path.is_absolute();
+    let mut parts: Vec<&OsStr> = Vec::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::RootDir | std::path::Component::Prefix(_) => {}
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                if parts.last().is_some_and(|part| *part != OsStr::new("..")) {
+                    parts.pop();
+                } else if !absolute {
+                    parts.push(OsStr::new(".."));
+                }
+            }
+            std::path::Component::Normal(part) => parts.push(part),
+        }
+    }
+    let mut normalized = if absolute {
+        PathBuf::from("/")
+    } else {
+        PathBuf::new()
+    };
+    for part in parts {
+        normalized.push(part);
+    }
+    if normalized.as_os_str().is_empty() && !absolute {
+        normalized.push(".");
+    }
+    normalized
+}
+
+/// Lexical `path.resolve`: absolute inputs stay absolute, relative inputs resolve against `cwd`,
+/// and `.`/`..` are folded without touching the filesystem.
+fn resolve_like_node(path: &Path, cwd: &Path) -> PathBuf {
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        cwd.join(path)
+    };
+    normalize_like_node(&absolute)
 }
 
 fn account_home() -> Option<PathBuf> {
@@ -618,7 +771,13 @@ fn account_home() -> Option<PathBuf> {
     // SAFETY: getpwuid_r writes into `pwd` and `buf`, both live for this call; `result` is
     // null on failure and otherwise points at `pwd`.
     let rc = unsafe {
-        libc::getpwuid_r(libc::geteuid(), &mut pwd, buf.as_mut_ptr(), buf.len(), &mut result)
+        libc::getpwuid_r(
+            libc::geteuid(),
+            &mut pwd,
+            buf.as_mut_ptr(),
+            buf.len(),
+            &mut result,
+        )
     };
     if rc != 0 || result.is_null() || pwd.pw_dir.is_null() {
         return None;
@@ -630,39 +789,43 @@ fn account_home() -> Option<PathBuf> {
 
 /// Creates `<parent>/t3-l3.XXXXXX` exclusively with mode 0700 and returns its canonical path.
 /// Refuses, before creating anything, a parent that resolves (through any symlink) into any of
-/// `live` (see [`live_installs`]). Fails closed when no live install location is known.
+/// `live` (see [`live_installs`]) or into the independently resolved target of a live root's
+/// `userdata` symlink. Fails closed when the account home cannot be determined.
 pub fn create_fixture_home(parent: &Path, live: &[PathBuf]) -> io::Result<PathBuf> {
-    if live.is_empty() {
+    create_fixture_home_with_account(parent, live, account_home().as_deref())
+}
+
+fn create_fixture_home_with_account(
+    parent: &Path,
+    live: &[PathBuf],
+    account_home: Option<&Path>,
+) -> io::Result<PathBuf> {
+    let Some(account_home) = account_home.filter(|home| valid_account_home(home)) else {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "cannot locate the live T3 install to keep the fixture out of it",
+            "cannot determine the account home needed to keep the fixture out of the live T3 install",
         ));
-    }
+    };
     let parent = parent.canonicalize()?;
+    let cwd = std::env::current_dir()?;
+    let mut roots = vec![account_home.join(".t3")];
     for root in live {
-        let resolved = root.canonicalize().unwrap_or_else(|_| {
-            // Not created yet: resolve the nearest existing ancestor so a symlinked home still
-            // compares by its real path.
-            let mut existing = root.as_path();
-            let mut rest = Vec::new();
-            while let Some(name) = existing.file_name() {
-                rest.push(name.to_owned());
-                existing = existing.parent().unwrap_or(Path::new("/"));
-                if let Ok(real) = existing.canonicalize() {
-                    return rest.iter().rev().fold(real, |acc, n| acc.join(n));
-                }
+        push_unique_path(&mut roots, root.clone());
+    }
+    for root in roots {
+        let root = resolve_like_node(&root, &cwd);
+        for forbidden in [root.clone(), root.join("userdata")] {
+            let resolved = resolve_existing_or_ancestor(&forbidden)?;
+            if parent.starts_with(&resolved) {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    format!(
+                        "temp parent {} is inside the live install {}",
+                        parent.display(),
+                        resolved.display()
+                    ),
+                ));
             }
-            root.clone()
-        });
-        if parent.starts_with(&resolved) {
-            return Err(io::Error::new(
-                io::ErrorKind::PermissionDenied,
-                format!(
-                    "temp parent {} is inside the live install {}",
-                    parent.display(),
-                    resolved.display()
-                ),
-            ));
         }
     }
     let mut template = parent.join("t3-l3.XXXXXX").into_os_string().into_vec();
@@ -674,6 +837,46 @@ pub fn create_fixture_home(parent: &Path, live: &[PathBuf]) -> io::Result<PathBu
     }
     template.pop();
     Ok(PathBuf::from(OsString::from_vec(template)))
+}
+
+/// Canonicalizes `path`. Only when it does not exist, resolves its nearest existing ancestor and
+/// appends the missing components lexically. Every other filesystem error refuses the allocation.
+fn resolve_existing_or_ancestor(path: &Path) -> io::Result<PathBuf> {
+    match path.canonicalize() {
+        Ok(resolved) => return Ok(resolved),
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+
+    let mut missing = Vec::new();
+    let mut cursor = path.to_path_buf();
+    loop {
+        let Some(name) = cursor.file_name() else {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("no existing ancestor for {}", path.display()),
+            ));
+        };
+        missing.push(name.to_owned());
+        let Some(parent) = cursor.parent().map(Path::to_path_buf) else {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("no existing ancestor for {}", path.display()),
+            ));
+        };
+        match parent.canonicalize() {
+            Ok(real) => {
+                return Ok(missing
+                    .iter()
+                    .rev()
+                    .fold(real, |resolved, name| resolved.join(name)));
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                cursor = parent;
+            }
+            Err(error) => return Err(error),
+        }
+    }
 }
 
 /// Everything the fixture server's environment holds: the inherited `PATH` (node, git), a temp
@@ -901,9 +1104,82 @@ mod tests {
         assert_ne!(first, second);
         let mode = std::fs::metadata(&first).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o700);
-        assert_eq!(
-            create_fixture_home(&scratch, &[]).unwrap_err().kind(),
-            io::ErrorKind::PermissionDenied
+        std::fs::remove_dir_all(&scratch).unwrap();
+    }
+
+    #[test]
+    fn fixture_home_refuses_when_the_account_home_is_unknown() {
+        let scratch = unique_scratch("t3-l3-no-account-home");
+        let live = scratch.join("live");
+        std::fs::create_dir(&live).unwrap();
+        let before = entry_names(&scratch);
+        let error = create_fixture_home_with_account(&scratch, &[live], None).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(entry_names(&scratch), before, "no fixture was allocated");
+        std::fs::remove_dir_all(&scratch).unwrap();
+    }
+
+    #[test]
+    fn fixture_home_refuses_canonicalize_errors_other_than_not_found() {
+        let scratch = unique_scratch("t3-l3-canonicalize-error");
+        let account = scratch.join("account");
+        let blocked = scratch.join("blocked");
+        std::fs::create_dir(&account).unwrap();
+        std::os::unix::fs::symlink(&blocked, &blocked).unwrap();
+        let result = create_fixture_home_with_account(
+            &scratch,
+            &[blocked.join("missing").join(".t3")],
+            Some(&account),
+        );
+        let error = result.expect_err("a symlink loop must refuse allocation");
+        assert_ne!(
+            error.kind(),
+            io::ErrorKind::NotFound,
+            "the loop must surface as a non-NotFound canonicalize error"
+        );
+        assert!(
+            entry_names(&scratch)
+                .iter()
+                .all(|name| !name.starts_with("t3-l3.")),
+            "no fixture was allocated"
+        );
+        std::fs::remove_dir_all(&scratch).unwrap();
+    }
+
+    #[test]
+    fn live_installs_normalize_t3code_home_like_the_server() {
+        let scratch = unique_scratch("t3-l3-normalize-home");
+        let account = scratch.join("account");
+        let env_home = scratch.join("env-home");
+        let cwd = scratch.join("cwd");
+        for dir in [&account, &env_home, &cwd] {
+            std::fs::create_dir(dir).unwrap();
+        }
+        for (raw, expected) in [
+            ("~", env_home.clone()),
+            ("~/live", env_home.join("live")),
+            ("~\\live", env_home.join("live")),
+            ("~//nested", env_home.join("nested")),
+            ("~//../sibling", scratch.join("sibling")),
+            (" relative-live ", cwd.join("relative-live")),
+            ("../shared-live", scratch.join("shared-live")),
+        ] {
+            let roots = live_installs_from_inputs(
+                Some(&account),
+                Some(env_home.as_os_str()),
+                Some(OsStr::new(raw)),
+                &cwd,
+            );
+            assert!(
+                roots.contains(&expected),
+                "{raw:?}: {expected:?} missing from {roots:?}"
+            );
+        }
+        let roots =
+            live_installs_from_inputs(Some(&account), None, Some(OsStr::new("~/live")), &cwd);
+        assert!(
+            roots.contains(&account.join("live")),
+            "HOME unset: tilde must use the account home: {roots:?}"
         );
         std::fs::remove_dir_all(&scratch).unwrap();
     }
@@ -912,5 +1188,96 @@ mod tests {
     fn live_installs_ignore_an_overridden_home() {
         let account = account_home().expect("account home");
         assert!(live_installs().contains(&account.join(".t3")));
+    }
+
+    fn unique_scratch(prefix: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("{}-{}-{}", prefix, std::process::id(), uuid()));
+        std::fs::create_dir(&dir).expect("create scratch");
+        dir
+    }
+
+    fn entry_names(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(dir)
+            .expect("read dir")
+            .map(|entry| {
+                entry
+                    .expect("entry")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn home_guard_child_entry() {
+        if std::env::var_os("T3_L3_HOME_GUARD_CHILD").is_none() {
+            return;
+        }
+        let live = PathBuf::from(std::env::var_os("T3_L3_FAKE_LIVE").expect("fake live root"));
+        let userdata =
+            PathBuf::from(std::env::var_os("T3_L3_FAKE_USERDATA").expect("fake userdata target"));
+        let before = entry_names(&userdata);
+        let roots = live_installs();
+        assert!(
+            roots.iter().any(|root| root == &live),
+            "T3CODE_HOME root missing from {roots:?}"
+        );
+        let result = create_fixture_home(&userdata, &roots);
+        assert!(
+            result.is_err(),
+            "allocated inside the live userdata target: {result:?}"
+        );
+        assert_eq!(entry_names(&userdata), before, "live userdata changed");
+    }
+
+    #[test]
+    fn missing_or_overridden_home_still_guards_the_custom_live_install() {
+        for home_case in ["unset", "override"] {
+            let scratch = unique_scratch("t3-l3-home-guard");
+            let live = scratch.join("live");
+            let relocated_userdata = scratch.join("relocated-userdata");
+            std::fs::create_dir(&live).unwrap();
+            std::fs::create_dir(&relocated_userdata).unwrap();
+            std::fs::write(relocated_userdata.join("sentinel"), "live").unwrap();
+            std::os::unix::fs::symlink(&relocated_userdata, live.join("userdata")).unwrap();
+            let overridden_home = scratch.join("overridden-home");
+            std::fs::create_dir(&overridden_home).unwrap();
+
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child
+                .arg("home_guard_child_entry")
+                .arg("--nocapture")
+                .env("T3_L3_HOME_GUARD_CHILD", "1")
+                .env("T3_L3_FAKE_LIVE", &live)
+                .env("T3_L3_FAKE_USERDATA", &relocated_userdata)
+                .env("T3CODE_HOME", &live);
+            if home_case == "unset" {
+                child.env_remove("HOME");
+            } else {
+                child.env("HOME", &overridden_home);
+            }
+            let output = child.output().expect("run home guard child");
+            assert!(
+                output.status.success(),
+                "{home_case}: child failed with {:?}
+stdout:
+{}
+stderr:
+{}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(
+                entry_names(&relocated_userdata),
+                ["sentinel"],
+                "{home_case}: the live userdata tree changed"
+            );
+            std::fs::remove_dir_all(&scratch).unwrap();
+        }
     }
 }

@@ -4,6 +4,7 @@
 //! Every scenario owns its harness: its own temp home, port and server process, so they run in
 //! parallel.
 
+use std::os::unix::ffi::OsStringExt;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -45,13 +46,30 @@ where
     }
 }
 
+fn assert_clean_stop(h: Harness) {
+    let report = h.stop();
+    assert!(
+        report.leftover.is_empty(),
+        "server group survived stop: {:?}",
+        report.leftover
+    );
+    assert!(
+        report.inspection_errors.is_empty(),
+        "process inspection failed during stop: {:?}",
+        report.inspection_errors
+    );
+}
+
 /// 1. boot, ready, authenticated session, `server.probe`, clean stop.
 #[test]
 fn boot_probe_and_clean_stop() {
     let Some(h) = Harness::start() else { return };
     let pid = h.connection().pid;
     assert!(pid > 1);
-    assert!(group_exists(pid), "the server group runs after boot");
+    assert!(
+        group_exists(pid).expect("inspect the server group"),
+        "the server group runs after boot"
+    );
     // The host proved readiness and exchanged the bootstrap token before publishing this.
     assert!(!h.connection().bearer_token.is_empty());
     assert_eq!(h.host().snapshot().active_pid, Some(pid));
@@ -80,7 +98,15 @@ fn boot_probe_and_clean_stop() {
         "server group survived stop: {:?}",
         report.leftover
     );
-    assert!(!group_exists(pid), "the captured group is gone");
+    assert!(
+        report.inspection_errors.is_empty(),
+        "process inspection failed during stop: {:?}",
+        report.inspection_errors
+    );
+    assert!(
+        !group_exists(pid).expect("inspect the captured group"),
+        "the captured group is gone"
+    );
 }
 
 /// 2. typed unary round trips (config, settings, filesystem, projects) and a typed stream.
@@ -156,6 +182,7 @@ fn typed_unary_and_stream_round_trips() {
             other => panic!("first lifecycle item is not a welcome: {}", as_json(&other)),
         }
     });
+    assert_clean_stop(h);
 }
 
 /// 3. a `Replay (dev)` turn on an idle, already-subscribed thread streams its own events — a run
@@ -249,6 +276,7 @@ fn replay_turn_streams_to_completion() {
             "thread {thread_id} listed in the shell snapshot"
         );
     });
+    assert_clean_stop(h);
 }
 
 async fn thread_item<S, T, E>(stream: &mut S) -> Value
@@ -374,6 +402,7 @@ fn dropped_socket_reconnects_and_resubscribes() {
             connections_before + 2
         );
     });
+    assert_clean_stop(h);
 }
 
 /// 5. the server dies: the host reports the exit, backs off, restarts it, and the client comes back.
@@ -419,7 +448,10 @@ fn server_crash_restarts_and_client_reconnects() {
             connection.bearer_token, original_token,
             "the session token survives a restart"
         );
-        assert!(!group_exists(old_pid), "the crashed group is gone");
+        assert!(
+            !group_exists(old_pid).expect("inspect the crashed group"),
+            "the crashed group is gone"
+        );
 
         match until_end(&mut stream).await {
             Some(RpcError::Transport(TransportError::Lost)) => {}
@@ -443,4 +475,96 @@ fn server_crash_restarts_and_client_reconnects() {
         );
         first_lifecycle_item(&replacement).await;
     });
+    assert_clean_stop(h);
+}
+
+/// 6. teardown treats a process-table inspection failure as a stop failure, not as a clean stop,
+///    and dropping the unwinding harness cannot panic a second time.
+#[test]
+fn teardown_inspection_failure_is_reported_once() {
+    if !t3_l3::enabled() {
+        eprintln!("skipped: set T3_L3=1 to run against a real server");
+        return;
+    }
+    let scratch = std::env::temp_dir().join(format!(
+        "t3-l3-teardown-child-{}-{}",
+        std::process::id(),
+        t3_l3::uuid()
+    ));
+    let bin = scratch.join("bin");
+    std::fs::create_dir_all(&bin).expect("create ps shim dir");
+    let shim = bin.join("ps");
+    std::fs::write(&shim, "#!/bin/sh\nexit 42\n").expect("write ps shim");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = std::fs::metadata(&shim).unwrap().permissions();
+        permissions.set_mode(0o700);
+        std::fs::set_permissions(&shim, permissions).unwrap();
+    }
+
+    let original_path = std::env::var_os("PATH").unwrap_or_default();
+    let mut child_path = bin.clone().into_os_string().into_vec();
+    child_path.push(b':');
+    child_path.extend(original_path.into_vec());
+    let child_path = std::ffi::OsString::from_vec(child_path);
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .arg("teardown_inspection_failure_child_entry")
+        .arg("--nocapture")
+        .env("T3_L3", "1")
+        .env("T3_L3_TEARDOWN_CHILD", "1")
+        .env("PATH", child_path)
+        .output()
+        .expect("run teardown child");
+    let _ = std::fs::remove_dir_all(&scratch);
+    assert!(
+        output.status.success(),
+        "teardown child failed with {:?}\nstdout:\n{}\nstderr:\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn teardown_inspection_failure_child_entry() {
+    if std::env::var_os("T3_L3_TEARDOWN_CHILD").is_none() {
+        return;
+    }
+    let Some(h) = Harness::start() else {
+        panic!("teardown child could not start its harness");
+    };
+    let home = h.home().to_path_buf();
+    let report = h.stop();
+    assert!(
+        !report.inspection_errors.is_empty(),
+        "the failing ps must be reported as data: {report:?}"
+    );
+    assert!(
+        report.leftover.is_empty(),
+        "server group survived stop: {:?}",
+        report.leftover
+    );
+    assert!(
+        home.is_dir(),
+        "the fixture home is preserved after an inspection failure"
+    );
+    std::fs::remove_dir_all(&home).expect("remove the preserved fixture home");
+
+    // An unrelated panic unwinds through Harness::drop. Drop must not retry the failing
+    // inspection and panic again; when it is caught here, the fixture is still preserved.
+    let Some(unrelated) = Harness::start() else {
+        panic!("teardown child could not start its second harness");
+    };
+    let unrelated_home = unrelated.home().to_path_buf();
+    let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let _harness = unrelated;
+        panic!("intentional unrelated panic");
+    }));
+    assert!(panic.is_err(), "the intentional panic was caught");
+    assert!(
+        unrelated_home.is_dir(),
+        "the fixture home is preserved after an unwinding panic"
+    );
+    std::fs::remove_dir_all(&unrelated_home).expect("remove the unwinding fixture home");
 }

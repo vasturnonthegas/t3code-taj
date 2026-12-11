@@ -300,7 +300,11 @@ mod tests {
     fn child_env(clear_env: bool) -> String {
         let spec = SpawnSpec {
             program: "/bin/sh".into(),
-            args: vec!["-c".into(), "env".into()],
+            args: vec![
+                "-c".into(),
+                "test -n \"${CARGO_MANIFEST_DIR+x}\" && echo CARGO_MANIFEST_DIR=1; test -n \"${T3_HOST_ENV_PROBE+x}\" && echo T3_HOST_ENV_PROBE=1"
+                    .into(),
+            ],
             cwd: std::env::temp_dir(),
             env_patch: vec![("T3_HOST_ENV_PROBE".into(), Some("1".into()))],
             clear_env,
@@ -326,11 +330,17 @@ mod tests {
         // cargo exports this to every test process; it stands in for any inherited variable.
         assert!(std::env::var_os("CARGO_MANIFEST_DIR").is_some());
         let inherited = child_env(false);
-        assert!(inherited.contains("CARGO_MANIFEST_DIR="), "{inherited}");
+        assert!(inherited.contains("CARGO_MANIFEST_DIR=1"), "{inherited}");
         assert!(inherited.contains("T3_HOST_ENV_PROBE=1"), "{inherited}");
         let cleared = child_env(true);
-        assert!(!cleared.contains("CARGO_MANIFEST_DIR="), "{cleared}");
+        assert!(!cleared.contains("CARGO_MANIFEST_DIR=1"), "{cleared}");
         assert!(cleared.contains("T3_HOST_ENV_PROBE=1"), "{cleared}");
+        for output in [inherited, cleared] {
+            assert!(
+                output.lines().count() <= 2,
+                "the probe reports only presence, not the environment: {output}"
+            );
+        }
     }
 
     #[test]
