@@ -67,6 +67,11 @@ const gateIneligibility = (result) => {
     const { scroll, viewport, memoryIdle } = run ?? {};
     if (run?.seededMessages !== config.messages || run?.dbSha256 !== seed?.dbSha256)
       invalid("copied seed does not match the configured message count and golden hash");
+    // Electron always runs the built server; GPUI silently falls back to the much heavier source entry.
+    if (result.driver === "gpui" && run?.serverEntry?.kind !== "dist")
+      invalid(
+        `server entry was ${run?.serverEntry?.kind ?? "not recorded"}, expected the built apps/server/dist/bin.mjs`,
+      );
     if (!positive(memoryIdle?.rssMb)) invalid("missing or invalid idle RSS");
     if (!positive(memoryIdle?.footprintMb)) invalid("missing or invalid idle footprint");
     if (!positive(scroll?.frameWorkMs?.p95)) invalid("missing or invalid frameWorkMs p95");

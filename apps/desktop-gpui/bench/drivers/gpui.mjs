@@ -7,6 +7,7 @@ import * as NodePath from "node:path";
 import { ControlClient } from "../lib/control-client.mjs";
 import { killTree, sleep, spawnLogged } from "../lib/proc.mjs";
 import { freePort } from "../lib/seed.mjs";
+import { BUILT_SERVER_ENTRY } from "../lib/server-entry.mjs";
 
 const DEFAULT_BINARY = "apps/desktop-gpui/target/release/t3-gpui";
 const SOCKET_NAME = "ctl.sock";
@@ -36,6 +37,16 @@ export const preflight = ({ repoRoot, env = process.env }) => {
     NodeFS.accessSync(bin, NodeFS.constants.X_OK);
   } catch {
     throw new Error(`GPUI app binary at ${bin} is not executable`);
+  }
+  // The app falls back to apps/server/src/bin.ts when the build is missing, which inflates RSS
+  // against Electron's built server and makes the D10 comparison unfair.
+  const serverEntry = NodePath.join(repoRoot, BUILT_SERVER_ENTRY);
+  if (!NodeFS.existsSync(serverEntry)) {
+    throw new Error(
+      `Built server not found at ${serverEntry}. The GPUI app would silently run apps/server/src/bin.ts, ` +
+        "which uses far more memory than the server Electron runs. Build it first: vp run --filter t3 build " +
+        "(vp run build:desktop also does).",
+    );
   }
 };
 

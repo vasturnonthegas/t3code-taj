@@ -39,6 +39,7 @@ const result = (driver) => ({
     coldStartMs: 1000 + i,
     seededMessages: 5000,
     dbSha256: "a".repeat(64),
+    serverEntry: { kind: "dist", entries: ["/repo/apps/server/dist/bin.mjs"] },
     memoryIdle: { rssMb: driver === "gpui" ? 300 : 500, footprintMb: 400 },
     viewport: { width: 1100, height: 780, devicePixelRatio: 2 },
     scroll: {
@@ -109,6 +110,20 @@ for (const driver of ["electron", "gpui"]) {
     }
   });
 }
+
+NodeTest.test("D10 is INVALID when a GPUI run did not launch the built server", () => {
+  for (const serverEntry of [
+    { kind: "src", entries: ["/repo/apps/server/src/bin.ts"] },
+    { kind: "unknown", entries: [] },
+    undefined,
+  ]) {
+    const g = result("gpui");
+    g.runs[2].serverEntry = serverEntry;
+    const verdict = compareResults(result("electron"), g);
+    NodeAssert.equal(verdict.verdict, "INVALID");
+    NodeAssert.match(verdict.text, /run 3: server entry was/);
+  }
+});
 
 NodeTest.test(
   "D10 rejects missing or different golden identities, even with identical requested counts",

@@ -5,17 +5,18 @@ import * as NodeFS from "node:fs";
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import * as NodeURL from "node:url";
 import * as NodeTest from "node:test";
 
 import { ControlClient, ControlError, LineSplitter } from "../lib/control-client.mjs";
 import { createDriver, preflight } from "../drivers/gpui.mjs";
 
 const { after, describe, it } = NodeTest;
-const testDir = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
-const repoRoot = NodePath.resolve(testDir, "../../../..");
 const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3gp-"));
 after(() => NodeFS.rmSync(tmp, { recursive: true, force: true }));
+// The driver's preflight requires the built server, which a test checkout need not have.
+const repoRoot = NodePath.join(tmp, "repo");
+NodeFS.mkdirSync(NodePath.join(repoRoot, "apps/server/dist"), { recursive: true });
+NodeFS.writeFileSync(NodePath.join(repoRoot, "apps/server/dist/bin.mjs"), "");
 
 const hello = { event: "hello", protocol: 1, app: "fake", version: "0", build: "test", pid: 1 };
 
@@ -248,6 +249,19 @@ describe("gpui driver", () => {
     NodeAssert.throws(
       () => preflight({ repoRoot, env: { T3_GPUI_BIN: NodePath.join(tmp, "missing") } }),
       /GPUI app binary not found .*control-socket/,
+    );
+  });
+
+  it("fails fast naming the build command when the built server is absent", () => {
+    const dir = NodeFS.mkdtempSync(NodePath.join(tmp, "nodist-"));
+    const bin = writeFakeApp(dir);
+    NodeAssert.throws(
+      () =>
+        preflight({
+          repoRoot: NodeFS.mkdtempSync(NodePath.join(tmp, "norepo-")),
+          env: { T3_GPUI_BIN: bin },
+        }),
+      /Built server not found .*apps\/server\/dist\/bin\.mjs.*vp run --filter t3 build/,
     );
   });
 

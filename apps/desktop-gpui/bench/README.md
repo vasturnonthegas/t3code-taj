@@ -13,7 +13,7 @@ node apps/desktop-gpui/bench/run.mjs --quick         # 1 launch, short windows, 
 node apps/desktop-gpui/bench/run.mjs --driver gpui --golden <same-golden-dir>
 node apps/desktop-gpui/bench/run.mjs --compare apps/desktop-gpui/bench/baseline-electron.json apps/desktop-gpui/bench/baseline-gpui.json
 node apps/desktop-gpui/bench/report.mjs apps/desktop-gpui/bench/baseline-electron.json   # print one result's gate block
-node --test apps/desktop-gpui/bench/test/gpui-driver.test.mjs                            # driver framing vs a fake socket server
+node --test apps/desktop-gpui/bench/test/*.test.mjs                                      # driver framing vs a fake socket server, gate rules, server-entry check
 ```
 
 `--help` lists the flags and defaults. Everything runs against a throwaway home under `$TMPDIR` (fake `HOME` and
@@ -43,6 +43,11 @@ and **60,000 logical px** of actual movement (half the nominal 20 s × 6,000 px/
 empty or token gestures; they do not assert that all 5,000 messages were displayed. A missing measurement
 invalidates the comparison, not just that run. A max/min idle RSS ratio above 1.25 prints a warning,
 not a different verdict; footprint alongside RSS helps distinguish noisy RSS from a change in memory use.
+
+Electron runs the built `apps/server/dist/bin.mjs`, but the GPUI app silently falls back to `apps/server/src/bin.ts`
+(much more RSS) when that build is missing. The GPUI driver therefore fails fast in preflight without the build
+(`vp run --filter t3 build`), and every run records `serverEntry` from the argv of the app's own process tree;
+anything other than `dist` makes the GPUI result, and so `--compare`, INVALID.
 
 ## Driver contract
 
