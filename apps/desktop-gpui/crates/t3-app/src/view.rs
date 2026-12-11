@@ -62,7 +62,8 @@ struct OpenThread {
     chrome: ThreadChrome,
     stop_sync: AbortHandle,
     _watch: Task<()>,
-    /// The first frame with rows is the thread's "opened" moment for the ready signals.
+    /// The first drawn frame of the thread view showing what it opened to (its first rows, or
+    /// the empty state of a Live thread) is its "opened" moment for the ready signals.
     painted_rows: bool,
     /// `T3_GPUI_THREAD_OPEN` has been printed; it waits for `T3_GPUI_READY`.
     open_announced: bool,
@@ -474,7 +475,7 @@ impl AppView {
     // ---- ready signals and bench ---------------------------------------------------------
 
     /// The app is interactive once the shell is live and something is on screen: a sidebar row
-    /// (or the empty-list notice when there are none), and, with a thread open, its first rows.
+    /// (or the empty-list notice when there are none), and, with a thread open, its opened frame.
     /// `SyncStatus::Live` alone says nothing about what has been painted.
     fn is_interactive(&self) -> bool {
         let sidebar_ready = if self.sidebar.is_empty() {
@@ -1179,14 +1180,16 @@ impl Render for AppView {
             cx.on_next_frame(window, |this, window, cx| this.emit_ready(window, cx));
             // Whether the frame just drawn made the app interactive is only known after it:
             // check again next frame without waiting for another change.
-            if !self.ready_sent && !self.is_interactive() {
+            // A thread covered by another phase cannot become painted until that phase clears,
+            // and the phase change renders again, so do not spin frames meanwhile.
+            if !self.ready_sent && !self.is_interactive() && (self.open.is_none() || thread_shown) {
                 cx.on_next_frame(window, |_, _, cx| cx.notify());
             }
         }
         if self
             .open
             .as_ref()
-            .is_some_and(|o| !o.painted_rows && o.chrome.shows_opened())
+            .is_some_and(|o| thread_shown && !o.painted_rows && o.chrome.shows_opened())
         {
             cx.on_next_frame(window, |this, window, cx| {
                 this.after_thread_painted(window, cx)
