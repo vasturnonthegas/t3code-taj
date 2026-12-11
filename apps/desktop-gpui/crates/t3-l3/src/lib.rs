@@ -1190,11 +1190,10 @@ mod tests {
         assert!(live_installs().contains(&account.join(".t3")));
     }
 
-    fn unique_scratch(prefix: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("{}-{}-{}", prefix, std::process::id(), uuid()));
-        std::fs::create_dir(&dir).expect("create scratch");
-        dir
+    /// Test scratch goes through the same live-install guard as fixtures.
+    fn unique_scratch(_prefix: &str) -> PathBuf {
+        create_fixture_home(&std::env::temp_dir(), &live_installs())
+            .expect("create guarded scratch")
     }
 
     fn entry_names(dir: &Path) -> Vec<String> {

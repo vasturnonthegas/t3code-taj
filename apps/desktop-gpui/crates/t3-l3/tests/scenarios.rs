@@ -486,11 +486,8 @@ fn teardown_inspection_failure_is_reported_once() {
         eprintln!("skipped: set T3_L3=1 to run against a real server");
         return;
     }
-    let scratch = std::env::temp_dir().join(format!(
-        "t3-l3-teardown-child-{}-{}",
-        std::process::id(),
-        t3_l3::uuid()
-    ));
+    let scratch = t3_l3::create_fixture_home(&std::env::temp_dir(), &t3_l3::live_installs())
+        .expect("create guarded scratch");
     let bin = scratch.join("bin");
     std::fs::create_dir_all(&bin).expect("create ps shim dir");
     let shim = bin.join("ps");
