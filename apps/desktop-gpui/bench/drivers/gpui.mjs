@@ -204,6 +204,7 @@ export const createDriver = ({
         scrollHeightBeforePx: first.contentHeight,
         scrollHeightAfterPx: first.contentHeight,
         frameWorkMs: [],
+        frameWorkMethod: null,
         frameIntervalMs: [],
         gpuTimeMs: [],
         scrolledPx: 0,
@@ -218,6 +219,11 @@ export const createDriver = ({
           velocityPxPerSec: GESTURE_SPEED_PX_PER_S,
           source: "wheel",
         });
+        if (result.frameWorkMethod != null) {
+          if (out.frameWorkMethod !== null && out.frameWorkMethod !== result.frameWorkMethod)
+            throw new Error("GPUI scroll gestures reported different frameWorkMethod values");
+          out.frameWorkMethod = result.frameWorkMethod;
+        }
         out.frameWorkMs.push(...result.frameWorkMs);
         out.frameIntervalMs.push(...result.frameIntervalMs);
         out.gpuTimeMs.push(...(result.gpuTimeMs ?? []).filter((value) => value !== null));
@@ -255,7 +261,11 @@ export const createDriver = ({
         { target: "composer", text, gapMs: KEY_GAP_MS, maxPaintWaitMs: KEY_MAX_PAINT_WAIT_MS },
         { timeoutMs: count * (KEY_GAP_MS + KEY_MAX_PAINT_WAIT_MS) + 10_000 },
       );
-      return { latenciesMs: result.latenciesMs, timedOut: result.timedOut };
+      return {
+        latenciesMs: result.latenciesMs,
+        timedOut: result.timedOut,
+        frameWorkMethod: result.frameWorkMethod ?? null,
+      };
     },
 
     async close() {

@@ -173,7 +173,7 @@ describe("ControlClient framing", () => {
 
 // A stand-in app: a shell script that execs node on a fake that serves the protocol on the
 // socket named by T3_GPUI_CONTROL_SOCKET.
-const writeFakeApp = (dir, { serve = true } = {}) => {
+const writeFakeApp = (dir, { serve = true, frameWorkMethod } = {}) => {
   const script = NodePath.join(dir, "fake-app.mjs");
   NodeFS.writeFileSync(
     script,
@@ -193,9 +193,9 @@ const handlers = {
   scroll: (p) => {
     const frames = 5;
     state.offsetY = Math.max(0, Math.min(state.contentHeight - state.viewportHeight, state.offsetY + p.distancePx));
-    return { scrolledPx: Math.abs(p.distancePx), frames, frameWorkMs: [1, 2, 3, 4, 5], frameIntervalMs: [8, 8, 8, 8, 8], gpuTimeMs: [0.5, null, 0.5, 0.5, 0.5], contentHeightAfterPx: state.contentHeight };
+    return { frameWorkMethod: ${JSON.stringify(frameWorkMethod)}, scrolledPx: Math.abs(p.distancePx), frames, frameWorkMs: [1, 2, 3, 4, 5], frameIntervalMs: [8, 8, 8, 8, 8], gpuTimeMs: [0.5, null, 0.5, 0.5, 0.5], contentHeightAfterPx: state.contentHeight };
   },
-  type: (p) => ({ latenciesMs: Array.from(p.text, (_, i) => i === 1 ? 500 : 3), timedOut: [1] }),
+  type: (p) => ({ frameWorkMethod: ${JSON.stringify(frameWorkMethod)}, latenciesMs: Array.from(p.text, (_, i) => i === 1 ? 500 : 3), timedOut: [1] }),
 };
 const server = Net.createServer((socket) => {
   socket.setEncoding("utf8");
@@ -265,39 +265,43 @@ describe("gpui driver", () => {
     );
   });
 
-  it("drives the whole contract against a fake app", async () => {
-    const dir = NodeFS.mkdtempSync(NodePath.join(tmp, "app-"));
-    const bin = writeFakeApp(dir);
-    const runDir = NodeFS.mkdtempSync(NodePath.join(tmp, "run-"));
-    const driver = createDriver({ repoRoot, runDir, env: { ...process.env, T3_GPUI_BIN: bin } });
-    try {
-      NodeAssert.ok(Number.isInteger(await driver.launch()));
-      NodeAssert.ok((await driver.waitInteractive()) > 0);
-      NodeAssert.equal(driver.interactiveMs, 100);
-      NodeAssert.deepEqual(await driver.viewport(), {
-        width: 1100,
-        height: 780,
-        devicePixelRatio: 2,
-      });
-      NodeAssert.equal(await driver.displayHz(), 120);
-      NodeAssert.ok((await driver.openBigThread()) >= 0);
-      const scroll = await driver.scroll({ durationMs: 300 });
-      NodeAssert.equal(scroll.startedAtBottom, true);
-      NodeAssert.ok(scroll.gestures >= 1);
-      NodeAssert.equal(scroll.frameWorkMs.length, scroll.gestures * 5);
-      NodeAssert.equal(scroll.frameIntervalMs.length, scroll.gestures * 5);
-      NodeAssert.equal(scroll.gpuTimeMs.length, scroll.gestures * 4);
-      // Three full gestures up, then a short one to the top (fewer than 6,000 px remained).
-      NodeAssert.ok(scroll.scrolledPx > 6000 && scroll.scrolledPx <= scroll.gestures * 6000);
-      const keys = await driver.typeKeys({ count: 10 });
-      NodeAssert.equal(keys.latenciesMs.length, 10);
-      NodeAssert.deepEqual(keys.timedOut, [1]);
-      NodeAssert.equal(driver.versions.gpui, "fake");
-      NodeAssert.equal(driver.versions.protocol, 1);
-    } finally {
-      await driver.close();
-    }
-  });
+  for (const frameWorkMethod of ["display-sync-off", undefined]) {
+    it(`drives the whole contract with frameWorkMethod ${frameWorkMethod}`, async () => {
+      const dir = NodeFS.mkdtempSync(NodePath.join(tmp, "app-"));
+      const bin = writeFakeApp(dir, { frameWorkMethod });
+      const runDir = NodeFS.mkdtempSync(NodePath.join(tmp, "run-"));
+      const driver = createDriver({ repoRoot, runDir, env: { ...process.env, T3_GPUI_BIN: bin } });
+      try {
+        NodeAssert.ok(Number.isInteger(await driver.launch()));
+        NodeAssert.ok((await driver.waitInteractive()) > 0);
+        NodeAssert.equal(driver.interactiveMs, 100);
+        NodeAssert.deepEqual(await driver.viewport(), {
+          width: 1100,
+          height: 780,
+          devicePixelRatio: 2,
+        });
+        NodeAssert.equal(await driver.displayHz(), 120);
+        NodeAssert.ok((await driver.openBigThread()) >= 0);
+        const scroll = await driver.scroll({ durationMs: 300 });
+        NodeAssert.equal(scroll.startedAtBottom, true);
+        NodeAssert.equal(scroll.frameWorkMethod, frameWorkMethod ?? null);
+        NodeAssert.ok(scroll.gestures >= 1);
+        NodeAssert.equal(scroll.frameWorkMs.length, scroll.gestures * 5);
+        NodeAssert.equal(scroll.frameIntervalMs.length, scroll.gestures * 5);
+        NodeAssert.equal(scroll.gpuTimeMs.length, scroll.gestures * 4);
+        // Three full gestures up, then a short one to the top (fewer than 6,000 px remained).
+        NodeAssert.ok(scroll.scrolledPx > 6000 && scroll.scrolledPx <= scroll.gestures * 6000);
+        const keys = await driver.typeKeys({ count: 10 });
+        NodeAssert.equal(keys.latenciesMs.length, 10);
+        NodeAssert.equal(keys.frameWorkMethod, frameWorkMethod ?? null);
+        NodeAssert.deepEqual(keys.timedOut, [1]);
+        NodeAssert.equal(driver.versions.gpui, "fake");
+        NodeAssert.equal(driver.versions.protocol, 1);
+      } finally {
+        await driver.close();
+      }
+    });
+  }
 
   it("reports an app that exits or never opens the socket, with its output", async () => {
     const dir = NodeFS.mkdtempSync(NodePath.join(tmp, "app-"));
