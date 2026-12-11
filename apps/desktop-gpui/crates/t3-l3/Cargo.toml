@@ -10,7 +10,7 @@ description = "L3 integration harness: t3-server-host + t3-client against a real
 [dependencies]
 t3-client = { path = "../t3-client" }
 t3-contracts = { path = "../t3-contracts" }
-t3-server-host = { path = "../t3-server-host" }
+t3-server-host = { path = "../t3-server-host", features = ["test-support"] }
 async-io.workspace = true
 futures.workspace = true
 libc.workspace = true

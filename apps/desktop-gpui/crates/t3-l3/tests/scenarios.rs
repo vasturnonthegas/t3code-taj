@@ -4,6 +4,7 @@
 //! Every scenario owns its harness: its own temp home, port and server process, so they run in
 //! parallel.
 
+use std::sync::mpsc;
 use std::time::Duration;
 
 use futures::StreamExt;
@@ -72,7 +73,8 @@ fn boot_probe_and_clean_stop() {
     ));
 
     let report = h.stop();
-    assert_eq!(report.pids, vec![pid]);
+    // More than one pid only when boot retried a taken port.
+    assert!(report.pids.contains(&pid), "{:?}", report.pids);
     assert!(
         report.leftover.is_empty(),
         "server group survived stop: {:?}",
@@ -156,7 +158,9 @@ fn typed_unary_and_stream_round_trips() {
     });
 }
 
-/// 3. a `Replay (dev)` turn streams its thread events to completion through a typed stream.
+/// 3. a `Replay (dev)` turn on an idle, already-subscribed thread streams its own events — a run
+///    for that message reaching `completed` and an assistant message with text — through a typed
+///    stream.
 #[test]
 fn replay_turn_streams_to_completion() {
     let Some(h) = Harness::start() else { return };
@@ -164,68 +168,76 @@ fn replay_turn_streams_to_completion() {
         let session = h.session().await;
         let (project_id, _) = h.create_project(&session, "replay").await;
         let thread_id = h
-            .launch_replay_thread(&session, &project_id, "Replay turn", "hello", "showcase")
+            .create_replay_thread(&session, &project_id, "Replay turn", "showcase")
             .await;
 
         let payload = serde_json::from_value(json!({"threadId": thread_id})).unwrap();
         let mut stream = session.stream::<OrchestrationSubscribeThread>(&payload);
-        let mut saw_snapshot = false;
+        let snapshot = thread_item(&mut stream).await;
+        assert_eq!(
+            snapshot["kind"], "snapshot",
+            "the stream starts with a snapshot"
+        );
+        let projection = &snapshot["projection"];
+        assert_eq!(
+            projection["thread"]["id"],
+            thread_id.as_str(),
+            "{projection}"
+        );
+        for idle in ["runs", "messages"] {
+            assert_eq!(
+                projection[idle].as_array().map(Vec::len),
+                Some(0),
+                "the thread is idle before the turn: {idle} in {projection}"
+            );
+        }
+
+        // Only now start the turn, so every event below is streamed, not replayed in a snapshot.
+        let message_id = h.send_message(&session, &thread_id, "hello").await;
         let mut sequences = Vec::new();
-        let mut statuses = Vec::new();
+        let mut run_id: Option<String> = None;
         let mut assistant_text = String::new();
-        let mut completed = false;
-        while !completed {
-            let item = within("a thread stream item", 90, stream.next())
-                .await
-                .expect("thread stream ended before the turn completed")
-                .expect("thread stream item");
-            let item = as_json(&item);
-            match item["kind"].as_str() {
-                Some("snapshot") => {
-                    saw_snapshot = true;
-                    // The turn can finish before we subscribe.
-                    completed = item["projection"]["runs"]
-                        .as_array()
-                        .is_some_and(|runs| runs.iter().any(|r| r["status"] == "completed"));
-                    assistant_text.push_str("(snapshot)");
-                }
-                Some("event") => {
-                    sequences.push(item["sequence"].as_u64().expect("sequence"));
-                    let event = &item["event"];
-                    let payload = &event["payload"];
-                    match event["type"].as_str() {
-                        Some("run.updated") => {
-                            let status = payload["status"].as_str().unwrap_or_default().to_owned();
-                            completed = status == "completed";
-                            statuses.push(status);
-                        }
-                        Some("message.updated") if payload["role"] == "assistant" => {
-                            assistant_text =
-                                payload["text"].as_str().unwrap_or_default().to_owned();
+        loop {
+            let item = thread_item(&mut stream).await;
+            assert_eq!(
+                item["kind"], "event",
+                "only events after the snapshot: {item}"
+            );
+            sequences.push(item["sequence"].as_u64().expect("sequence"));
+            let event = &item["event"];
+            let payload = &event["payload"];
+            match event["type"].as_str() {
+                Some("run.created" | "run.updated")
+                    if payload["userMessageId"] == message_id.as_str() =>
+                {
+                    run_id = payload["id"].as_str().map(str::to_owned);
+                    match payload["status"].as_str() {
+                        Some("completed") => break,
+                        Some("failed" | "interrupted" | "cancelled" | "rolled_back") => {
+                            panic!("the replay run ended badly: {payload}")
                         }
                         _ => {}
                     }
                 }
+                Some("message.updated")
+                    if payload["role"] == "assistant"
+                        && run_id.is_some()
+                        && payload["runId"].as_str() == run_id.as_deref() =>
+                {
+                    assistant_text = payload["text"].as_str().unwrap_or_default().to_owned();
+                }
                 _ => {}
             }
         }
-        assert!(saw_snapshot, "the stream starts with a snapshot");
+        assert!(run_id.is_some());
+        assert!(
+            !assistant_text.trim().is_empty(),
+            "the run streamed an assistant message with text"
+        );
         assert!(
             sequences.windows(2).all(|w| w[0] < w[1]),
             "events arrive in order: {sequences:?}"
         );
-        if !sequences.is_empty() {
-            assert!(
-                sequences.len() >= 5,
-                "a replayed turn streams many events, got {}",
-                sequences.len()
-            );
-            assert_eq!(statuses.last().map(String::as_str), Some("completed"));
-            assert!(
-                !assistant_text.is_empty(),
-                "the assistant message streamed text"
-            );
-        }
         // The shell stream sees the thread too.
         let snapshot = h.shell_snapshot(&session).await;
         assert!(
@@ -237,6 +249,19 @@ fn replay_turn_streams_to_completion() {
             "thread {thread_id} listed in the shell snapshot"
         );
     });
+}
+
+async fn thread_item<S, T, E>(stream: &mut S) -> Value
+where
+    S: futures::Stream<Item = Result<T, E>> + Unpin,
+    T: serde::Serialize,
+    E: std::fmt::Debug,
+{
+    let item = within("a thread stream item", 90, stream.next())
+        .await
+        .expect("thread stream ended before the turn completed")
+        .expect("thread stream item");
+    as_json(&item)
 }
 
 /// 4. the socket drops mid-request and mid-stream. In-flight work resolves Lost and is never
@@ -259,44 +284,34 @@ fn dropped_socket_reconnects_and_resubscribes() {
             .expect("item");
 
         // The server applies this request, but its reply is held back, then the socket drops.
-        let workspace = h.home().join("workspaces").join("inflight");
-        std::fs::create_dir_all(&workspace).unwrap();
-        let project_id = format!("inflight-{}", h.connection().pid);
+        let workspace = h.fixture_dir();
+        let project_id = t3_l3::uuid();
+        let command_id = t3_l3::uuid();
         let create = serde_json::from_value(json!({
             "type": "project.create",
-            "commandId": format!("cmd-{project_id}"),
+            "commandId": command_id,
             "projectId": project_id,
             "title": "inflight",
             "workspaceRoot": workspace.to_string_lossy(),
         }))
         .unwrap();
         h.proxied(index, |_, proxy| proxy.hold_replies(true));
+        let (settled, outcome) = mpsc::channel();
         let writer = session.clone();
-        let call = std::thread::spawn(move || {
-            async_io::block_on(writer.call::<ProjectsMutate>(&create)).map(|_| ())
+        std::thread::spawn(move || {
+            let _ = settled
+                .send(async_io::block_on(writer.call::<ProjectsMutate>(&create)).map(|_| ()));
         });
-        // Wait until the server has really applied the request (seen through the direct client).
-        let applied = async {
-            loop {
-                let snapshot = h.shell_snapshot(&direct).await;
-                if snapshot["projects"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|p| p["id"] == project_id.as_str())
-                {
-                    break;
-                }
-                async_io::Timer::after(Duration::from_millis(100)).await;
-            }
-        };
-        within("the server applies the held request", 30, applied).await;
+        // The server really applied it: the direct client's shell subscription lists it.
+        h.await_project(&direct, &project_id, 30).await;
 
         h.proxied(index, |_, proxy| {
             proxy.sever();
             proxy.hold_replies(false);
         });
-        let outcome = call.join().expect("call thread");
+        let outcome = outcome
+            .recv_timeout(Duration::from_secs(30))
+            .expect("the in-flight call settles");
         assert!(
             matches!(outcome, Err(RpcError::Transport(TransportError::Lost))),
             "the in-flight call resolves Lost, got {outcome:?}"
@@ -319,20 +334,41 @@ fn dropped_socket_reconnects_and_resubscribes() {
             .await
             .expect("probe on the new session");
 
-        // Resubscribe: the stream works again on the new session.
+        // Resubscribe: the stream works again on the new session. Its answer is also the barrier:
+        // the proxy records client messages before forwarding them, so anything the client sent
+        // on the new socket before this subscription is already recorded.
         first_lifecycle_item(&replacement).await;
 
-        // Never resent: the project exists exactly once and the client reconnected once.
-        async_io::Timer::after(Duration::from_millis(500)).await;
+        // Never resent: across both sockets the client sent this command exactly once.
+        let sent = h.proxied(index, |_, proxy| {
+            let errors = proxy.decode_errors();
+            assert!(errors.is_empty(), "undecodable client frames: {errors:?}");
+            proxy.client_messages()
+        });
+        let creates: Vec<_> = sent
+            .iter()
+            .filter(|m| {
+                m.envelope["tag"] == "projects.mutate"
+                    && m.envelope["payload"]["commandId"] == command_id.as_str()
+            })
+            .collect();
+        assert_eq!(creates.len(), 1, "sent once, never resent: {creates:?}");
+        let first_socket = creates[0].connection;
+        assert!(
+            sent.iter()
+                .any(|m| m.connection > first_socket
+                    && m.envelope["tag"] == "subscribeServerLifecycle"),
+            "the decoder saw the replacement socket's traffic"
+        );
         let snapshot = h.shell_snapshot(&replacement).await;
         let count = snapshot["projects"]
             .as_array()
             .unwrap()
             .iter()
-            .filter(|p| p["title"] == "inflight")
+            .filter(|p| p["id"] == project_id.as_str())
             .count();
-        assert_eq!(count, 1, "the lost request was applied once, not resent");
-        // One reconnect: a discovery request and one socket, nothing resent on its own.
+        assert_eq!(count, 1);
+        // One reconnect: a discovery request and one socket.
         assert_eq!(
             h.proxied(index, |_, proxy| proxy.accepted()),
             connections_before + 2
@@ -379,7 +415,6 @@ fn server_crash_restarts_and_client_reconnects() {
             unreachable!()
         };
         assert_ne!(connection.pid, old_pid, "a new server process");
-        h.capture_pid(connection.pid);
         assert_eq!(
             connection.bearer_token, original_token,
             "the session token survives a restart"

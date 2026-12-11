@@ -11,13 +11,16 @@
 //! } // dropping `h` stops the server and removes the temp home
 //! ```
 //!
-//! Every harness owns a fresh T3 home under `$TMPDIR`, its own server on its own port, and
-//! signals only the process ids `t3-server-host` reported for children it spawned. It never
-//! touches `~/.t3`. See `README.md`.
+//! Every harness owns a fresh T3 home under `$TMPDIR` and its own server on its own port. It
+//! never signals a process itself: crashes go through the host's guarded handle, and stopping
+//! relies on the host's sweep-before-reap. It never touches `~/.t3`. See `README.md`.
 
 pub mod proxy;
 
+use std::ffi::OsString;
 use std::future::Future;
+use std::io;
+use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
@@ -27,7 +30,9 @@ use std::time::{Duration, Instant};
 
 use futures::FutureExt;
 use serde_json::{Value, json};
-use t3_client::methods::{OrchestrationLaunchThread, OrchestrationSubscribeShell, ProjectsMutate};
+use t3_client::methods::{
+    OrchestrationDispatchCommand, OrchestrationSubscribeShell, ProjectsMutate,
+};
 use t3_client::{Auth, ConnectionState, Session, SessionConfig, Supervisor, SupervisorConfig};
 use t3_server_host::{Connection, HostEvent, ServerHost, ServerHostConfig, ServerLayout};
 
@@ -39,6 +44,7 @@ pub const ENABLE_ENV: &str = "T3_L3";
 pub const KEEP_ENV: &str = "T3_L3_KEEP";
 
 const READY_TIMEOUT: Duration = Duration::from_secs(240);
+const PORT_ATTEMPTS: usize = 5;
 
 pub fn enabled() -> bool {
     std::env::var(ENABLE_ENV).as_deref() == Ok("1")
@@ -67,10 +73,12 @@ pub struct Options {
     pub seed_state_db: Option<PathBuf>,
 }
 
+#[derive(Clone, Debug)]
 pub struct StopReport {
-    /// Server pids this harness captured over its lifetime.
+    /// Server pids the host reported over this harness's lifetime.
     pub pids: Vec<u32>,
-    /// Captured pids whose process group still existed after the stop.
+    /// Reported pids whose process group still existed after the host stopped. Report only: the
+    /// harness never signals them, because after the host reaped a leader its pgid may be reused.
     pub leftover: Vec<u32>,
 }
 
@@ -82,10 +90,12 @@ pub struct Harness {
     host: Option<ServerHost>,
     events: Receiver<HostEvent>,
     seen: Mutex<Vec<HostEvent>>,
-    pids: Mutex<Vec<u32>>,
     environment_id: String,
     connection: Connection,
     proxies: Mutex<Vec<(Supervisor, Proxy)>>,
+    report: Option<StopReport>,
+    /// `stop()` handed the report to the caller, who asserts on it; Drop then only cleans up.
+    report_returned: bool,
 }
 
 impl Harness {
@@ -104,37 +114,53 @@ impl Harness {
 
     fn boot(options: Options) -> Self {
         let home = prepare_home(&options);
-        let config = host_config(&home, free_port());
-
-        let host = ServerHost::launch(config).expect("launch server host");
-        let events = host.events();
-        let connection = match host.wait_ready(READY_TIMEOUT) {
-            Ok(connection) => connection,
-            Err(error) => panic!(
-                "server did not become ready: {error}\nlog: {}",
-                home.join("server-output.log").display()
-            ),
+        let log = home.join("server-output.log");
+        let mut seen = Vec::new();
+        let mut attempt = 0;
+        // The server cannot bind port 0 (the bootstrap's PortSchema starts at 1), so a probed port
+        // can still be taken before the server binds it. Then the run fails with EADDRINUSE and
+        // the harness retries on a fresh port instead of letting the host restart onto it.
+        let (host, events, connection) = loop {
+            attempt += 1;
+            let log_start = std::fs::metadata(&log).map_or(0, |m| m.len());
+            let host =
+                ServerHost::launch(host_config(&home, free_port())).expect("launch server host");
+            let events = host.events();
+            match wait_boot(&events, &mut seen, &log, log_start) {
+                Boot::Ready(connection) => break (host, events, connection),
+                Boot::AddrInUse if attempt < PORT_ATTEMPTS => {
+                    eprintln!("l3: port {} was taken; retrying", host.port());
+                    host.shutdown();
+                }
+                Boot::AddrInUse => panic!("no free port after {attempt} attempts"),
+                Boot::Failed(reason) => {
+                    panic!(
+                        "server did not become ready: {reason}\nlog: {}",
+                        log.display()
+                    )
+                }
+            }
         };
 
         let (client, environment_id) = connect_client(&connection.http_base_url, &connection);
-        let harness = Self {
+        eprintln!(
+            "l3 home {} server pid {} port {}",
+            home.display(),
+            connection.pid,
+            host.port()
+        );
+        Self {
             home,
             client: Some(client),
             host: Some(host),
             events,
-            seen: Mutex::new(Vec::new()),
-            pids: Mutex::new(vec![connection.pid]),
+            seen: Mutex::new(seen),
             environment_id,
             connection,
             proxies: Mutex::new(Vec::new()),
-        };
-        eprintln!(
-            "l3 home {} server pid {} port {}",
-            harness.home.display(),
-            harness.connection.pid,
-            harness.host().port()
-        );
-        harness
+            report: None,
+            report_returned: false,
+        }
     }
 
     pub fn home(&self) -> &Path {
@@ -157,13 +183,6 @@ impl Harness {
 
     pub fn environment_id(&self) -> &str {
         &self.environment_id
-    }
-
-    /// The current server pid, as reported by the host for the child it spawned.
-    pub fn server_pid(&self) -> u32 {
-        self.host()
-            .connection()
-            .map_or(self.connection.pid, |connection| connection.pid)
     }
 
     pub fn block_on<T>(&self, future: impl Future<Output = T>) -> T {
@@ -223,23 +242,12 @@ impl Harness {
         }
     }
 
-    /// Records a pid that came from a host event, so teardown checks it too.
-    pub fn capture_pid(&self, pid: u32) {
-        let mut pids = self.pids.lock().unwrap_or_else(|e| e.into_inner());
-        if !pids.contains(&pid) {
-            pids.push(pid);
-        }
-    }
-
-    /// SIGKILLs the current server's process group (a crash, as far as the host can tell). Only
-    /// ever signals the pid the host spawned.
+    /// SIGKILLs the live server's process group through the host, which delivers it only while
+    /// the group leader is unreaped (a crash, as far as the host can tell). Returns that pid.
     pub fn crash_server(&self) -> u32 {
-        let pid = self.server_pid();
-        self.capture_pid(pid);
-        assert!(pid > 1, "refusing to signal pid {pid}");
-        let rc = unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
-        assert_eq!(rc, 0, "kill -KILL of the server group {pid} failed");
-        pid
+        self.host()
+            .signal_active_group(libc::SIGKILL)
+            .expect("a live, unreaped server group to crash")
     }
 
     /// A second client that reaches the server through a [`Proxy`] the scenario controls.
@@ -274,23 +282,37 @@ impl Harness {
         .expect("proxied session")
     }
 
-    /// Creates a git workspace under the home and a project for it. Returns `(project_id, workspace)`.
+    /// A new, empty directory under the fixture home, named by a generated id.
+    pub fn fixture_dir(&self) -> PathBuf {
+        let parent = self.home.join("workspaces");
+        std::fs::create_dir_all(&parent).expect("create workspaces dir");
+        let dir = parent.join(uuid());
+        std::fs::create_dir(&dir).expect("create fixture dir");
+        let canonical = dir.canonicalize().expect("canonical fixture dir");
+        assert!(
+            canonical.starts_with(&self.home),
+            "fixture dir {} escapes the fixture home {}",
+            canonical.display(),
+            self.home.display()
+        );
+        canonical
+    }
+
+    /// Creates a git workspace in a fresh fixture dir and a project titled `title` for it.
+    /// Returns `(project_id, workspace)`.
     pub async fn create_project(&self, session: &Session, title: &str) -> (String, PathBuf) {
-        let workspace = self.home.join("workspaces").join(title);
-        std::fs::create_dir_all(&workspace).expect("create workspace");
+        let workspace = self.fixture_dir();
         std::fs::write(workspace.join("README.md"), "l3\n").expect("write README");
         let git = |args: &[&str]| {
-            let status = Command::new("git")
-                .args(["-c", "user.name=l3", "-c", "user.email=l3@example.invalid"])
+            let status = isolated_git(&self.home)
                 .args(args)
                 .current_dir(&workspace)
-                .env_remove("GIT_DIR")
                 .status()
                 .expect("run git");
             assert!(status.success(), "git {args:?}");
         };
         git(&["init", "--quiet", "--initial-branch=main"]);
-        git(&["add", "--all"]);
+        git(&["add", "--", "README.md"]);
         git(&["commit", "--quiet", "--message", "Initial commit"]);
         let project_id = uuid();
         let payload = json!({
@@ -308,74 +330,104 @@ impl Harness {
         (project_id, workspace)
     }
 
-    /// Launches a thread on the free `Replay (dev)` provider and plays `message` as its first
-    /// turn. Retries while the replay provider still advertises only its placeholder model.
-    pub async fn launch_replay_thread(
+    /// Creates an idle thread on the free `Replay (dev)` provider. Returns its id.
+    pub async fn create_replay_thread(
         &self,
         session: &Session,
         project_id: &str,
         title: &str,
-        message: &str,
         replay_model: &str,
     ) -> String {
-        let payload = json!({
-            "commandId": uuid(),
-            "projectId": project_id,
-            "title": title,
-            "modelSelection": {"instanceId": "devReplay", "model": replay_model},
-            "runtimeMode": "full-access",
-            "interactionMode": "default",
-            "workspaceStrategy": {"type": "root"},
-            "initialMessage": {"text": message, "attachments": []},
-        });
-        let payload: <OrchestrationLaunchThread as t3_client::RpcMethod>::Payload =
-            serde_json::from_value(payload).expect("launchThread payload");
-        let deadline = Instant::now() + Duration::from_secs(60);
-        loop {
-            match session.call::<OrchestrationLaunchThread>(&payload).await {
-                Ok(launched) => {
-                    return serde_json::to_value(&launched).expect("encode")["threadId"]
-                        .as_str()
-                        .expect("threadId")
-                        .to_owned();
-                }
-                Err(error) => {
-                    let text = format!("{error:?}");
-                    assert!(
-                        Instant::now() < deadline,
-                        "launchThread kept failing: {text}"
-                    );
-                    async_io::Timer::after(Duration::from_millis(250)).await;
-                }
-            }
-        }
+        let thread_id = uuid();
+        dispatch(
+            session,
+            json!({
+                "type": "thread.create",
+                "commandId": uuid(),
+                "threadId": thread_id,
+                "projectId": project_id,
+                "title": title,
+                "createdBy": "user",
+                "creationSource": "web",
+                "modelSelection": {"instanceId": "devReplay", "model": replay_model},
+                "runtimeMode": "full-access",
+                "interactionMode": "default",
+                "branch": null,
+                "worktreePath": null,
+            }),
+        )
+        .await;
+        thread_id
+    }
+
+    /// Sends `text` as a user message, which starts a turn. Returns the message id.
+    pub async fn send_message(&self, session: &Session, thread_id: &str, text: &str) -> String {
+        let message_id = uuid();
+        dispatch(
+            session,
+            json!({
+                "type": "message.dispatch",
+                "commandId": uuid(),
+                "threadId": thread_id,
+                "messageId": message_id,
+                "text": text,
+                "attachments": [],
+                "createdBy": "user",
+                "creationSource": "web",
+                "dispatchMode": {"type": "start_immediately"},
+            }),
+        )
+        .await;
+        message_id
     }
 
     /// The first `snapshot` item of a typed `orchestration.subscribeShell` stream, as JSON
     /// (`projects`, `threads`, ...). The stream is dropped, which interrupts it.
     pub async fn shell_snapshot(&self, session: &Session) -> Value {
-        use futures::StreamExt;
-        let payload = serde_json::from_value(json!({})).expect("subscribeShell payload");
-        let mut stream = session.stream::<OrchestrationSubscribeShell>(&payload);
+        let mut stream = shell_stream(session);
         loop {
-            let item = within("shell snapshot", 30, stream.next())
-                .await
-                .expect("shell stream ended before its snapshot")
-                .expect("shell stream item");
-            let item = serde_json::to_value(&item).expect("encode shell item");
+            let item = next_shell_item(&mut stream).await;
             if item["kind"] == "snapshot" {
                 return item["snapshot"].clone();
             }
         }
     }
 
-    /// Stops the client, then the server, and reports whether any captured process group
-    /// survived. Dropping the harness does the same without the report.
+    /// Waits on one shell subscription until project `project_id` is listed: in its snapshot, or
+    /// in a later `project.updated` item.
+    pub async fn await_project(&self, session: &Session, project_id: &str, secs: u64) {
+        let mut stream = shell_stream(session);
+        within("the project to be listed", secs, async {
+            loop {
+                let item = next_shell_item(&mut stream).await;
+                let listed = match item["kind"].as_str() {
+                    Some("snapshot") => item["snapshot"]["projects"]
+                        .as_array()
+                        .expect("snapshot projects")
+                        .iter()
+                        .any(|p| p["id"] == project_id),
+                    Some("project.updated") => item["project"]["id"] == project_id,
+                    _ => false,
+                };
+                if listed {
+                    return;
+                }
+            }
+        })
+        .await;
+    }
+
+    /// Stops the client, then the server, and reports whether any reported process group
+    /// survived; the caller asserts on it. Dropping the harness instead fails on a leftover.
     pub fn stop(mut self) -> StopReport {
+        self.report_returned = true;
         self.teardown()
     }
 
     fn teardown(&mut self) -> StopReport {
+        if let Some(report) = &self.report {
+            return report.clone();
+        }
         self.proxies
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -384,37 +436,120 @@ impl Harness {
             client.shutdown();
         }
         if let Some(host) = self.host.take() {
-            // Waits until the server process and its group are gone.
+            // Returns once every run was swept and reaped by the host's exit watcher.
             host.shutdown();
         }
-        let pids = self.pids.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        let leftover: Vec<u32> = pids.iter().copied().filter(|&p| group_exists(p)).collect();
-        for &pid in &leftover {
-            // Our own captured group, and only ours. pid 0/1 can never be captured.
-            if pid > 1 {
-                unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
+        let mut pids = vec![self.connection.pid];
+        for event in self.host_events() {
+            let pid = match event {
+                HostEvent::Started { pid } | HostEvent::Exited { pid, .. } => pid,
+                HostEvent::Ready(connection) => connection.pid,
+                _ => continue,
+            };
+            if !pids.contains(&pid) {
+                pids.push(pid);
             }
         }
-        StopReport { pids, leftover }
+        let leftover = pids.iter().copied().filter(|&p| group_exists(p)).collect();
+        let report = StopReport { pids, leftover };
+        self.report = Some(report.clone());
+        report
     }
 }
 
 impl Drop for Harness {
     fn drop(&mut self) {
         let report = self.teardown();
-        if !report.leftover.is_empty() {
-            eprintln!("l3: killed leaked server groups {:?}", report.leftover);
-        }
-        if std::thread::panicking() || std::env::var_os(KEEP_ENV).is_some() {
+        let leaked = !report.leftover.is_empty();
+        if leaked || std::thread::panicking() || std::env::var_os(KEEP_ENV).is_some() {
             eprintln!("l3: kept {}", self.home.display());
         } else {
             let _ = std::fs::remove_dir_all(&self.home);
         }
+        if leaked && !self.report_returned && !std::thread::panicking() {
+            panic!(
+                "server process groups survived the host's stop: {:?}",
+                report.leftover
+            );
+        }
     }
 }
 
-/// True while any process in group `pid` exists. Reads the process table, because signalling a
-/// freed pgid could hit an unrelated group.
+enum Boot {
+    Ready(Connection),
+    AddrInUse,
+    Failed(String),
+}
+
+fn wait_boot(
+    events: &Receiver<HostEvent>,
+    seen: &mut Vec<HostEvent>,
+    log: &Path,
+    log_start: u64,
+) -> Boot {
+    let deadline = Instant::now() + READY_TIMEOUT;
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        let Ok(event) = events.recv_timeout(remaining) else {
+            return Boot::Failed(format!("not ready within {READY_TIMEOUT:?}"));
+        };
+        seen.push(event.clone());
+        match event {
+            HostEvent::Ready(connection) => return Boot::Ready(connection),
+            HostEvent::Exited { reason, .. } => {
+                if log_tail(log, log_start).contains("EADDRINUSE") {
+                    return Boot::AddrInUse;
+                }
+                eprintln!("l3: server exited before ready ({reason}); the host restarts it");
+            }
+            HostEvent::StateDirOwned => return Boot::Failed("another server owns the home".into()),
+            HostEvent::AuthFailed { reason } => return Boot::Failed(reason),
+            HostEvent::Stopped => return Boot::Failed("the host stopped".into()),
+            _ => {}
+        }
+    }
+}
+
+fn log_tail(log: &Path, from: u64) -> String {
+    let bytes = std::fs::read(log).unwrap_or_default();
+    let from = usize::try_from(from).unwrap_or(usize::MAX).min(bytes.len());
+    String::from_utf8_lossy(&bytes[from..]).into_owned()
+}
+
+async fn dispatch(session: &Session, command: Value) {
+    let kind = command["type"].as_str().unwrap_or_default().to_owned();
+    let payload = serde_json::from_value(command).expect("dispatch payload");
+    if let Err(error) = session.call::<OrchestrationDispatchCommand>(&payload).await {
+        panic!("orchestration.dispatchCommand {kind}: {error:?}");
+    }
+}
+
+type ShellStream = t3_client::RpcStream<
+    <OrchestrationSubscribeShell as t3_client::RpcMethod>::Success,
+    <OrchestrationSubscribeShell as t3_client::RpcMethod>::Error,
+>;
+
+fn shell_stream(session: &Session) -> ShellStream {
+    let payload = serde_json::from_value(json!({})).expect("subscribeShell payload");
+    session.stream::<OrchestrationSubscribeShell>(&payload)
+}
+
+async fn next_shell_item<S, T, E>(stream: &mut S) -> Value
+where
+    S: futures::Stream<Item = Result<T, E>> + Unpin,
+    T: serde::Serialize,
+    E: std::fmt::Debug,
+{
+    use futures::StreamExt;
+    let item = within("a shell stream item", 30, stream.next())
+        .await
+        .expect("shell stream ended")
+        .expect("shell stream item");
+    serde_json::to_value(&item).expect("encode shell item")
+}
+
+/// True while any process in group `pid` exists. Reads the process table and never signals,
+/// because a freed pgid can belong to an unrelated group.
 pub fn group_exists(pid: u32) -> bool {
     let Ok(output) = Command::new("ps").args(["-A", "-o", "pgid="]).output() else {
         return false;
@@ -443,15 +578,75 @@ pub fn prepare_home(options: &Options) -> PathBuf {
         root.join("node_modules").is_dir(),
         "run `vp i` before T3_L3=1"
     );
-    let home = fresh_home();
+    let parent = std::env::var_os("TMPDIR").map_or_else(std::env::temp_dir, PathBuf::from);
+    let real_home = std::env::var_os("HOME").map(PathBuf::from);
+    let home = create_fixture_home(&parent, real_home.as_deref()).expect("create fixture home");
     let userdata = home.join("userdata");
-    std::fs::create_dir_all(&userdata).expect("create userdata");
+    std::fs::create_dir(&userdata).expect("create userdata");
+    std::fs::create_dir(home.join("tmp")).expect("create tmp");
     if let Some(db) = &options.seed_state_db {
         // Copy, never link: the server migrates and writes this file.
         std::fs::copy(db, userdata.join("statev2.sqlite")).expect("copy seed database");
     }
-    write_settings(&home, &root);
+    write_settings(&home);
     home
+}
+
+/// Creates `<parent>/t3-l3.XXXXXX` exclusively with mode 0700 and returns its canonical path.
+/// Refuses, before creating anything, a parent that resolves (through any symlink) to the live
+/// install `~/.t3` or anything inside it.
+pub fn create_fixture_home(parent: &Path, real_home: Option<&Path>) -> io::Result<PathBuf> {
+    let parent = parent.canonicalize()?;
+    if let Some(real_home) = real_home {
+        let live = real_home.join(".t3");
+        let live = live.canonicalize().unwrap_or_else(|_| {
+            real_home
+                .canonicalize()
+                .unwrap_or_else(|_| real_home.to_path_buf())
+                .join(".t3")
+        });
+        let userdata = live.join("userdata");
+        let userdata = userdata.canonicalize().unwrap_or(userdata);
+        for forbidden in [&live, &userdata] {
+            if parent.starts_with(forbidden) {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    format!(
+                        "temp parent {} is inside the live install {}",
+                        parent.display(),
+                        forbidden.display()
+                    ),
+                ));
+            }
+        }
+    }
+    let mut template = parent.join("t3-l3.XXXXXX").into_os_string().into_vec();
+    template.push(0);
+    // SAFETY: `template` is a writable NUL-terminated buffer that mkdtemp fills in place.
+    let created = unsafe { libc::mkdtemp(template.as_mut_ptr().cast()) };
+    if created.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    template.pop();
+    Ok(PathBuf::from(OsString::from_vec(template)))
+}
+
+/// Everything the fixture server's environment holds: the inherited `PATH` (node, git), a temp
+/// `HOME` and `TMPDIR`, and the T3 switches the harness needs. Nothing else from the developer's
+/// shell reaches it, so no provider credential, `T3CODE_*` export or XDG/config dir does either.
+fn server_env(home: &Path) -> Vec<(OsString, Option<OsString>)> {
+    let path = std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into());
+    vec![
+        ("PATH".into(), Some(path)),
+        // Keeps provider discovery and shell hydration off the developer's real home.
+        ("HOME".into(), Some(home.as_os_str().to_owned())),
+        ("TMPDIR".into(), Some(home.join("tmp").into_os_string())),
+        ("T3CODE_TELEMETRY_ENABLED".into(), Some("false".into())),
+        (
+            "T3CODE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD".into(),
+            Some("0".into()),
+        ),
+    ]
 }
 
 /// The desktop-path launch configuration for a prepared home.
@@ -462,26 +657,33 @@ pub fn host_config(home: &Path, port: u16) -> ServerHostConfig {
         },
         home,
     );
+    config.node = node_path();
     // Chosen by the harness, not the host's 3773 scan: concurrent harnesses cannot collide.
     config.port = Some(port);
-    config
-        .env
-        .push(("T3CODE_TELEMETRY_ENABLED".into(), Some("false".into())));
-    // Keeps provider discovery and shell hydration off the developer's real home.
-    config
-        .env
-        .push(("HOME".into(), Some(home.as_os_str().to_owned())));
-    config.env.push((
-        "T3CODE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD".into(),
-        Some("0".into()),
-    ));
+    config.clear_env = true;
+    config.env = server_env(home);
     config.output_log = Some(home.join("server-output.log"));
     config
 }
 
-/// A free loopback port below every OS's ephemeral range (macOS 49152+, Linux 32768+): an
-/// outgoing connection of a sibling scenario can grab an ephemeral port between our probe and
-/// the server's bind, and the server then silently listens elsewhere.
+/// git with nothing from the caller's git environment or config: no `GIT_DIR`, `GIT_INDEX_FILE`,
+/// `GIT_WORK_TREE`, global or system config, or hooks path.
+fn isolated_git(home: &Path) -> Command {
+    let mut git = Command::new("git");
+    git.env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("HOME", home)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .args(["-c", "user.name=l3", "-c", "user.email=l3@example.invalid"])
+        .args(["-c", "commit.gpgsign=false"]);
+    git
+}
+
+/// A free loopback port below every OS's ephemeral range (macOS 49152+, Linux 32768+), so an
+/// outgoing connection of a sibling scenario cannot be assigned it. A port taken between this
+/// probe and the server's bind is retried by [`Harness::boot`].
 pub fn free_port() -> u16 {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let mut seed = std::time::SystemTime::now()
@@ -500,35 +702,16 @@ pub fn free_port() -> u16 {
     }
 }
 
-fn fresh_home() -> PathBuf {
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let tmp = std::env::var_os("TMPDIR").map_or_else(std::env::temp_dir, PathBuf::from);
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    let home = tmp.join(format!(
-        "t3-l3.{}.{}.{nanos}",
-        std::process::id(),
-        COUNTER.fetch_add(1, Ordering::SeqCst)
-    ));
-    std::fs::create_dir_all(&home).expect("create temp home");
-    let real = std::env::var_os("HOME").map(PathBuf::from);
-    if let Some(real) = real {
-        assert!(
-            !home.starts_with(real.join(".t3")),
-            "the harness must never run under ~/.t3"
-        );
-    }
-    home
+fn node_path() -> PathBuf {
+    let node = std::env::var("T3_L3_NODE").unwrap_or_else(|_| "node".to_owned());
+    which(&node).unwrap_or_else(|| PathBuf::from(node))
 }
 
 /// Mirrors `scripts/scenarios/start-app.ts` `prepareHome`: `Replay (dev)` is the default model
 /// and every real provider is off, so no turn can reach a paid model. A source-run server only
 /// seeds the replay instance itself in `vp run dev` (`--dev-url`), which a desktop launch lacks.
-fn write_settings(home: &Path, repo_root: &Path) {
-    let node = std::env::var("T3_L3_NODE").unwrap_or_else(|_| "node".to_owned());
-    let node = which(&node).unwrap_or_else(|| PathBuf::from(node));
-    let agent = repo_root.join("apps/server/scripts/dev-replay-agent.ts");
+fn write_settings(home: &Path) {
+    let agent = repo_root().join("apps/server/scripts/dev-replay-agent.ts");
     assert!(agent.is_file(), "missing {}", agent.display());
     let mut instances = serde_json::Map::new();
     for driver in [
@@ -554,7 +737,7 @@ fn write_settings(home: &Path, repo_root: &Path) {
             "driver": "acpRegistry",
             "config": {
                 "source": "local",
-                "commandPath": node,
+                "commandPath": node_path(),
                 "commandArgs": [agent],
             },
         }),
@@ -571,13 +754,16 @@ fn write_settings(home: &Path, repo_root: &Path) {
 }
 
 fn which(program: &str) -> Option<PathBuf> {
+    if program.contains('/') {
+        return Some(PathBuf::from(program));
+    }
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path)
         .map(|dir| dir.join(program))
         .find(|candidate| candidate.is_file())
 }
 
-fn uuid() -> String {
+pub fn uuid() -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let mut bytes = [0u8; 16];
     // Unique per call within and across processes; the server only needs distinct ids.
@@ -611,4 +797,65 @@ pub async fn wait_connected(client: &Supervisor, generation: u64, secs: u64) {
         }),
     )
     .await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::OsStr;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn server_env_is_the_allowlist_and_nothing_else() {
+        let config = host_config(Path::new("/fixture/home"), 4000);
+        assert!(config.clear_env, "the server must not inherit the shell");
+        let keys: Vec<&OsStr> = config.env.iter().map(|(k, _)| k.as_os_str()).collect();
+        assert_eq!(
+            keys,
+            [
+                "PATH",
+                "HOME",
+                "TMPDIR",
+                "T3CODE_TELEMETRY_ENABLED",
+                "T3CODE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD"
+            ]
+            .map(OsStr::new)
+        );
+        let value = |key: &str| {
+            config
+                .env
+                .iter()
+                .find(|(k, _)| k == key)
+                .and_then(|(_, v)| v.clone())
+        };
+        assert_eq!(value("HOME"), Some("/fixture/home".into()));
+        assert_eq!(value("TMPDIR"), Some("/fixture/home/tmp".into()));
+    }
+
+    #[test]
+    fn fixture_home_refuses_the_live_install_and_is_private() {
+        let scratch = create_fixture_home(&std::env::temp_dir(), None).unwrap();
+        let fake_home = scratch.join("user");
+        let userdata = fake_home.join(".t3/userdata");
+        std::fs::create_dir_all(userdata.join("nested")).unwrap();
+        let link = scratch.join("link-into-userdata");
+        std::os::unix::fs::symlink(&userdata, &link).unwrap();
+        for parent in [
+            fake_home.join(".t3"),
+            userdata.clone(),
+            userdata.join("nested"),
+            link,
+        ] {
+            let error = create_fixture_home(&parent, Some(&fake_home)).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::PermissionDenied, "{parent:?}");
+        }
+        assert_eq!(std::fs::read_dir(&userdata).unwrap().count(), 1);
+
+        let first = create_fixture_home(&scratch, Some(&fake_home)).unwrap();
+        let second = create_fixture_home(&scratch, Some(&fake_home)).unwrap();
+        assert_ne!(first, second);
+        let mode = std::fs::metadata(&first).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+        std::fs::remove_dir_all(&scratch).unwrap();
+    }
 }
