@@ -7,6 +7,11 @@
 //! to the embedder through [`ServerHost::events`] (a channel GPUI can drain from its own
 //! executor) and the blocking [`ServerHost::wait_ready`].
 
+// `cargo build --workspace` unifies features, so t3-l3 turns `test-support` on for every member
+// built with it. Packaging builds `-p` the app with `distribution`, which must never meet it.
+#[cfg(all(feature = "distribution", feature = "test-support"))]
+compile_error!("t3-server-host: `test-support` must not be enabled in a distribution build");
+
 #[cfg(not(unix))]
 compile_error!("t3-server-host supports macOS and Linux; Windows/WSL launch is not ported yet");
 

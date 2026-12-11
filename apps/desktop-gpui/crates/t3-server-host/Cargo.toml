@@ -9,6 +9,8 @@ rust-version.workspace = true
 [features]
 # `ServerHost::signal_active_group`, for integration harnesses that inject crashes.
 test-support = []
+# Set by packaging builds of the desktop app; refuses to compile together with `test-support`.
+distribution = []
 
 [dependencies]
 getrandom.workspace = true

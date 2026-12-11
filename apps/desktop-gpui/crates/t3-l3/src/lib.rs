@@ -550,10 +550,13 @@ where
 
 /// True while any process in group `pid` exists. Reads the process table and never signals,
 /// because a freed pgid can belong to an unrelated group.
+/// Panics when `ps` cannot be inspected: a failed inspection must not read as a clean stop.
 pub fn group_exists(pid: u32) -> bool {
-    let Ok(output) = Command::new("ps").args(["-A", "-o", "pgid="]).output() else {
-        return false;
-    };
+    let output = Command::new("ps")
+        .args(["-A", "-o", "pgid="])
+        .output()
+        .expect("run ps to inspect process groups");
+    assert!(output.status.success(), "ps failed: {:?}", output.status);
     String::from_utf8_lossy(&output.stdout)
         .lines()
         .any(|line| line.trim().parse() == Ok(pid))
@@ -579,8 +582,7 @@ pub fn prepare_home(options: &Options) -> PathBuf {
         "run `vp i` before T3_L3=1"
     );
     let parent = std::env::var_os("TMPDIR").map_or_else(std::env::temp_dir, PathBuf::from);
-    let real_home = std::env::var_os("HOME").map(PathBuf::from);
-    let home = create_fixture_home(&parent, real_home.as_deref()).expect("create fixture home");
+    let home = create_fixture_home(&parent, &live_installs()).expect("create fixture home");
     let userdata = home.join("userdata");
     std::fs::create_dir(&userdata).expect("create userdata");
     std::fs::create_dir(home.join("tmp")).expect("create tmp");
@@ -592,32 +594,75 @@ pub fn prepare_home(options: &Options) -> PathBuf {
     home
 }
 
+/// Every place the developer's live T3 install can be: `.t3` under the account's home directory
+/// (from the password database, so an overridden `HOME` cannot hide it), under `$HOME` when that
+/// differs, and `$T3CODE_HOME` when exported.
+pub fn live_installs() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    if let Some(home) = account_home() {
+        roots.push(home.join(".t3"));
+    }
+    if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
+        roots.push(PathBuf::from(home).join(".t3"));
+    }
+    if let Some(custom) = std::env::var_os("T3CODE_HOME").filter(|h| !h.is_empty()) {
+        roots.push(PathBuf::from(custom));
+    }
+    roots
+}
+
+fn account_home() -> Option<PathBuf> {
+    let mut pwd: libc::passwd = unsafe { std::mem::zeroed() };
+    let mut buf = vec![0 as libc::c_char; 16 * 1024];
+    let mut result: *mut libc::passwd = std::ptr::null_mut();
+    // SAFETY: getpwuid_r writes into `pwd` and `buf`, both live for this call; `result` is
+    // null on failure and otherwise points at `pwd`.
+    let rc = unsafe {
+        libc::getpwuid_r(libc::geteuid(), &mut pwd, buf.as_mut_ptr(), buf.len(), &mut result)
+    };
+    if rc != 0 || result.is_null() || pwd.pw_dir.is_null() {
+        return None;
+    }
+    // SAFETY: on success pw_dir is a NUL-terminated string inside `buf`.
+    let dir = unsafe { std::ffi::CStr::from_ptr(pwd.pw_dir) };
+    Some(PathBuf::from(OsString::from_vec(dir.to_bytes().to_vec())))
+}
+
 /// Creates `<parent>/t3-l3.XXXXXX` exclusively with mode 0700 and returns its canonical path.
-/// Refuses, before creating anything, a parent that resolves (through any symlink) to the live
-/// install `~/.t3` or anything inside it.
-pub fn create_fixture_home(parent: &Path, real_home: Option<&Path>) -> io::Result<PathBuf> {
+/// Refuses, before creating anything, a parent that resolves (through any symlink) into any of
+/// `live` (see [`live_installs`]). Fails closed when no live install location is known.
+pub fn create_fixture_home(parent: &Path, live: &[PathBuf]) -> io::Result<PathBuf> {
+    if live.is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "cannot locate the live T3 install to keep the fixture out of it",
+        ));
+    }
     let parent = parent.canonicalize()?;
-    if let Some(real_home) = real_home {
-        let live = real_home.join(".t3");
-        let live = live.canonicalize().unwrap_or_else(|_| {
-            real_home
-                .canonicalize()
-                .unwrap_or_else(|_| real_home.to_path_buf())
-                .join(".t3")
-        });
-        let userdata = live.join("userdata");
-        let userdata = userdata.canonicalize().unwrap_or(userdata);
-        for forbidden in [&live, &userdata] {
-            if parent.starts_with(forbidden) {
-                return Err(io::Error::new(
-                    io::ErrorKind::PermissionDenied,
-                    format!(
-                        "temp parent {} is inside the live install {}",
-                        parent.display(),
-                        forbidden.display()
-                    ),
-                ));
+    for root in live {
+        let resolved = root.canonicalize().unwrap_or_else(|_| {
+            // Not created yet: resolve the nearest existing ancestor so a symlinked home still
+            // compares by its real path.
+            let mut existing = root.as_path();
+            let mut rest = Vec::new();
+            while let Some(name) = existing.file_name() {
+                rest.push(name.to_owned());
+                existing = existing.parent().unwrap_or(Path::new("/"));
+                if let Ok(real) = existing.canonicalize() {
+                    return rest.iter().rev().fold(real, |acc, n| acc.join(n));
+                }
             }
+            root.clone()
+        });
+        if parent.starts_with(&resolved) {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                format!(
+                    "temp parent {} is inside the live install {}",
+                    parent.display(),
+                    resolved.display()
+                ),
+            ));
         }
     }
     let mut template = parent.join("t3-l3.XXXXXX").into_os_string().into_vec();
@@ -834,7 +879,7 @@ mod tests {
 
     #[test]
     fn fixture_home_refuses_the_live_install_and_is_private() {
-        let scratch = create_fixture_home(&std::env::temp_dir(), None).unwrap();
+        let scratch = create_fixture_home(&std::env::temp_dir(), &live_installs()).unwrap();
         let fake_home = scratch.join("user");
         let userdata = fake_home.join(".t3/userdata");
         std::fs::create_dir_all(userdata.join("nested")).unwrap();
@@ -846,16 +891,26 @@ mod tests {
             userdata.join("nested"),
             link,
         ] {
-            let error = create_fixture_home(&parent, Some(&fake_home)).unwrap_err();
+            let error = create_fixture_home(&parent, &[fake_home.join(".t3")]).unwrap_err();
             assert_eq!(error.kind(), io::ErrorKind::PermissionDenied, "{parent:?}");
         }
         assert_eq!(std::fs::read_dir(&userdata).unwrap().count(), 1);
 
-        let first = create_fixture_home(&scratch, Some(&fake_home)).unwrap();
-        let second = create_fixture_home(&scratch, Some(&fake_home)).unwrap();
+        let first = create_fixture_home(&scratch, &[fake_home.join(".t3")]).unwrap();
+        let second = create_fixture_home(&scratch, &[fake_home.join(".t3")]).unwrap();
         assert_ne!(first, second);
         let mode = std::fs::metadata(&first).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o700);
+        assert_eq!(
+            create_fixture_home(&scratch, &[]).unwrap_err().kind(),
+            io::ErrorKind::PermissionDenied
+        );
         std::fs::remove_dir_all(&scratch).unwrap();
+    }
+
+    #[test]
+    fn live_installs_ignore_an_overridden_home() {
+        let account = account_home().expect("account home");
+        assert!(live_installs().contains(&account.join(".t3")));
     }
 }
