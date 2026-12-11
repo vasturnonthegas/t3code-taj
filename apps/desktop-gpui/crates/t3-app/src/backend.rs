@@ -5,7 +5,9 @@
 
 use crate::config::AppConfig;
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
-use std::sync::{Arc, Mutex};
+use std::cell::Cell;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use t3_client::{Auth, ConnectionState, Credential, SessionConfig, Supervisor, SupervisorConfig};
 use t3_server_host::{HostEvent, ServerHost, ServerHostConfig, ServerLayout};
 use url::Url;
@@ -41,19 +43,44 @@ pub enum BackendMsg {
     Connection(ConnectionState),
 }
 
+/// Lock order: `shutdown` (held for the whole stop) may take `link` or `host` briefly; `link` and
+/// `host` are each only ever held for a take/install and never across a foreign or fallible call,
+/// so a panic or a signal arriving anywhere cannot wait on a lock its own thread holds.
 pub struct Backend {
     host: Arc<Mutex<Option<ServerHost>>>,
-    link: Arc<Mutex<Option<Link>>>,
+    link: Arc<LinkSlot>,
+    shutdown: Mutex<()>,
+}
+
+/// The client link and whether shutdown has begun, so a late `Ready` cannot start a client after
+/// shutdown already took the slot.
+#[derive(Default)]
+struct LinkSlot {
+    link: Mutex<Option<Link>>,
+    stopping: AtomicBool,
+}
+
+thread_local! {
+    /// Set while this thread runs `Backend::shutdown`, so a panic inside it (whose hook calls
+    /// `shutdown` again on the same thread) returns instead of waiting on its own lock.
+    static IN_SHUTDOWN: Cell<bool> = const { Cell::new(false) };
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 impl Backend {
     pub fn start(config: &AppConfig) -> (Backend, UnboundedReceiver<BackendMsg>) {
         let (tx, rx) = unbounded();
         let host: Arc<Mutex<Option<ServerHost>>> = Arc::default();
-        let link: Arc<Mutex<Option<Link>>> = Arc::default();
+        let link: Arc<LinkSlot> = Arc::default();
         let backend = Backend {
             host: host.clone(),
             link: link.clone(),
+            shutdown: Mutex::new(()),
         };
 
         let mut host_config = ServerHostConfig::new(
@@ -82,7 +109,7 @@ impl Backend {
         // Subscribe before parking the host, then check for a connection that beat us to it.
         let events = started.events();
         let already = started.connection();
-        *host.lock().unwrap() = Some(started);
+        *lock(&host) = Some(started);
         let _ = tx.unbounded_send(BackendMsg::Server(ServerPhase::Starting));
 
         std::thread::Builder::new()
@@ -90,20 +117,20 @@ impl Backend {
             .spawn(move || {
                 let mut phase = ServerPhase::Starting;
                 if let Some(connection) = already {
-                    phase = ServerPhase::Ready;
-                    ready(&tx, &link, &connection);
+                    phase = ready(&tx, &link, &connection);
                 }
                 for event in events {
-                    let next = next_phase(&phase, &event);
-                    match event {
-                        HostEvent::Ready(connection) => ready(&tx, &link, &connection),
+                    let next = match &event {
+                        HostEvent::Ready(connection) => Some(ready(&tx, &link, connection)),
                         HostEvent::Stopped => break,
                         _ => {
+                            let next = next_phase(&phase, &event);
                             if let Some(next) = &next {
                                 send(&tx, next.clone());
                             }
+                            next
                         }
-                    }
+                    };
                     if let Some(next) = next {
                         phase = next;
                     }
@@ -113,22 +140,34 @@ impl Backend {
         (backend, rx)
     }
 
-    /// Stops the client, then the server and its process group. Idempotent.
+    /// Stops the client, then the server and its process group. Idempotent, and every caller
+    /// (quit, panic hook, signal thread) returns only once the server is stopped: a concurrent
+    /// caller waits on `shutdown` until the first one finishes. A re-entrant call on the thread
+    /// already shutting down (a panic inside the stop) returns at once.
     pub fn shutdown(&self) {
-        if let Some(link) = self
-            .link
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take()
-        {
+        if IN_SHUTDOWN.with(Cell::get) {
+            return;
+        }
+        let _serial = lock(&self.shutdown);
+        IN_SHUTDOWN.with(|flag| flag.set(true));
+        struct Reset;
+        impl Drop for Reset {
+            fn drop(&mut self) {
+                IN_SHUTDOWN.with(|flag| flag.set(false));
+            }
+        }
+        let _reset = Reset;
+
+        let link = {
+            let mut slot = lock(&self.link.link);
+            self.link.stopping.store(true, Ordering::Release);
+            slot.take()
+        };
+        if let Some(link) = link {
             link.supervisor.shutdown();
         }
-        if let Some(host) = self
-            .host
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take()
-        {
+        let host = lock(&self.host).take();
+        if let Some(host) = host {
             host.shutdown();
         }
     }
@@ -180,28 +219,28 @@ fn send(tx: &UnboundedSender<BackendMsg>, phase: ServerPhase) {
     let _ = tx.unbounded_send(BackendMsg::Server(phase));
 }
 
+/// Connects the client the first time the server proves ready, and returns the phase that
+/// resulted. Never holds the link lock across starting the supervisor or spawning threads.
 fn ready(
     tx: &UnboundedSender<BackendMsg>,
-    link: &Mutex<Option<Link>>,
+    slot: &LinkSlot,
     connection: &t3_server_host::Connection,
-) {
-    send(tx, ServerPhase::Ready);
-    let mut slot = link.lock().unwrap();
-    if slot.is_some() {
+) -> ServerPhase {
+    let linked = lock(&slot.link).is_some();
+    if linked || slot.stopping.load(Ordering::Acquire) {
         // A restarted server keeps its port and the cached token; the supervisor reconnects.
-        return;
+        send(tx, ServerPhase::Ready);
+        return ServerPhase::Ready;
     }
     let http_base: Url = match connection.http_base_url.parse() {
         Ok(url) => url,
         Err(e) => {
-            send(
-                tx,
-                ServerPhase::Failed {
-                    reason: format!("server reported a bad address: {e}"),
-                    output: String::new(),
-                },
-            );
-            return;
+            let failed = ServerPhase::Failed {
+                reason: format!("server reported a bad address: {e}"),
+                output: String::new(),
+            };
+            send(tx, failed.clone());
+            return failed;
         }
     };
     let credential = Credential::from(connection.bearer_token.as_str());
@@ -213,7 +252,20 @@ fn ready(
         credential,
         supervisor: supervisor.clone(),
     };
-    *slot = Some(linked.clone());
+    let installed = {
+        let mut current = lock(&slot.link);
+        if current.is_some() || slot.stopping.load(Ordering::Acquire) {
+            false
+        } else {
+            *current = Some(linked.clone());
+            true
+        }
+    };
+    send(tx, ServerPhase::Ready);
+    if !installed {
+        supervisor.shutdown();
+        return ServerPhase::Ready;
+    }
     let _ = tx.unbounded_send(BackendMsg::Connected(linked));
 
     let tx = tx.clone();
@@ -231,6 +283,7 @@ fn ready(
             })
         })
         .expect("spawn connection watcher");
+    ServerPhase::Ready
 }
 
 #[cfg(test)]
@@ -309,6 +362,76 @@ mod tests {
             code: None,
         };
         assert_eq!(next_phase(&ServerPhase::Ready, &exited), None);
+    }
+
+    fn connection(url: &str) -> Connection {
+        Connection {
+            http_base_url: url.into(),
+            ws_url: "ws://127.0.0.1:1/ws".into(),
+            bearer_token: "token".into(),
+            pid: 1,
+        }
+    }
+
+    fn phases(rx: &mut UnboundedReceiver<BackendMsg>) -> Vec<ServerPhase> {
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|message| match message {
+                BackendMsg::Server(phase) => Some(phase),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_bad_server_address_ends_the_phase_failed() {
+        let (tx, mut rx) = unbounded();
+        let slot = LinkSlot::default();
+        let phase = ready(&tx, &slot, &connection("not a url"));
+        assert!(matches!(phase, ServerPhase::Failed { .. }), "{phase:?}");
+        assert_eq!(phases(&mut rx), [phase]);
+        assert!(lock(&slot.link).is_none());
+    }
+
+    #[test]
+    fn ready_after_shutdown_began_starts_no_client() {
+        let (tx, mut rx) = unbounded();
+        let slot = LinkSlot::default();
+        slot.stopping.store(true, Ordering::Release);
+        assert_eq!(
+            ready(&tx, &slot, &connection("http://127.0.0.1:1")),
+            ServerPhase::Ready
+        );
+        assert_eq!(phases(&mut rx), [ServerPhase::Ready]);
+        assert!(lock(&slot.link).is_none());
+    }
+
+    #[test]
+    fn shutdown_is_reentrant_on_its_own_thread_and_serial_across_threads() {
+        let backend = Arc::new(Backend {
+            host: Arc::default(),
+            link: Arc::default(),
+            shutdown: Mutex::new(()),
+        });
+        // A panic hook firing inside shutdown calls it again on the same thread.
+        IN_SHUTDOWN.with(|flag| flag.set(true));
+        backend.shutdown();
+        IN_SHUTDOWN.with(|flag| flag.set(false));
+
+        let held = lock(&backend.shutdown);
+        let other = backend.clone();
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let waiter = std::thread::spawn(move || {
+            other.shutdown();
+            done_tx.send(()).unwrap();
+        });
+        assert!(
+            done_rx.recv_timeout(Duration::from_millis(100)).is_err(),
+            "a second caller waits for the shutdown in progress"
+        );
+        drop(held);
+        done_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        waiter.join().unwrap();
+        assert!(backend.link.stopping.load(Ordering::Acquire));
     }
 
     #[test]

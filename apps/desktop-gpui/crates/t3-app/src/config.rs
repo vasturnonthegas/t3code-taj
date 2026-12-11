@@ -5,7 +5,9 @@
 //! A run that automation starts must name its home explicitly, so a test can never fall back to
 //! the developer's real data.
 
-use std::path::{Path, PathBuf};
+use std::ffi::OsString;
+use std::os::unix::ffi::OsStringExt;
+use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
 pub const DEFAULT_WINDOW: (f32, f32) = (1100.0, 780.0);
@@ -45,6 +47,20 @@ impl AppConfig {
     }
 
     pub fn parse(args: &[String], env: &dyn Fn(&str) -> Option<String>) -> Result<Self, String> {
+        let host = Host {
+            account_home: account_home(),
+            cwd: std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/")),
+        };
+        Self::parse_on(args, env, &host)
+    }
+
+    fn parse_on(
+        args: &[String],
+        env: &dyn Fn(&str) -> Option<String>,
+        host: &Host,
+    ) -> Result<Self, String> {
+        // An empty variable is treated as unset.
+        let env = |name: &str| env(name).filter(|value| !value.is_empty());
         let mut flags = Flags::default();
         let mut it = args.iter();
         while let Some(arg) = it.next() {
@@ -79,6 +95,13 @@ impl AppConfig {
         };
         let quit_after_open = parse_ms(pick(&flags.quit_after_open, "T3_GPUI_QUIT_AFTER_OPEN_MS"))?;
         let bench_scroll = parse_ms(pick(&flags.bench_scroll, "T3_GPUI_BENCH_SCROLL_MS"))?;
+        if bench_scroll.is_some() && !cfg!(feature = "bench-probe") {
+            return Err(
+                "--bench-scroll-ms / T3_GPUI_BENCH_SCROLL_MS needs a build with the `bench-probe` \
+                 feature (cargo build -p t3-app --features bench-probe)"
+                    .into(),
+            );
+        }
         let ready_file = pick(&flags.ready_file, "T3_GPUI_READY_FILE").map(PathBuf::from);
         let automated = open != OpenTarget::None
             || quit_after_open.is_some()
@@ -97,16 +120,25 @@ impl AppConfig {
             }
             None => default_home(home.as_deref())?,
         };
-        if let Some(home) = &home
-            && is_live_home(&base_dir, home)
-            && (cfg!(debug_assertions) || automated)
+        if (cfg!(debug_assertions) || automated)
             && env("T3_GPUI_ALLOW_LIVE_HOME").as_deref() != Some("1")
         {
-            return Err(format!(
-                "{} is the live T3 home; development builds and automated runs do not run against it \
-                 (set T3_GPUI_ALLOW_LIVE_HOME=1 to override)",
-                base_dir.display()
-            ));
+            let live = live_homes(host, home.as_deref(), env("T3CODE_HOME").as_deref());
+            if live.is_empty() {
+                return Err(
+                    "cannot determine the account home needed to keep this run out of the live \
+                     T3 home (set HOME, or T3_GPUI_ALLOW_LIVE_HOME=1 to override)"
+                        .into(),
+                );
+            }
+            if let Some(root) = inside_live_home(&base_dir, &live, &host.cwd) {
+                return Err(format!(
+                    "{} is inside the live T3 home {}; development builds and automated runs do \
+                     not run against it (set T3_GPUI_ALLOW_LIVE_HOME=1 to override)",
+                    base_dir.display(),
+                    root.display()
+                ));
+            }
         }
 
         let window = match pick(&flags.window, "T3_GPUI_WINDOW_SIZE") {
@@ -186,9 +218,127 @@ fn default_home(home: Option<&Path>) -> Result<PathBuf, String> {
     })
 }
 
-fn is_live_home(base_dir: &Path, home: &Path) -> bool {
-    let live = home.join(".t3");
-    base_dir == live || base_dir.starts_with(live.join("userdata"))
+/// What the live-home guard needs from the machine; injected so tests never read the real one.
+struct Host {
+    /// From the password database, so an overridden `HOME` cannot hide the real install.
+    account_home: Option<PathBuf>,
+    cwd: PathBuf,
+}
+
+/// Every place the developer's live T3 install can be (mirrors `t3-l3`'s `live_installs`):
+/// `.t3` under the account home and under `$HOME`, plus a custom `$T3CODE_HOME` when it resolves
+/// under the account home. Only the account home counts there: harnesses override `$HOME` with
+/// a temp root that may itself hold the isolated `T3CODE_HOME` they pass on purpose. Empty when
+/// no home is known.
+fn live_homes(host: &Host, env_home: Option<&Path>, t3code_home: Option<&str>) -> Vec<PathBuf> {
+    let account = host
+        .account_home
+        .as_deref()
+        .map(|home| resolve(home, &host.cwd));
+    let homes: Vec<PathBuf> = [host.account_home.as_deref(), env_home]
+        .into_iter()
+        .flatten()
+        .filter(|home| !home.as_os_str().is_empty())
+        .map(|home| resolve(home, &host.cwd))
+        .fold(Vec::new(), |mut homes, home| {
+            if !homes.contains(&home) {
+                homes.push(home);
+            }
+            homes
+        });
+    let mut live: Vec<PathBuf> = homes.iter().map(|home| home.join(".t3")).collect();
+    if let Some(custom) = t3code_home
+        .map(str::trim)
+        .filter(|custom| !custom.is_empty())
+    {
+        let custom = resolve(Path::new(custom), &host.cwd);
+        if account.is_some_and(|home| custom.starts_with(home)) && !live.contains(&custom) {
+            live.push(custom);
+        }
+    }
+    live
+}
+
+/// The live root `base_dir` equals or lies inside (directly, or through its `userdata`, which
+/// may itself be a symlink elsewhere).
+fn inside_live_home(base_dir: &Path, live: &[PathBuf], cwd: &Path) -> Option<PathBuf> {
+    let base = resolve(base_dir, cwd);
+    live.iter()
+        .find(|root| {
+            [resolve(root, cwd), resolve(&root.join("userdata"), cwd)]
+                .iter()
+                .any(|forbidden| base.starts_with(forbidden))
+        })
+        .cloned()
+}
+
+/// Absolute, `..`-free and symlink-resolved as far as the path exists: the nearest existing
+/// ancestor is canonicalized and the missing tail is appended lexically. Relative paths resolve
+/// against `cwd`.
+fn resolve(path: &Path, cwd: &Path) -> PathBuf {
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        cwd.join(path)
+    };
+    let mut normalized = PathBuf::from("/");
+    for component in absolute.components() {
+        match component {
+            Component::ParentDir => {
+                // `..` after a symlink means the link's parent, so resolve what precedes it.
+                normalized = canonicalize_existing(&normalized);
+                normalized.pop();
+            }
+            Component::Normal(part) => normalized.push(part),
+            Component::RootDir | Component::CurDir | Component::Prefix(_) => {}
+        }
+    }
+    canonicalize_existing(&normalized)
+}
+
+fn canonicalize_existing(path: &Path) -> PathBuf {
+    let mut existing = path.to_path_buf();
+    let mut tail = Vec::new();
+    loop {
+        if let Ok(real) = existing.canonicalize() {
+            return tail.iter().rev().fold(real, |path, part| path.join(part));
+        }
+        match (
+            existing.file_name().map(ToOwned::to_owned),
+            existing.parent(),
+        ) {
+            (Some(name), Some(parent)) => {
+                tail.push(name);
+                existing = parent.to_path_buf();
+            }
+            _ => return path.to_path_buf(),
+        }
+    }
+}
+
+fn account_home() -> Option<PathBuf> {
+    // SAFETY: `passwd` is plain old data; getpwuid_r fills it below.
+    let mut pwd: libc::passwd = unsafe { std::mem::zeroed() };
+    let mut buf = vec![0 as libc::c_char; 16 * 1024];
+    let mut result: *mut libc::passwd = std::ptr::null_mut();
+    // SAFETY: getpwuid_r writes into `pwd` and `buf`, both live for this call; `result` is
+    // null on failure and otherwise points at `pwd`.
+    let rc = unsafe {
+        libc::getpwuid_r(
+            libc::geteuid(),
+            &mut pwd,
+            buf.as_mut_ptr(),
+            buf.len(),
+            &mut result,
+        )
+    };
+    if rc != 0 || result.is_null() || pwd.pw_dir.is_null() {
+        return None;
+    }
+    // SAFETY: on success pw_dir is a NUL-terminated string inside `buf`.
+    let dir = unsafe { std::ffi::CStr::from_ptr(pwd.pw_dir) };
+    let dir = PathBuf::from(OsString::from_vec(dir.to_bytes().to_vec()));
+    dir.is_absolute().then_some(dir)
 }
 
 /// This checkout, fixed at build time (`apps/desktop-gpui/crates/t3-app` → repo root). Packaged
@@ -201,15 +351,60 @@ fn compiled_repo_root() -> PathBuf {
 mod tests {
     use super::*;
 
-    fn parse(args: &[&str], env: &[(&str, &str)]) -> Result<AppConfig, String> {
+    fn fake_host() -> Host {
+        Host {
+            account_home: Some(PathBuf::from("/account")),
+            cwd: PathBuf::from("/work"),
+        }
+    }
+
+    fn parse_with(args: &[&str], env: &[(&str, &str)], host: &Host) -> Result<AppConfig, String> {
         let args: Vec<String> = args.iter().map(|s| (*s).to_owned()).collect();
         let env: Vec<(String, String)> = env
             .iter()
             .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
             .collect();
-        AppConfig::parse(&args, &|name| {
-            env.iter().find(|(k, _)| k == name).map(|(_, v)| v.clone())
-        })
+        AppConfig::parse_on(
+            &args,
+            &|name| env.iter().find(|(k, _)| k == name).map(|(_, v)| v.clone()),
+            host,
+        )
+    }
+
+    fn parse(args: &[&str], env: &[(&str, &str)]) -> Result<AppConfig, String> {
+        parse_with(args, env, &fake_host())
+    }
+
+    /// A fresh directory standing in for a home; never the real one.
+    struct TempHome(PathBuf);
+
+    impl TempHome {
+        fn new(tag: &str) -> Self {
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let dir = std::env::temp_dir().join(format!(
+                "t3-app-config-{tag}.{}.{stamp}",
+                std::process::id()
+            ));
+            std::fs::create_dir_all(dir.join(".t3/userdata")).unwrap();
+            TempHome(dir)
+        }
+
+        fn path(&self, rest: &str) -> String {
+            self.0.join(rest).to_string_lossy().into_owned()
+        }
+    }
+
+    impl Drop for TempHome {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn refused(result: Result<AppConfig, String>) -> bool {
+        matches!(result, Err(error) if error.contains("live T3 home"))
     }
 
     #[test]
@@ -249,6 +444,21 @@ mod tests {
     }
 
     #[test]
+    fn empty_variables_are_unset() {
+        let error = parse(
+            &["--open-thread", "first"],
+            &[("HOME", "/h"), ("T3CODE_HOME", "")],
+        )
+        .unwrap_err();
+        assert!(error.contains("isolated home"), "{error}");
+        let config = parse(&[], &[("HOME", "/h"), ("T3_GPUI_READY_FILE", "")]).unwrap();
+        assert_eq!(
+            config.ready_file, None,
+            "an empty ready file is not automation"
+        );
+    }
+
+    #[test]
     fn default_home_is_never_the_live_userdata_in_development() {
         let config = parse(&[], &[("HOME", "/h")]).unwrap();
         if cfg!(debug_assertions) {
@@ -261,11 +471,13 @@ mod tests {
     #[cfg(debug_assertions)]
     #[test]
     fn development_refuses_the_live_home() {
-        for live in ["/h/.t3", "/h/.t3/userdata"] {
-            let error = parse(&["--base-dir", live], &[("HOME", "/h")]).unwrap_err();
-            assert!(error.contains("live T3 home"), "{error}");
+        for live in ["/h/.t3", "/h/.t3/userdata", "/h/.t3/other", "/account/.t3"] {
+            assert!(
+                refused(parse(&["--base-dir", live], &[("HOME", "/h")])),
+                "{live}"
+            );
         }
-        assert!(parse(&["--base-dir", "/h/.t3/other"], &[("HOME", "/h")]).is_ok());
+        assert!(parse(&["--base-dir", "/h/t3-other"], &[("HOME", "/h")]).is_ok());
     }
 
     #[test]
@@ -279,18 +491,166 @@ mod tests {
 
     #[test]
     fn automated_runs_refuse_the_live_home() {
-        let error = parse(
+        assert!(refused(parse(
             &["--base-dir", "/h/.t3", "--ready-file", "/tmp/ready"],
             &[("HOME", "/h")],
-        )
-        .unwrap_err();
-        assert!(error.contains("live T3 home"), "{error}");
+        )));
         let config = parse(
             &["--base-dir", "/h/.t3", "--ready-file", "/tmp/ready"],
             &[("HOME", "/h"), ("T3_GPUI_ALLOW_LIVE_HOME", "1")],
         )
         .unwrap();
         assert_eq!(config.base_dir, PathBuf::from("/h/.t3"));
+    }
+
+    #[test]
+    fn a_symlink_into_the_live_home_is_refused() {
+        let home = TempHome::new("symlink");
+        let elsewhere = TempHome::new("symlink-target");
+        let link = elsewhere.0.join("link");
+        std::os::unix::fs::symlink(home.0.join(".t3"), &link).unwrap();
+        let base = link.join("userdata").to_string_lossy().into_owned();
+        assert!(refused(parse(
+            &["--base-dir", &base, "--ready-file", "/tmp/ready"],
+            &[("HOME", &home.path(""))],
+        )));
+    }
+
+    #[test]
+    fn a_symlinked_userdata_target_is_refused() {
+        let home = TempHome::new("userdata-link");
+        let target = TempHome::new("userdata-target");
+        std::fs::remove_dir(home.0.join(".t3/userdata")).unwrap();
+        std::os::unix::fs::symlink(&target.0, home.0.join(".t3/userdata")).unwrap();
+        assert!(refused(parse(
+            &[
+                "--base-dir",
+                &target.path("nested"),
+                "--ready-file",
+                "/tmp/ready"
+            ],
+            &[("HOME", &home.path(""))],
+        )));
+    }
+
+    #[test]
+    fn parent_segments_are_resolved_before_the_check() {
+        let home = TempHome::new("dotdot");
+        let base = home.path("not-yet/../.t3/userdata");
+        assert!(refused(parse(
+            &["--base-dir", &base, "--ready-file", "/tmp/ready"],
+            &[("HOME", &home.path(""))],
+        )));
+    }
+
+    #[test]
+    fn a_relative_base_dir_resolves_against_the_cwd() {
+        let home = TempHome::new("relative");
+        let host = Host {
+            account_home: None,
+            cwd: home.0.clone(),
+        };
+        assert!(refused(parse_with(
+            &["--base-dir", ".t3", "--ready-file", "/tmp/ready"],
+            &[("HOME", &home.path(""))],
+            &host,
+        )));
+        assert!(
+            parse_with(
+                &["--base-dir", "scratch", "--ready-file", "/tmp/ready"],
+                &[("HOME", &home.path(""))],
+                &host,
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn the_account_home_is_live_even_when_home_is_overridden() {
+        let account = TempHome::new("account");
+        let bench_home = TempHome::new("bench-home");
+        let host = Host {
+            account_home: Some(account.0.clone()),
+            cwd: PathBuf::from("/"),
+        };
+        assert!(refused(parse_with(
+            &["--ready-file", "/tmp/ready"],
+            &[
+                ("HOME", &bench_home.path("")),
+                ("T3CODE_HOME", &account.path(".t3")),
+            ],
+            &host,
+        )));
+        // A custom T3CODE_HOME under the account home is a live install too.
+        assert!(refused(parse_with(
+            &[
+                "--base-dir",
+                &account.path("custom-t3/x"),
+                "--ready-file",
+                "/tmp/ready"
+            ],
+            &[
+                ("HOME", &bench_home.path("")),
+                ("T3CODE_HOME", &account.path("custom-t3")),
+            ],
+            &host,
+        )));
+        // A harness's isolated home is not, even nested under the `HOME` it overrides.
+        assert!(
+            parse_with(
+                &["--ready-file", "/tmp/ready"],
+                &[
+                    ("HOME", &bench_home.path("")),
+                    ("T3CODE_HOME", &bench_home.path("t3")),
+                ],
+                &host,
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn without_home_the_account_home_still_guards_and_unknown_fails_closed() {
+        let account = TempHome::new("account-only");
+        let host = Host {
+            account_home: Some(account.0.clone()),
+            cwd: PathBuf::from("/"),
+        };
+        assert!(refused(parse_with(
+            &[
+                "--base-dir",
+                &account.path(".t3"),
+                "--ready-file",
+                "/tmp/ready"
+            ],
+            &[],
+            &host,
+        )));
+        let nobody = Host {
+            account_home: None,
+            cwd: PathBuf::from("/"),
+        };
+        let error = parse_with(
+            &["--base-dir", "/isolated", "--ready-file", "/tmp/ready"],
+            &[],
+            &nobody,
+        )
+        .unwrap_err();
+        assert!(
+            error.contains("cannot determine the account home"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn bench_scroll_needs_the_probe_feature() {
+        let result = parse(&["--bench-scroll-ms", "100"], &[("T3CODE_HOME", "/t")]);
+        if cfg!(feature = "bench-probe") {
+            assert!(result.is_ok());
+        } else {
+            let error = result.unwrap_err();
+            assert!(error.contains("bench-probe"), "{error}");
+        }
     }
 
     #[test]

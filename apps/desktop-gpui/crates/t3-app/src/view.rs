@@ -55,6 +55,9 @@ struct OpenThread {
     painted_rows: bool,
     /// Set before the history thread is spawned, so a burst of scroll events cannot duplicate it.
     history_load_inflight: Arc<AtomicBool>,
+    /// The first payload's uniform row-height estimate waits for the list's first layout:
+    /// GPUI discards size hints when a list without layout bounds is first prepainted.
+    needs_height_estimate: bool,
 }
 
 impl Drop for OpenThread {
@@ -79,6 +82,11 @@ pub struct AppView {
     tasks: Vec<Task<()>>,
     probe: FrameProbe,
     bench: Option<ScrollBench>,
+    /// A bench tick is queued for just before the next draw.
+    bench_tick_queued: bool,
+    /// Whether the bench input dispatched before the draw in progress moved the scroll offset;
+    /// consumed by that draw's render.
+    bench_scrolled: Option<bool>,
 }
 
 impl AppView {
@@ -99,8 +107,10 @@ impl AppView {
             }
         });
         AppView {
-            probe: FrameProbe::new(config.bench_scroll.is_some()),
+            probe: FrameProbe::new(),
             bench: None,
+            bench_tick_queued: false,
+            bench_scrolled: None,
             config,
             started: Instant::now(),
             phase: ServerPhase::Starting,
@@ -260,6 +270,7 @@ impl AppView {
             _watch: watch,
             painted_rows: false,
             history_load_inflight: Arc::new(AtomicBool::new(false)),
+            needs_height_estimate: false,
         });
         cx.notify();
     }
@@ -273,6 +284,7 @@ impl AppView {
             model,
             list,
             chrome,
+            needs_height_estimate,
             ..
         } = open;
         let was_empty = model.len() == 0;
@@ -287,10 +299,16 @@ impl AppView {
         });
         chrome.rows = model.len();
         if was_empty && chrome.rows > 0 {
-            // The first payload is the large one (often thousands of rows). Resetting here gives
-            // every off-screen row a height estimate without first measuring the whole thread;
-            // later small splices use the incremental path below.
-            list.reset_with_uniform_height(chrome.rows, px(ESTIMATED_ROW_HEIGHT));
+            // The first payload is the large one (often thousands of rows). Giving every
+            // off-screen row a height estimate avoids measuring the whole thread; later small
+            // splices use the incremental path below. Before the list's first layout GPUI would
+            // discard the estimate, so it is applied once bounds are known (see `render`).
+            if list.viewport_bounds().size.height > px(0.0) {
+                list.reset_with_uniform_height(chrome.rows, px(ESTIMATED_ROW_HEIGHT));
+            } else {
+                list.reset(chrome.rows);
+                *needs_height_estimate = true;
+            }
         } else {
             for op in ops {
                 match op {
@@ -304,7 +322,7 @@ impl AppView {
 
     /// Starts a manual history load. A visible error is cleared inside the store when the load
     /// begins; this is the retry path for it.
-    fn load_earlier(&mut self, _cx: &mut Context<Self>) {
+    fn load_earlier(&mut self, cx: &mut Context<Self>) {
         let (Some(open), Some(link)) = (&self.open, &self.link) else {
             return;
         };
@@ -314,17 +332,54 @@ impl AppView {
         {
             return;
         }
-        open.history_load_inflight.store(true, Ordering::Release);
         let store = open.store.clone();
         let inflight = open.history_load_inflight.clone();
         let (base, credential) = (link.http_base.clone(), link.credential.clone());
-        std::thread::Builder::new()
+        self.run_history_load(inflight, cx, move || {
+            async_io::block_on(sync::load_earlier(&store, &base, &credential));
+        });
+    }
+
+    /// Runs `load` on its own thread with `inflight` set. However the load ends (page, error,
+    /// superseded, or panic) a drop guard clears the flag and the view is notified, so a bench
+    /// waiting at the top re-evaluates instead of stalling.
+    fn run_history_load(
+        &mut self,
+        inflight: Arc<AtomicBool>,
+        cx: &mut Context<Self>,
+        load: impl FnOnce() + Send + 'static,
+    ) {
+        struct Done {
+            inflight: Arc<AtomicBool>,
+            _wake: futures::channel::oneshot::Sender<()>,
+        }
+        impl Drop for Done {
+            fn drop(&mut self) {
+                self.inflight.store(false, Ordering::Release);
+            }
+        }
+        inflight.store(true, Ordering::Release);
+        let (wake, finished) = futures::channel::oneshot::channel();
+        let done = Done {
+            inflight: inflight.clone(),
+            _wake: wake,
+        };
+        let spawned = std::thread::Builder::new()
             .name("t3-load-earlier".into())
             .spawn(move || {
-                async_io::block_on(sync::load_earlier(&store, &base, &credential));
-                inflight.store(false, Ordering::Release);
-            })
-            .expect("spawn history load");
+                let _done = done;
+                load();
+            });
+        if spawned.is_err() {
+            // The closure (and its guard) was dropped, which already cleared the flag.
+            return;
+        }
+        let wait = cx.spawn(async move |this, cx| {
+            // Resolves when the guard drops: `Err(Canceled)` is the normal completion.
+            let _ = finished.await;
+            this.update(cx, |_, cx| cx.notify()).ok();
+        });
+        self.tasks.push(wait);
     }
 
     /// Scroll-triggered loading never retries an error by itself; the strip's Retry button does.
@@ -411,6 +466,13 @@ impl AppView {
         let _ = window;
         if let Some(duration) = self.config.bench_scroll {
             self.bench = Some(ScrollBench::new(duration, self.probe.clone()));
+            // Ticks run only around draws; this guarantees the bench ends (and reports) on time
+            // even if it is waiting on a history load that never finishes.
+            let deadline = cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(duration).await;
+                this.update(cx, |_, cx| cx.notify()).ok();
+            });
+            self.tasks.push(deadline);
             cx.notify();
         } else if let Some(after) = self.config.quit_after_open {
             self.quit_after(after, cx);
@@ -425,26 +487,29 @@ impl AppView {
         self.tasks.push(quit);
     }
 
-    /// Bench mode only: drives the scroll and requests the next frame. Normal use never
-    /// requests a frame it does not need. Returns whether this frame's scroll offset changed.
-    fn drive_bench(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    /// Bench mode only: one step of the scripted scroll, run as a next-frame callback so the
+    /// synthetic wheel event is dispatched just before the frame's draw (never mid-draw, where
+    /// GPUI would drop it and the list would still hold the previous layout). Normal use never
+    /// requests a frame it does not need.
+    fn bench_tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.bench_tick_queued = false;
         if self.open.as_ref().is_some_and(|open| {
             ScrollBench::at_top(&open.list) && open.chrome.history.has_more_history
         }) {
             self.maybe_load_earlier(cx);
         }
         let (Some(bench), Some(open)) = (self.bench.as_mut(), self.open.as_ref()) else {
-            return false;
+            return;
         };
         let history_pending =
             open.chrome.history.loading || open.history_load_inflight.load(Ordering::Acquire);
-        let step = bench.step(&open.list, history_pending, window, cx);
-        match step {
+        match bench.step(&open.list, history_pending, window, cx) {
             BenchStep::Scrolling { changed } => {
-                window.request_animation_frame();
-                changed
+                self.bench_scrolled = Some(changed);
+                cx.notify();
             }
-            BenchStep::WaitingForHistory => false,
+            // The history load's completion (or the bench deadline) notifies the view.
+            BenchStep::WaitingForHistory => {}
             BenchStep::Done(report) => {
                 let rows = self.open.as_ref().map_or(0, |o| o.chrome.rows);
                 println!(
@@ -455,7 +520,6 @@ impl AppView {
                 if let Some(after) = self.config.quit_after_open {
                     self.quit_after(after, cx);
                 }
-                false
             }
         }
     }
@@ -940,8 +1004,23 @@ fn strip(
 impl Render for AppView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.probe.collect_events();
-        let frame_scrolled = self.drive_bench(window, cx);
-        self.probe.mark_frame(frame_scrolled);
+        let frame_scrolled = self.bench_scrolled.take().unwrap_or(false);
+        self.probe
+            .mark_frame(window.window_handle().window_id(), frame_scrolled);
+        if self.bench.is_some() && !self.bench_tick_queued {
+            self.bench_tick_queued = true;
+            cx.on_next_frame(window, |this, window, cx| this.bench_tick(window, cx));
+        }
+        if let Some(open) = self.open.as_mut().filter(|open| open.needs_height_estimate) {
+            if open.list.viewport_bounds().size.height > px(0.0) {
+                open.needs_height_estimate = false;
+                open.list
+                    .reset_with_uniform_height(open.list.item_count(), px(ESTIMATED_ROW_HEIGHT));
+            } else if open.chrome.rows > 0 {
+                // This frame gives the list its first layout; apply the estimate on the next.
+                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            }
+        }
 
         if !self.ready_sent && self.link.is_some() && self.shell_status == SyncStatus::Live {
             cx.on_next_frame(window, |this, window, cx| this.emit_ready(window, cx));
@@ -1131,6 +1210,42 @@ mod tests {
             before + 1,
             "only the streamed row rebuilt"
         );
+    }
+
+    #[gpui::test]
+    fn a_history_load_clears_its_flag_and_wakes_the_view_even_if_it_panics(
+        cx: &mut TestAppContext,
+    ) {
+        let (view, _tx, cx) = open_view(cx);
+        for panics in [false, true] {
+            let inflight = Arc::new(AtomicBool::new(false));
+            let (release, gate) = std::sync::mpsc::channel::<()>();
+            view.update(cx, |this, cx| {
+                this.run_history_load(inflight.clone(), cx, move || {
+                    gate.recv().ok();
+                    if panics {
+                        panic!("history load failed");
+                    }
+                })
+            });
+            assert!(inflight.load(Ordering::Acquire), "set before the load runs");
+            let notified = Arc::new(AtomicBool::new(false));
+            let _observe = cx.update(|_, cx| {
+                let notified = notified.clone();
+                cx.observe(&view, move |_, _| notified.store(true, Ordering::Release))
+            });
+            release.send(()).unwrap();
+            for _ in 0..500 {
+                if !inflight.load(Ordering::Acquire) {
+                    break;
+                }
+                std::thread::yield_now();
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+            cx.run_until_parked();
+            assert!(!inflight.load(Ordering::Acquire), "panics={panics}");
+            assert!(notified.load(Ordering::Acquire), "panics={panics}");
+        }
     }
 
     #[gpui::test]

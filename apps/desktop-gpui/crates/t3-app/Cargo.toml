@@ -10,12 +10,18 @@ rust-version.workspace = true
 name = "t3-gpui"
 path = "src/main.rs"
 
+[features]
+# Frame-work measurement for `--bench-scroll-ms`. Off by default: GPUI's profiler allocates its
+# journal and per-window histograms and records every frame even when tracing is off. A future
+# `control-socket` feature must imply this one.
+bench-probe = ["gpui/profiler"]
+
 [dependencies]
 t3-client = { path = "../t3-client" }
 t3-contracts = { path = "../t3-contracts" }
 t3-server-host = { path = "../t3-server-host" }
 t3-state = { path = "../t3-state" }
-gpui = { workspace = true, features = ["profiler"] }
+gpui.workspace = true
 # runtime_shaders: dev hosts without Xcode's `metal` compiler cannot precompile the shaders.
 gpui_platform = { workspace = true, features = ["runtime_shaders"] }
 async-io.workspace = true
