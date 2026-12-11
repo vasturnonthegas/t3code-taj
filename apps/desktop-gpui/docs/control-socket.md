@@ -17,6 +17,9 @@ get per-frame timings out of the app.
   `cargo tree -e normal,build -f '{p} {f}' -p <app> --features distribution --target <triple>` with the exact
   packaging flags and fails if any line lists `control-socket`. `-f '{p} {f}'` prints the root crate's resolved
   features (the default format omits them) and `-e normal,build` keeps dev-dependencies from false-positiving.
+  Because workspace builds unify features, the app crate also declares
+  `distribution = ["t3-server-host/distribution"]` (t3-server-host refuses `distribution` together with its
+  harness-only `test-support`), and `scripts/check-distribution-features.sh` must pass before packaging.
   Package only the output of that checked build. The benchmark's `--release --features control-socket` binary
   measures the release render path plus an idle listener; it is never distributed.
 - **Real input path.** `act`, `scroll` and `type` inject events at the platform event boundary, the same place an
