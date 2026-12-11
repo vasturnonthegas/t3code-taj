@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use futures::FutureExt;
@@ -43,7 +43,7 @@ pub const ENABLE_ENV: &str = "T3_L3";
 /// Keeps the temp home (and its `server-output.log`) after a passing run.
 pub const KEEP_ENV: &str = "T3_L3_KEEP";
 
-const READY_TIMEOUT: Duration = Duration::from_secs(240);
+const READY_TIMEOUT: Duration = Duration::from_secs(30);
 const PORT_ATTEMPTS: usize = 5;
 
 pub fn enabled() -> bool {
@@ -519,23 +519,35 @@ fn wait_boot(
     let deadline = Instant::now() + READY_TIMEOUT;
     loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        let Ok(event) = events.recv_timeout(remaining) else {
-            return Boot::Failed(format!("not ready within {READY_TIMEOUT:?}"));
+        let event = match events.recv_timeout(remaining) {
+            Ok(event) => event,
+            Err(RecvTimeoutError::Timeout) => {
+                return Boot::Failed(format!("not ready within {READY_TIMEOUT:?}"));
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                return Boot::Failed("host event channel closed".into());
+            }
         };
         seen.push(event.clone());
-        match event {
+        let failure = match event {
             HostEvent::Ready(connection) => return Boot::Ready(connection),
-            HostEvent::Exited { reason, .. } => {
-                if log_tail(log, log_start).contains("EADDRINUSE") {
-                    return Boot::AddrInUse;
-                }
-                eprintln!("l3: server exited before ready ({reason}); the host restarts it");
+            HostEvent::Exited { reason, pid, .. } => {
+                format!("server pid {pid} exited before ready: {reason}")
             }
+            HostEvent::RestartScheduled { reason, .. } => {
+                format!("server failed before ready: {reason}")
+            }
+            HostEvent::StartupFailure(failure) => return Boot::Failed(failure.reason),
             HostEvent::StateDirOwned => return Boot::Failed("another server owns the home".into()),
             HostEvent::AuthFailed { reason } => return Boot::Failed(reason),
             HostEvent::Stopped => return Boot::Failed("the host stopped".into()),
-            _ => {}
-        }
+            _ => continue,
+        };
+        return if log_tail(log, log_start).contains("EADDRINUSE") {
+            Boot::AddrInUse
+        } else {
+            Boot::Failed(failure)
+        };
     }
 }
 
@@ -1052,6 +1064,22 @@ mod tests {
     use super::*;
     use std::ffi::OsStr;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn boot_reports_the_first_exit_without_waiting_for_a_restart() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        tx.send(HostEvent::Exited {
+            pid: 123,
+            reason: "code=77".into(),
+            code: Some(77),
+        })
+        .unwrap();
+        drop(tx);
+        assert!(
+            matches!(wait_boot(&rx, &mut Vec::new(), Path::new("/dev/null"), 0),
+            Boot::Failed(reason) if reason.contains("pid 123 exited before ready: code=77"))
+        );
+    }
 
     #[test]
     fn server_env_is_the_allowlist_and_nothing_else() {
