@@ -61,7 +61,8 @@ const gateIneligibility = (result) => {
     // Two runs never produce identical measurements; a repeat means a copied sample, not an independent run.
     const { run: _index, ...measurements } = run ?? {};
     const fingerprint = JSON.stringify(measurements);
-    if (seen.has(fingerprint)) invalid(`duplicates the measurements of run ${seen.get(fingerprint)}`);
+    if (seen.has(fingerprint))
+      invalid(`duplicates the measurements of run ${seen.get(fingerprint)}`);
     else seen.set(fingerprint, index + 1);
     const { scroll, viewport, memoryIdle } = run ?? {};
     if (run?.seededMessages !== config.messages || run?.dbSha256 !== seed?.dbSha256)
