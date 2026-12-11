@@ -147,7 +147,7 @@ Params: none. Result: `{"timeMs": <number>}` (monotonic ms since process start).
 
 ### `ready`
 
-Blocks until the app is **interactive**: the thread list has rendered at least one row, and the composer can take
+Blocks until the app is **interactive**: the thread list has rendered at least one thread row (not just a project header), and the composer can take
 focus (a `focus` on it would succeed). This is the cold-start signal; the driver times spawn → response itself.
 
 Params: `{"timeoutMs": 120000}` (default 120000).
@@ -311,7 +311,8 @@ Result:
   `frameWorkRawMs` (the unadjusted series) would be present only if a method corrected the series after the
   fact; neither method here does, so it is omitted.
 - **`frameIntervalMs`**: time between the starts of consecutive frame draws, whether or not the previous frame
-  scrolled. It is vsync-bound, so it is reported but does not gate.
+  scrolled. If there is no preceding draw in the recording, the first interval starts at the gesture's first
+  input dispatch. It is reported but does not gate.
 - **`gpuTimeMs`**: optional. GPU execution time of the frame's command buffer; `null` entries or an omitted field
   when the platform cannot supply it. Reported only.
 - `scrolledPx` is the sum of absolute offset changes across counted frames.
@@ -341,7 +342,12 @@ overlap). The target is focused first if it is not.
 Result:
 
 ```json
-{ "latenciesMs": [3.1, 2.8, 3.4], "timedOut": [], "treeRevision": 1100 }
+{
+  "latenciesMs": [3.1, 2.8, 3.4],
+  "timedOut": [],
+  "frameWorkMethod": "display-sync-off",
+  "treeRevision": 1100
+}
 ```
 
 - `latenciesMs[i]`: monotonic time from the key-down event being handed to the window to the end of the commit of
@@ -349,6 +355,7 @@ Result:
   figure does. A character that never painted within `maxPaintWaitMs` is recorded as `maxPaintWaitMs` and its index
   appears in `timedOut`.
 - `text` must be non-empty and ≤ 10 000 chars.
+- `frameWorkMethod` reports the presentation method in effect while typing, as for `scroll`.
 
 ### `screenshot`
 

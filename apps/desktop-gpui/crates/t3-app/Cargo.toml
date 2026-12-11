@@ -13,11 +13,11 @@ path = "src/main.rs"
 [features]
 # Frame-work measurement for `--bench-scroll-ms`. Off by default: GPUI's profiler allocates its
 # journal and per-window histograms and records every frame even when tracing is off.
-bench-probe = ["gpui/profiler"]
+bench-probe = ["gpui/profiler", "dep:objc2", "dep:objc2-quartz-core", "dep:raw-window-handle"]
 # Debug control socket (docs/control-socket.md). Implies `bench-probe`: its `scroll` and `type`
 # commands report frame timings from the same probe. Never shipped: refuses to compile together
 # with `distribution`.
-control-socket = ["bench-probe", "dep:regex"]
+control-socket = ["bench-probe", "dep:regex", "dep:mio"]
 # Set by packaging builds; refuses to compile together with `control-socket`.
 distribution = ["t3-server-host/distribution"]
 
@@ -35,13 +35,16 @@ url.workspace = true
 serde_json.workspace = true
 libc.workspace = true
 regex = { version = "1", optional = true }
+mio = { version = "1", features = ["os-poll", "os-ext"], optional = true }
 
 # `bench-probe` and `control-socket` builds switch the window's CAMetalLayer to display-sync-off
 # while measuring so that `nextDrawable` does not block on vsync inside the measured draw.
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.6"
-objc2-quartz-core = { version = "0.3", default-features = false, features = ["CAMetalLayer"] }
-raw-window-handle = "0.6"
+objc2 = { version = "0.6", optional = true }
+objc2-quartz-core = { version = "0.3", optional = true, default-features = false, features = [
+  "CAMetalLayer",
+] }
+raw-window-handle = { version = "0.6", optional = true }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

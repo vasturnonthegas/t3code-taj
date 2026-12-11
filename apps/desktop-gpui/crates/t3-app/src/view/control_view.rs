@@ -68,12 +68,13 @@ enum Injection {
 }
 
 impl Injection {
-    fn dispatch(self, window: &mut Window, cx: &mut App) {
+    fn dispatch(self, view: &gpui::Entity<AppView>, window: &mut Window, cx: &mut App) {
         match self {
             Injection::Input(event) => {
                 window.dispatch_event(event, cx);
             }
             Injection::Key(keystroke) => {
+                view.update(cx, |this, _| this.begin_key_dispatch());
                 window.dispatch_keystroke(keystroke.clone(), cx);
                 window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke }), cx);
             }
@@ -114,10 +115,9 @@ pub(super) struct ControlState {
     /// Draws so far: any two equal revisions have an equal tree.
     revision: u64,
     last_frame: Option<Instant>,
-    interactive: Option<Instant>,
+    pub(super) interactive: Option<Instant>,
     ready_waiters: Vec<oneshot::Sender<()>>,
-    /// When the key whose character the next draw will first contain was handed in.
-    typed_key: Option<Instant>,
+    pub(super) thread_row_rendered: bool,
     tick_queued: bool,
     scroll: Option<ScrollRun>,
     typing: Option<TypeRun>,
@@ -126,7 +126,9 @@ pub(super) struct ControlState {
 
 impl ControlState {
     fn needs_tick(&self) -> bool {
-        self.scroll.is_some() || self.typing.is_some() || !self.waiters.is_empty()
+        self.scroll.is_some()
+            || self.typing.is_some()
+            || self.waiters.iter().any(|w| w.predicate.uses_idle())
     }
 }
 
@@ -155,10 +157,11 @@ struct TypeRun {
     gap: Duration,
     max_wait: Duration,
     phase: TypePhase,
-    clicked: bool,
+    clicked_at: Option<Instant>,
+    expected_draft_len: Option<usize>,
     latencies: Vec<f64>,
     timed_out: Vec<usize>,
-    _session: MeasureSession,
+    session: MeasureSession,
     _lock: MeasureLock,
     tx: oneshot::Sender<Reply>,
 }
@@ -394,10 +397,21 @@ impl AppView {
         self.control.last_frame = Some(Instant::now());
         // This draw's rows re-register as the list paints them.
         self.row_bounds.borrow_mut().clear();
-        if self.control.needs_tick() && !self.control.tick_queued {
+        // Evaluate the new revision after this render's layout and paint have finished.
+        if (self.control.needs_tick() || !self.control.waiters.is_empty())
+            && !self.control.tick_queued
+        {
             self.queue_tick(window, cx);
         }
-        self.control.typed_key.take()
+        let run = self.control.typing.as_mut()?;
+        if let TypePhase::Sent { key, .. } = run.phase
+            && run.expected_draft_len == Some(self.composer.draft.len())
+            && self.composer.draft.ends_with(run.chars[run.next])
+        {
+            run.expected_draft_len = None;
+            return Some(key);
+        }
+        None
     }
 
     fn queue_tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -410,7 +424,7 @@ impl AppView {
                 return;
             }
             for injection in injections {
-                injection.dispatch(window, cx);
+                injection.dispatch(&view, window, cx);
             }
             view.update(cx, |this, cx| this.control_settle(window, cx));
         });
@@ -421,7 +435,7 @@ impl AppView {
         self.probe.collect_events();
         let mut out = Vec::new();
         self.tick_scroll(cx, &mut out);
-        self.tick_typing(window, cx, &mut out);
+        self.tick_typing(window, &mut out);
         self.tick_waiters(window, cx);
         if self.control.needs_tick() {
             self.queue_tick(window, cx);
@@ -451,11 +465,10 @@ impl AppView {
         cx.notify();
     }
 
-    pub(super) fn control_mark_interactive(
-        &mut self,
-        _window: &mut Window,
-        _cx: &mut Context<Self>,
-    ) {
+    pub(super) fn control_mark_interactive(&mut self) {
+        if !self.control.thread_row_rendered || self.control.interactive.is_some() {
+            return;
+        }
         self.control.interactive = Some(Instant::now());
         for waiter in self.control.ready_waiters.drain(..) {
             let _ = waiter.send(());
@@ -504,6 +517,7 @@ impl AppView {
             "shellStatus": format!("{:?}", self.shell_status),
             "sidebarRows": self.sidebar.len(),
             "sidebarRendered": self.sidebar_rendered,
+            "threadRowRendered": self.control.thread_row_rendered,
             "composerRendered": self.composer.rendered(),
             "thread": self.open.as_ref().map(|open| json!({
                 "id": open.id.as_str(),
@@ -1016,6 +1030,13 @@ impl AppView {
 
     // ---- scroll --------------------------------------------------------------------------
 
+    fn acquire_measurement(&mut self) -> Result<MeasureLock, ControlError> {
+        // A reconnect can submit the next command before the next display tick.
+        self.control.scroll.take_if(|run| run.tx.is_canceled());
+        self.control.typing.take_if(|run| run.tx.is_canceled());
+        MeasureLock::acquire()
+    }
+
     pub(crate) fn control_scroll(
         &mut self,
         params: &Value,
@@ -1071,10 +1092,9 @@ impl AppView {
                 "`timeline` has not been laid out yet",
             ));
         }
-        let lock = MeasureLock::acquire()?;
         let list = open.list.clone();
-        let session = MeasureSession::begin(window);
-        self.probe.set_recording(true);
+        let lock = self.acquire_measurement()?;
+        let session = MeasureSession::begin(window, &self.probe);
         let (tx, rx) = oneshot::channel();
         let frame = window
             .refresh_interval(cx)
@@ -1112,7 +1132,6 @@ impl AppView {
             return;
         };
         let Some(list) = self.open.as_ref().map(|open| open.list.clone()) else {
-            self.probe.set_recording(false);
             hand_over(
                 run.tx,
                 Err(ControlError::new(
@@ -1123,7 +1142,6 @@ impl AppView {
             return;
         };
         if run.tx.is_canceled() {
-            self.probe.set_recording(false);
             return;
         }
         if let Some(left) = run.drain {
@@ -1134,7 +1152,6 @@ impl AppView {
                 return;
             }
             let samples = self.probe.take_samples();
-            self.probe.set_recording(false);
             let work: Vec<f64> = samples.iter().map(|(work, _)| round3(*work)).collect();
             let interval: Vec<f64> = samples
                 .iter()
@@ -1184,7 +1201,10 @@ impl AppView {
             (true, true, true) => TouchPhase::Ended,
             (true, true, false) => TouchPhase::Moved,
         };
-        run.began = true;
+        if !run.began {
+            self.probe.first_scroll_dispatch(now);
+            run.began = true;
+        }
         let before = ScrollBench::scroll_offset(&list);
         // GPUI wheel deltas have the opposite sign to the scroll direction: positive `y` moves
         // the content towards the start.
@@ -1229,9 +1249,8 @@ impl AppView {
         };
         let (gap, max_wait) = (millis("gapMs", 30)?, millis("maxPaintWaitMs", 500)?);
         self.target_point(window, target, true)?;
-        let lock = MeasureLock::acquire()?;
-        let session = MeasureSession::begin(window);
-        self.probe.set_recording(true);
+        let lock = self.acquire_measurement()?;
+        let session = MeasureSession::begin(window, &self.probe);
         let (tx, rx) = oneshot::channel();
         self.control.typing = Some(TypeRun {
             chars: text,
@@ -1239,10 +1258,11 @@ impl AppView {
             gap,
             max_wait,
             phase: TypePhase::Start,
-            clicked: false,
+            clicked_at: None,
+            expected_draft_len: None,
             latencies: Vec::new(),
             timed_out: Vec::new(),
-            _session: session,
+            session,
             _lock: lock,
             tx,
         });
@@ -1252,26 +1272,34 @@ impl AppView {
         Ok(rx)
     }
 
-    fn tick_typing(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-        out: &mut Vec<Injection>,
-    ) {
+    fn begin_key_dispatch(&mut self) {
+        let run = self
+            .control
+            .typing
+            .as_mut()
+            .expect("key belongs to active type run");
+        run.expected_draft_len = Some(self.composer.draft.len() + run.chars[run.next].len_utf8());
+        let key = Instant::now();
+        run.phase = TypePhase::Sent {
+            key,
+            deadline: key + run.max_wait,
+        };
+    }
+
+    fn tick_typing(&mut self, window: &mut Window, out: &mut Vec<Injection>) {
         let Some(mut run) = self.control.typing.take() else {
             return;
         };
         if run.tx.is_canceled() {
-            self.probe.set_recording(false);
             return;
         }
         let now = Instant::now();
         match run.phase {
             TypePhase::Start if run.next >= run.chars.len() => {
-                self.probe.set_recording(false);
                 let reply = json!({
                     "latenciesMs": run.latencies,
                     "timedOut": run.timed_out,
+                    "frameWorkMethod": run.session.method(),
                     "treeRevision": self.control.revision,
                 });
                 hand_over(run.tx, Ok(reply));
@@ -1279,12 +1307,22 @@ impl AppView {
             }
             TypePhase::Start => {
                 if !self.composer.focus.is_focused(window) {
-                    if !run.clicked {
-                        run.clicked = true;
+                    if let Some(at) = run.clicked_at {
+                        if now.duration_since(at) >= run.max_wait {
+                            hand_over(
+                                run.tx,
+                                Err(ControlError::new(
+                                    Code::NotActionable,
+                                    "composer did not receive focus",
+                                )),
+                            );
+                            return;
+                        }
+                    } else {
+                        run.clicked_at = Some(now);
                         match self.target_point(window, "composer", true) {
                             Ok((x, y)) => click_at(out, point(px(x), px(y))),
                             Err(error) => {
-                                self.probe.set_recording(false);
                                 hand_over(run.tx, Err(error));
                                 return;
                             }
@@ -1294,18 +1332,15 @@ impl AppView {
                     self.control.typing = Some(run);
                     return;
                 }
-                let keystroke = char_keystroke(run.chars[run.next]);
-                let key = Instant::now();
-                self.control.typed_key = Some(key);
-                out.push(Injection::Key(keystroke));
-                cx.notify();
-                run.phase = TypePhase::Sent {
-                    key,
-                    deadline: key + run.max_wait,
-                };
+                run.clicked_at = None;
+                out.push(Injection::Key(char_keystroke(run.chars[run.next])));
             }
             TypePhase::Sent { key, deadline } => {
-                let latency = if let Some(latency) = self.probe.take_typed(key) {
+                let latency = if let Some(latency) = self
+                    .probe
+                    .take_typed(key)
+                    .filter(|ms| f64::from(*ms) <= run.max_wait.as_secs_f64() * 1000.0)
+                {
                     Some(round3(latency))
                 } else if now >= deadline {
                     run.timed_out.push(run.next);
@@ -1396,6 +1431,46 @@ impl AppView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[gpui::test]
+    fn canceled_run_restores_guard_and_rejected_key_times_out(cx: &mut gpui::TestAppContext) {
+        let (view, _tx, cx) = super::super::tests::open_view(cx);
+        view.update_in(cx, |this, window, cx| {
+            let params = json!({"text": "\n", "maxPaintWaitMs": 0, "gapMs": 0});
+            let tracing = gpui::profiler::trace_enabled();
+            let rx = this.control_type(&params, window, cx).unwrap();
+            assert!(gpui::profiler::trace_enabled());
+            assert!(MeasureLock::acquire().is_err());
+            drop(rx);
+            this.tick_typing(window, &mut Vec::new());
+            assert!(this.control.typing.is_none());
+            assert_eq!(gpui::profiler::trace_enabled(), tracing);
+
+            let mut rx = this.control_type(&params, window, cx).unwrap();
+            window.focus(&this.composer.focus, cx);
+            let mut out = Vec::new();
+            this.tick_typing(window, &mut out);
+            let Injection::Key(keystroke) = out.pop().unwrap() else {
+                panic!("expected a key")
+            };
+            this.begin_key_dispatch();
+            this.composer_key(
+                &KeyDownEvent {
+                    keystroke,
+                    is_held: false,
+                    prefer_character_input: false,
+                },
+                cx,
+            );
+            assert!(this.composer.draft.is_empty());
+            assert!(this.control_on_render(window, cx).is_none());
+            for _ in 0..3 {
+                this.tick_typing(window, &mut out);
+            }
+            let result = rx.try_recv().unwrap().unwrap().unwrap();
+            assert_eq!(result["timedOut"], json!([0]));
+        });
+    }
 
     #[test]
     fn chords_parse_to_keystrokes() {

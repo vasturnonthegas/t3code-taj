@@ -95,14 +95,7 @@ mod imp {
                     let within =
                         |mark: &&Mark| mark.at >= draw.draw_start && mark.at <= draw.draw_end;
                     let scrolled = self.marks.iter().filter(within).any(|mark| mark.scrolled);
-                    // A draw GPUI never presented hands its keypress to the next one: the latency
-                    // runs to the first presented frame that contains the character.
-                    let typed = self
-                        .marks
-                        .iter()
-                        .filter(within)
-                        .find_map(|mark| mark.typed)
-                        .or_else(|| self.pending.as_ref().and_then(|pending| pending.typed));
+                    let typed = self.marks.iter().filter(within).find_map(|mark| mark.typed);
                     self.marks.retain(|mark| mark.at > draw.draw_end);
                     // A draw that was never presented is discarded, as GPUI does.
                     self.pending = Some(Pending {
@@ -151,9 +144,16 @@ mod imp {
     /// GPUI's display link. `T3_GPUI_FRAME_WORK_METHOD=raw` skips the change, for before/after
     /// comparison.
     pub struct MeasureSession {
+        probe: FrameProbe,
         #[cfg(target_os = "macos")]
         _restore: Option<DisplaySyncRestore>,
         method: &'static str,
+    }
+
+    impl Drop for MeasureSession {
+        fn drop(&mut self) {
+            self.probe.set_recording(false);
+        }
     }
 
     #[cfg(target_os = "macos")]
@@ -192,31 +192,32 @@ mod imp {
 
     impl MeasureSession {
         /// Call on the main thread, outside a draw.
-        pub fn begin(window: &gpui::Window) -> Self {
-            let raw_requested =
-                std::env::var("T3_GPUI_FRAME_WORK_METHOD").is_ok_and(|value| value == "raw");
+        pub fn begin(window: &gpui::Window, probe: &FrameProbe) -> Self {
             #[cfg(target_os = "macos")]
-            {
-                let restore = if raw_requested {
-                    None
-                } else {
-                    disable_display_sync(window)
-                };
-                let method = if restore.is_some() {
-                    "display-sync-off"
-                } else {
-                    "raw"
-                };
-                MeasureSession {
-                    _restore: restore,
-                    method,
-                }
-            }
+            let restore = if std::env::var("T3_GPUI_FRAME_WORK_METHOD").is_ok_and(|v| v == "raw") {
+                None
+            } else {
+                disable_display_sync(window)
+            };
+            #[cfg(target_os = "macos")]
+            let method = if restore.is_some() {
+                "display-sync-off"
+            } else {
+                "raw"
+            };
             #[cfg(not(target_os = "macos"))]
-            {
-                let _ = (window, raw_requested);
-                MeasureSession { method: "raw" }
-            }
+            let method = {
+                let _ = window;
+                "raw"
+            };
+            let session = MeasureSession {
+                probe: probe.clone(),
+                #[cfg(target_os = "macos")]
+                _restore: restore,
+                method,
+            };
+            probe.set_recording(true);
+            session
         }
 
         /// `"display-sync-off"`: drawable wait excluded by construction. `"raw"`: the series
@@ -242,7 +243,7 @@ mod imp {
             FrameProbe(Rc::default())
         }
 
-        pub fn set_recording(&self, on: bool) {
+        fn set_recording(&self, on: bool) {
             let mut s = self.0.borrow_mut();
             if on {
                 let already_enabled = gpui::profiler::trace_enabled();
@@ -261,6 +262,15 @@ mod imp {
                 s.restore_trace = false;
                 s.collector = None;
             }
+        }
+
+        #[cfg(feature = "control-socket")]
+        pub fn first_scroll_dispatch(&self, at: Instant) {
+            self.0
+                .borrow_mut()
+                .pairer
+                .previous_draw_start
+                .get_or_insert(at);
         }
 
         /// Drains profiler events emitted by earlier frames. Events become visible only after the
@@ -413,6 +423,21 @@ mod imp {
         }
 
         #[test]
+        fn suppressed_present_does_not_move_a_key_to_a_later_draw() {
+            let clock = Clock(Instant::now());
+            let mut pairer = FramePairer::default();
+            pairer.mark(
+                WindowId::from(WINDOW),
+                clock.at(11),
+                false,
+                Some(clock.at(9)),
+            );
+            pairer.feed(draw(WINDOW, clock.at(10), clock.at(14)));
+            frame(&mut pairer, &clock, 2, true, true);
+            assert!(pairer.typed.is_empty());
+        }
+
+        #[test]
         fn a_dropped_draw_loses_one_sample_without_shifting() {
             let clock = Clock(Instant::now());
             let mut pairer = FramePairer::default();
@@ -468,7 +493,7 @@ mod imp {
     pub struct MeasureSession;
 
     impl MeasureSession {
-        pub fn begin(_window: &Window) -> Self {
+        pub fn begin(_window: &Window, _probe: &FrameProbe) -> Self {
             MeasureSession
         }
 
@@ -485,8 +510,6 @@ mod imp {
         pub fn new() -> Self {
             FrameProbe
         }
-
-        pub fn set_recording(&self, _on: bool) {}
 
         pub fn collect_events(&self) {}
 
@@ -570,8 +593,7 @@ const REVERSE_PX: f32 = 6_000.0;
 
 impl ScrollBench {
     pub fn new(duration: Duration, probe: FrameProbe, window: &Window) -> Self {
-        let session = MeasureSession::begin(window);
-        probe.set_recording(true);
+        let session = MeasureSession::begin(window, &probe);
         ScrollBench {
             until: Instant::now() + duration,
             last: None,
@@ -612,7 +634,6 @@ impl ScrollBench {
             .map_or(0.0, |last| (now - last).as_secs_f32().min(0.05));
         if now >= self.until {
             self.probe.collect_events();
-            self.probe.set_recording(false);
             return BenchStep::Done(format!(
                 "{{{},\"frameWorkMethod\":\"{}\",\"scrolledPx\":{:.0},\"topItemMin\":{},\"topItemMax\":{}}}",
                 self.probe.summarize(),

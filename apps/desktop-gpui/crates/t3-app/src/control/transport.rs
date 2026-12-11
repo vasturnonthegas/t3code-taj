@@ -4,15 +4,19 @@
 //! thread (see `crate::control::run`), so this file never touches GPUI.
 
 use super::proto::{self, ControlError};
+use futures::FutureExt;
 use futures::channel::mpsc::UnboundedSender;
+use futures::channel::oneshot;
+use mio::{Events, Interest, Poll, Token, Waker, unix::SourceFd};
 use serde_json::{Value, json};
+use std::ffi::{CStr, CString};
 use std::io::{BufRead, BufReader, Write};
-use std::os::fd::{FromRawFd, OwnedFd};
-use std::os::unix::fs::{FileTypeExt, MetadataExt};
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Component, Path, PathBuf};
-use std::sync::mpsc;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Wake};
 
 /// macOS `sockaddr_un.sun_path` holds 104 bytes including the terminator.
 pub const MAX_SOCKET_PATH: usize = 103;
@@ -24,18 +28,27 @@ pub struct Job {
     pub id: Value,
     pub cmd: String,
     pub params: Value,
-    pub reply: mpsc::Sender<String>,
+    pub reply: oneshot::Sender<String>,
+    pub cancel: oneshot::Receiver<()>,
+}
+
+struct ReplyWake(Waker);
+
+impl Wake for ReplyWake {
+    fn wake(self: Arc<Self>) {
+        let _ = self.0.wake();
+    }
 }
 
 struct Bound {
     path: PathBuf,
-    dev: u64,
-    ino: u64,
+    dir: OwnedFd,
+    leaf: CString,
+    dev: libc::dev_t,
+    ino: libc::ino_t,
 }
 
 static BOUND: Mutex<Option<Bound>> = Mutex::new(None);
-/// Held open for the life of the process: the verified socket directory.
-static DIR: OnceLock<OwnedFd> = OnceLock::new();
 
 /// Restores the previous umask on every exit path from `bind`.
 struct Umask(libc::mode_t);
@@ -130,11 +143,40 @@ fn fd_identity(fd: &OwnedFd) -> std::io::Result<(u64, u64)> {
 }
 
 /// A leftover socket of ours is replaced only when nothing listens on it.
-fn clear_stale(path: &Path) -> Result<(), String> {
-    let Ok(meta) = std::fs::symlink_metadata(path) else {
-        return Ok(());
+fn stat_at(dir: &OwnedFd, leaf: &CStr) -> std::io::Result<libc::stat> {
+    let mut st = std::mem::MaybeUninit::uninit();
+    // SAFETY: the descriptor and basename are live; success initializes st.
+    unsafe {
+        if libc::fstatat(
+            dir.as_raw_fd(),
+            leaf.as_ptr(),
+            st.as_mut_ptr(),
+            libc::AT_SYMLINK_NOFOLLOW,
+        ) == 0
+        {
+            Ok(st.assume_init())
+        } else {
+            Err(std::io::Error::last_os_error())
+        }
+    }
+}
+
+fn unlink_at(dir: &OwnedFd, leaf: &CStr) -> std::io::Result<()> {
+    // SAFETY: the descriptor and basename are live.
+    if unsafe { libc::unlinkat(dir.as_raw_fd(), leaf.as_ptr(), 0) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+fn clear_stale(path: &Path, dir: &OwnedFd, leaf: &CStr) -> Result<(), String> {
+    let meta = match stat_at(dir, leaf) {
+        Ok(st) => st,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("cannot inspect {}: {e}", path.display())),
     };
-    if !meta.file_type().is_socket() || meta.uid() != euid() {
+    if meta.st_mode & libc::S_IFMT != libc::S_IFSOCK || meta.st_uid != euid() {
         return Err(format!(
             "{} exists and is not a stale control socket of this user",
             path.display()
@@ -142,7 +184,7 @@ fn clear_stale(path: &Path) -> Result<(), String> {
     }
     match UnixStream::connect(path) {
         Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => {
-            std::fs::remove_file(path).map_err(|e| format!("could not remove stale socket: {e}"))
+            unlink_at(dir, leaf).map_err(|e| format!("could not remove stale socket: {e}"))
         }
         _ => Err(format!("{} is in use", path.display())),
     }
@@ -158,23 +200,29 @@ pub fn bind(path: &Path, jobs: UnboundedSender<Job>, hello: Value) -> Result<(),
     if let Some(message) = too_long(&socket) {
         return Err(message);
     }
-    clear_stale(&socket)?;
+    let leaf = CString::new(socket.file_name().unwrap().as_encoded_bytes())
+        .map_err(|_| "socket name contains a NUL byte")?;
+    clear_stale(&socket, &dir, &leaf)?;
     let listener = {
         let _umask = Umask::restrict();
         UnixListener::bind(&socket).map_err(|e| format!("cannot bind {}: {e}", socket.display()))?
     };
-    let meta = std::fs::symlink_metadata(&socket)
-        .map_err(|e| format!("cannot inspect {}: {e}", socket.display()))?;
-    if meta.mode() & 0o177 != 0 {
-        let _ = std::fs::remove_file(&socket);
+    let meta =
+        stat_at(&dir, &leaf).map_err(|e| format!("cannot inspect {}: {e}", socket.display()))?;
+    if meta.st_mode & libc::S_IFMT != libc::S_IFSOCK || meta.st_uid != euid() {
+        return Err(format!("{} is not our socket", socket.display()));
+    }
+    if meta.st_mode & 0o177 != 0 {
+        let _ = unlink_at(&dir, &leaf);
         return Err(format!("{} is not private", socket.display()));
     }
-    *BOUND.lock().unwrap() = Some(Bound {
+    *BOUND.lock().unwrap_or_else(|p| p.into_inner()) = Some(Bound {
         path: socket,
-        dev: meta.dev(),
-        ino: meta.ino(),
+        dir,
+        leaf,
+        dev: meta.st_dev,
+        ino: meta.st_ino,
     });
-    let _ = DIR.set(dir);
     std::thread::Builder::new()
         .name("t3-control-accept".into())
         .spawn(move || accept_loop(listener, jobs, hello))
@@ -184,15 +232,16 @@ pub fn bind(path: &Path, jobs: UnboundedSender<Job>, hello: Value) -> Result<(),
 
 /// Unlinks the socket this process bound, and only if it is still that inode.
 pub fn cleanup() {
-    let Some(bound) = BOUND.lock().unwrap().take() else {
+    let mut guard = BOUND.lock().unwrap_or_else(|p| p.into_inner());
+    let Some(bound) = guard.take() else {
         return;
     };
-    if let Ok(meta) = std::fs::symlink_metadata(&bound.path)
-        && meta.file_type().is_socket()
-        && meta.dev() == bound.dev
-        && meta.ino() == bound.ino
+    if let Ok(meta) = stat_at(&bound.dir, &bound.leaf)
+        && meta.st_mode & libc::S_IFMT == libc::S_IFSOCK
+        && meta.st_dev == bound.dev
+        && meta.st_ino == bound.ino
     {
-        let _ = std::fs::remove_file(&bound.path);
+        let _ = unlink_at(&bound.dir, &bound.leaf);
     }
 }
 
@@ -224,7 +273,7 @@ fn peer_is_same_user(stream: &UnixStream) -> bool {
                 &mut len,
             )
         };
-        status == 0 && cred.uid == euid()
+        status == 0 && len as usize == size_of::<libc::ucred>() && cred.uid == euid()
     }
     #[cfg(not(any(
         target_os = "macos",
@@ -298,7 +347,21 @@ fn serve(stream: UnixStream, jobs: UnboundedSender<Job>, hello: Value) {
         return;
     }
     let mut reader = BufReader::new(stream);
-    let (reply_tx, reply_rx) = mpsc::channel::<String>();
+    let Ok(mut poll) = Poll::new() else { return };
+    let fd = writer.as_raw_fd();
+    if poll
+        .registry()
+        .register(&mut SourceFd(&fd), Token(0), Interest::READABLE)
+        .is_err()
+    {
+        return;
+    }
+    let Ok(wake) = Waker::new(poll.registry(), Token(1)) else {
+        return;
+    };
+    let waker = Arc::new(ReplyWake(wake)).into();
+    let mut cx = Context::from_waker(&waker);
+    let mut events = Events::with_capacity(4);
     loop {
         let line = match read_line(&mut reader) {
             Ok(Some(line)) => line,
@@ -325,22 +388,39 @@ fn serve(stream: UnixStream, jobs: UnboundedSender<Job>, hello: Value) {
                 }
             }
             Ok((id, cmd, params)) => {
+                let (_connected, cancel) = oneshot::channel();
+                let (reply, mut rx) = oneshot::channel();
                 let job = Job {
                     id,
                     cmd,
                     params,
-                    reply: reply_tx.clone(),
+                    reply,
+                    cancel,
                 };
                 if jobs.unbounded_send(job).is_err() {
                     return;
                 }
-                match reply_rx.recv() {
-                    Ok(line) => {
+                loop {
+                    if let std::task::Poll::Ready(result) = rx.poll_unpin(&mut cx) {
+                        let Ok(line) = result else { return };
                         if !write(&mut writer, &line) {
                             return;
                         }
+                        break;
                     }
-                    Err(_) => return,
+                    match poll.poll(&mut events, None) {
+                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                        Err(_) => return,
+                        Ok(()) => {}
+                    }
+                    // Edge-triggered: pipelined request bytes stay in order, unread until
+                    // the reply. EOF wakes us even if those bytes are still buffered.
+                    if events
+                        .iter()
+                        .any(|e| e.token() == Token(0) && (e.is_read_closed() || e.is_error()))
+                    {
+                        return;
+                    }
                 }
             }
         }
@@ -400,7 +480,7 @@ pub fn child_of_socket_dir(path: &str) -> Result<std::ffi::OsString, ControlErro
     if path.components().any(|c| matches!(c, Component::ParentDir)) {
         return Err(deny("`..` components are not allowed"));
     }
-    let bound = BOUND.lock().unwrap();
+    let bound = BOUND.lock().unwrap_or_else(|p| p.into_inner());
     let Some(bound) = bound.as_ref() else {
         return Err(deny("no control socket directory"));
     };
@@ -409,7 +489,7 @@ pub fn child_of_socket_dir(path: &str) -> Result<std::ffi::OsString, ControlErro
         return Err(deny("must be a direct child of the socket's directory"));
     }
     // The directory must still be the one `bind` verified and holds open.
-    let held = DIR.get().and_then(|fd| fd_identity(fd).ok());
+    let held = fd_identity(&bound.dir).ok();
     let current = std::fs::metadata(directory)
         .ok()
         .map(|m| (m.dev(), m.ino()));
@@ -430,7 +510,25 @@ pub fn child_of_socket_dir(path: &str) -> Result<std::ffi::OsString, ControlErro
 #[cfg(test)]
 mod tests {
     use super::*;
+    use futures::StreamExt;
     use std::io::Cursor;
+
+    #[test]
+    fn disconnect_cancels_a_job_even_with_another_request_queued() {
+        let (mut client, server) = UnixStream::pair().unwrap();
+        let (tx, mut jobs) = futures::channel::mpsc::unbounded();
+        let worker = std::thread::spawn(move || serve(server, tx, json!({})));
+        writeln!(client, r#"{{"id":1,"cmd":"scroll"}}"#).unwrap();
+        let job = futures::executor::block_on(jobs.next()).unwrap();
+        writeln!(client, r#"{{"id":2,"cmd":"ping"}}"#).unwrap();
+        drop(client);
+        let result = futures::executor::block_on(futures::future::select(
+            job.cancel,
+            Box::pin(async_io::Timer::after(std::time::Duration::from_secs(3))),
+        ));
+        assert!(matches!(result, futures::future::Either::Left((Err(_), _))));
+        worker.join().unwrap();
+    }
 
     #[test]
     fn lines_split_on_newlines_and_keep_a_final_unterminated_line() {

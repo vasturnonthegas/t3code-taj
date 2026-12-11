@@ -487,12 +487,15 @@ impl AppView {
     }
 
     fn emit_ready(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.ready_sent || !self.is_interactive() {
+        if !self.is_interactive() {
+            return;
+        }
+        #[cfg(feature = "control-socket")]
+        self.control_mark_interactive();
+        if self.ready_sent {
             return;
         }
         self.ready_sent = true;
-        #[cfg(feature = "control-socket")]
-        self.control_mark_interactive(window, cx);
         let interactive_ms = self.started.elapsed().as_millis();
         let line = format!(
             "T3_GPUI_READY {{\"interactiveMs\":{interactive_ms},\"pid\":{},\"window\":[{},{}]}}",
@@ -710,6 +713,10 @@ impl AppView {
                 title,
                 activity,
             } => {
+                #[cfg(feature = "control-socket")]
+                {
+                    self.control.thread_row_rendered = true;
+                }
                 let selected = self.selected.as_ref() == Some(id);
                 let click_id = id.clone();
                 let activity_label = activity_suffix(*activity);
@@ -1138,11 +1145,14 @@ impl Render for AppView {
             }
         }
 
-        if !self.ready_sent && self.link.is_some() && self.shell_status == SyncStatus::Live {
+        let needs_ready = !self.ready_sent;
+        #[cfg(feature = "control-socket")]
+        let needs_ready = needs_ready || self.control.interactive.is_none();
+        if needs_ready && self.link.is_some() && self.shell_status == SyncStatus::Live {
             cx.on_next_frame(window, |this, window, cx| this.emit_ready(window, cx));
             // Whether the frame just drawn made the app interactive is only known after it:
             // check again next frame without waiting for another change.
-            if !self.is_interactive() {
+            if !self.ready_sent && !self.is_interactive() {
                 cx.on_next_frame(window, |_, _, cx| cx.notify());
             }
         }
@@ -1200,7 +1210,7 @@ mod tests {
         )
     }
 
-    fn open_view(
+    pub(super) fn open_view(
         cx: &mut TestAppContext,
     ) -> (
         Entity<AppView>,
@@ -1483,6 +1493,34 @@ mod tests {
             assert_eq!(composer["root"]["text"], json!("hi ther"));
             assert_eq!(composer["root"]["state"]["focused"], json!(true));
             assert!(view.read_with(cx, |this, _| this.control_revision()) > before);
+        }
+
+        #[gpui::test]
+        fn ready_waits_past_empty_sidebar_and_project_header(cx: &mut TestAppContext) {
+            let (view, _tx, cx) = open_view(cx);
+            view.update_in(cx, |this, window, cx| {
+                let mut rx = this.control_ready(window, cx).unwrap();
+                this.control_mark_interactive();
+                assert_eq!(rx.try_recv().unwrap(), None);
+                this.sidebar = vec![
+                    SidebarRow::Project {
+                        id: "p".into(),
+                        title: "P".into(),
+                        threads: 1,
+                    },
+                    SidebarRow::Thread {
+                        id: "t".into(),
+                        title: "T".into(),
+                        activity: Activity::Idle,
+                    },
+                ];
+                this.render_sidebar_row(0, cx);
+                this.control_mark_interactive();
+                assert_eq!(rx.try_recv().unwrap(), None);
+                this.render_sidebar_row(1, cx);
+                this.control_mark_interactive();
+                assert_eq!(rx.try_recv().unwrap(), Some(()));
+            });
         }
 
         #[gpui::test]

@@ -123,8 +123,10 @@ pub fn spawn_dispatcher(
     cx.spawn(async move |cx| {
         while let Some(job) = requests.next().await {
             cx.spawn(async move |cx| {
-                let reply = execute(window, &job.cmd, job.params, cx).await;
-                let _ = job.reply.send(proto::line(&job.id, &reply));
+                let command = Box::pin(execute(window, &job.cmd, job.params, cx));
+                if let Either::Right((reply, _)) = select(job.cancel, command).await {
+                    let _ = job.reply.send(proto::line(&job.id, &reply));
+                }
             })
             .detach();
         }

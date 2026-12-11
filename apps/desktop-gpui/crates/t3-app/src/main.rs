@@ -37,9 +37,12 @@ static SIGNAL_WRITE_FD: AtomicI32 = AtomicI32::new(-1);
 /// Quit, panic and signal paths all end here: the server is stopped and, in control-socket
 /// builds, the socket this process bound is unlinked.
 pub fn shut_down(backend: &Backend) {
-    backend.shutdown();
+    let result = std::panic::catch_unwind(AssertUnwindSafe(|| backend.shutdown()));
     #[cfg(feature = "control-socket")]
     control::cleanup();
+    if let Err(panic) = result {
+        std::panic::resume_unwind(panic);
+    }
 }
 
 /// `Backend::shutdown` serializes its callers and is re-entrant on the thread already shutting
@@ -175,6 +178,7 @@ fn main() {
     #[cfg(feature = "control-socket")]
     let control_requests = config.control_socket.as_deref().map(|path| {
         control::start(path).unwrap_or_else(|message| {
+            control::cleanup();
             eprintln!("t3-gpui: {message}");
             std::process::exit(2);
         })
