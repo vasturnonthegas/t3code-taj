@@ -167,6 +167,9 @@ fn bootstrap_input(line: &[u8]) -> io::Result<OwnedFd> {
         return Err(io::Error::last_os_error());
     }
     write.write_all(line)?;
+    // Close the writer before anything else so a concurrent fork elsewhere in the
+    // process holds it for as short a window as possible.
+    drop(write);
     high_cloexec_dup(read.into())
 }
 
@@ -304,6 +307,7 @@ mod tests {
     #[test]
     fn bootstrap_is_readable_to_eof_before_the_child_starts() {
         use std::io::Read;
+        use std::time::{Duration, Instant};
 
         let line = b"{\"mode\":\"desktop\",\"port\":12345}\n";
         let mut input = File::from(bootstrap_input(line).unwrap());
@@ -312,9 +316,29 @@ mod tests {
             unsafe { libc::fcntl(input.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) },
             0
         );
-        let mut bytes = Vec::new();
-        input.read_to_end(&mut bytes).unwrap();
+        let mut bytes = vec![0; line.len()];
+        input.read_exact(&mut bytes).unwrap();
         assert_eq!(bytes, line);
+        // A sibling test's fork can hold a copy of the writer until its exec, so EOF
+        // may lag briefly; a writer that is really leaked never closes and fails here.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut rest = [0u8; 1];
+        loop {
+            match input.read(&mut rest) {
+                Ok(0) => break,
+                Ok(_) => panic!("bytes after the bootstrap line"),
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "bootstrap writer never closed");
+                    let mut poll = libc::pollfd {
+                        fd: input.as_raw_fd(),
+                        events: libc::POLLIN,
+                        revents: 0,
+                    };
+                    unsafe { libc::poll(&mut poll, 1, 50) };
+                }
+                Err(error) => panic!("{error}"),
+            }
+        }
     }
 
     fn child_env(clear_env: bool) -> String {
