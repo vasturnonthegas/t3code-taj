@@ -56,6 +56,8 @@ struct OpenThread {
     _watch: Task<()>,
     /// The first frame with rows is the thread's "opened" moment for the ready signals.
     painted_rows: bool,
+    /// `T3_GPUI_THREAD_OPEN` has been printed; it waits for `T3_GPUI_READY`.
+    open_announced: bool,
     /// Set before the history thread is spawned, so a burst of scroll events cannot duplicate it.
     history_load_inflight: Arc<AtomicBool>,
     /// The first payload's uniform row-height estimate waits for the list's first layout:
@@ -302,6 +304,7 @@ impl AppView {
             stop_sync,
             _watch: watch,
             painted_rows: false,
+            open_announced: false,
             history_load_inflight: Arc::new(AtomicBool::new(false)),
             needs_height_estimate: false,
         });
@@ -507,6 +510,7 @@ impl AppView {
         if let Some(path) = &self.config.ready_file {
             let _ = std::fs::write(path, format!("{line}\n"));
         }
+        self.announce_thread_open(window, cx);
         cx.notify();
     }
 
@@ -518,10 +522,25 @@ impl AppView {
             return;
         }
         open.painted_rows = true;
+        // Readiness waits for these rows; if it still waits on something else (the shell can
+        // finish syncing after the thread paints), the thread-open line follows it later.
+        self.emit_ready(window, cx);
+        self.announce_thread_open(window, cx);
+    }
+
+    fn announce_thread_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.ready_sent {
+            return;
+        }
+        let Some(open) = self.open.as_mut() else {
+            return;
+        };
+        if !open.painted_rows || open.open_announced {
+            return;
+        }
+        open.open_announced = true;
         let thread = serde_json::to_string(open.id.as_str()).expect("serialize thread id");
         let (rows, has_more_history) = (open.chrome.rows, open.chrome.history.has_more_history);
-        // Readiness waits for these rows, so announce it before the thread-open line.
-        self.emit_ready(window, cx);
         println!(
             "T3_GPUI_THREAD_OPEN {{\"thread\":{},\"rows\":{},\"hasMoreHistory\":{},\"sinceStartMs\":{}}}",
             thread,
