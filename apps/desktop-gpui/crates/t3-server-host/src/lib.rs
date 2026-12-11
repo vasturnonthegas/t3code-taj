@@ -174,7 +174,13 @@ struct State {
 struct Shared {
     state: Mutex<State>,
     changed: Condvar,
-    subscribers: Mutex<Vec<Sender<HostEvent>>>,
+    events: Mutex<Events>,
+}
+
+#[derive(Default)]
+struct Events {
+    phase: Option<HostEvent>,
+    subscribers: Vec<Sender<HostEvent>>,
 }
 
 impl Shared {
@@ -186,8 +192,13 @@ impl Shared {
     }
 
     fn emit(&self, event: HostEvent) {
-        let mut subscribers = self.subscribers.lock().unwrap_or_else(|e| e.into_inner());
-        subscribers.retain(|subscriber| subscriber.send(event.clone()).is_ok());
+        let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
+        events
+            .subscribers
+            .retain(|subscriber| subscriber.send(event.clone()).is_ok());
+        if !matches!(event, HostEvent::DatabaseMigrationProgress(_)) {
+            events.phase = Some(event);
+        }
     }
 }
 
@@ -236,7 +247,7 @@ impl ServerHost {
                 ..State::default()
             }),
             changed: Condvar::new(),
-            subscribers: Mutex::new(Vec::new()),
+            events: Mutex::default(),
         });
         let (commands, inbox) = mpsc::channel();
         let supervisor = Supervisor {
@@ -266,14 +277,15 @@ impl ServerHost {
         })
     }
 
-    /// A new subscription; it receives events emitted after this call.
+    /// Receives the current lifecycle phase, if any, followed by new events.
+    /// Migration progress is available separately in [`Self::snapshot`].
     pub fn events(&self) -> Receiver<HostEvent> {
         let (sender, receiver) = mpsc::channel();
-        self.shared
-            .subscribers
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .push(sender);
+        let mut events = self.shared.events.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(phase) = &events.phase {
+            sender.send(phase.clone()).expect("receiver is still local");
+        }
+        events.subscribers.push(sender);
         receiver
     }
 

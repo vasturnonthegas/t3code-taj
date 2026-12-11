@@ -514,6 +514,12 @@ fn real_server_control_channel_launch_auth_restart_and_shutdown() {
     assert_eq!(connection.ws_url, format!("ws://127.0.0.1:{port}/ws"));
     assert_server_answers(&connection, port);
 
+    next_event(&events, Duration::from_secs(5), |e| {
+        matches!(e, HostEvent::Ready(_))
+    });
+    let events = host.events();
+    assert!(matches!(events.try_recv(), Ok(HostEvent::Ready(current)) if current == connection));
+
     // Crash the child the host spawned; the supervisor must restart and re-prove it.
     unsafe { libc::kill(first_pid as i32, libc::SIGKILL) };
     let exited = next_event(
