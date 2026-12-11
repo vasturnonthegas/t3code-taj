@@ -229,7 +229,8 @@ Result:
   chars with `"textTruncated":true`.
 - `bounds`: logical px, origin top-left of the window content area.
 - `state`: booleans `focused`, `hovered`, `disabled`, plus when meaningful `selected`, `expanded`, `checked`, `busy`.
-- `scroll`: present on scrollable nodes. `atEnd` means within 2 logical px of the end.
+- `scroll`: present on scrollable nodes. `atEnd` means within 2 logical px of the end. On a virtualized list
+  `contentHeight` is an estimate (see `scroll` below).
 - `revision`: integer that increases whenever the tree changes; two equal revisions mean an equal tree.
 
 ### `act`
@@ -283,6 +284,7 @@ Result:
   "frames": 721,
   "frameWorkMs": [1.9, 2.1, 1.4],
   "frameIntervalMs": [8.3, 8.4, 8.3],
+  "frameWorkMethod": "display-sync-off",
   "gpuTimeMs": [0.9, 1.1, 0.8],
   "offsetBeforePx": 18211.5,
   "offsetAfterPx": 12213.0,
@@ -297,11 +299,26 @@ Result:
   commit for that frame. It includes input handling folded into the frame, layout, paint (scene building) and
   encode/commit. It **excludes** waiting for vsync, for the drawable, and any idle time between frames.
   (Electron's counterpart is main-thread rAF start to the first task after paint; see the bench README.)
+  GPUI's own draw interval ends after the commit and contains `CAMetalLayer.nextDrawable`, which blocks on the
+  display's vsync once the layer's drawables are in flight, so the raw interval is bimodal. For the duration of a
+  measuring command (`scroll`, `type`) the app therefore sets `displaySyncEnabled = NO` on the window's layer and
+  restores the previous value when the command ends or the connection drops, so `nextDrawable` does not wait for
+  vsync; GPUI itself is not patched. Frame pacing still follows the display link, so `frameIntervalMs` is
+  unchanged.
+- **`frameWorkMethod`**: how `frameWorkMs` was obtained: `"display-sync-off"` (the above) or `"raw"` (the layer
+  could not be changed, or the environment variable `T3_GPUI_FRAME_WORK_METHOD=raw` asked for the unmodified
+  interval, for before/after comparison). A driver must not mix methods within one gate statistic.
+  `frameWorkRawMs` (the unadjusted series) would be present only if a method corrected the series after the
+  fact; neither method here does, so it is omitted.
 - **`frameIntervalMs`**: time between the starts of consecutive frame draws, whether or not the previous frame
   scrolled. It is vsync-bound, so it is reported but does not gate.
 - **`gpuTimeMs`**: optional. GPU execution time of the frame's command buffer; `null` entries or an omitted field
   when the platform cannot supply it. Reported only.
 - `scrolledPx` is the sum of absolute offset changes across counted frames.
+- `contentHeight*` is an **estimate**: the list virtualizes, so only realized rows have measured heights and the
+  rest use a running average. It can change as rows are measured (a scroll through unmeasured rows moves it) and
+  is exact only when every row is realized. `offsetY` is relative to that estimate; use `atStart` and `atEnd`
+  for absolute positions.
 - If the node is not scrollable: `not_actionable`.
 
 Pagination: when scrolling towards the start loads older items, `contentHeightAfterPx` grows. The benchmark

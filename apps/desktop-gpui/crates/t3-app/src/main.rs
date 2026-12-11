@@ -2,6 +2,8 @@
 
 mod backend;
 mod config;
+#[cfg(feature = "control-socket")]
+mod control;
 mod probe;
 mod sidebar;
 mod theme;
@@ -20,40 +22,70 @@ use gpui::{
 use gpui_platform::application;
 use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::{AtomicI32, Ordering};
 use view::AppView;
+
+// The control socket can drive the whole app, so a package that carries it would hand that to
+// anything running as the user.
+#[cfg(all(feature = "distribution", feature = "control-socket"))]
+compile_error!("the `control-socket` feature must not ship: do not enable it with `distribution`");
 
 actions!(t3_app, [Quit, SelectPreviousThread, SelectNextThread]);
 
 static SIGNAL_WRITE_FD: AtomicI32 = AtomicI32::new(-1);
 
-/// `Backend::shutdown` serializes its callers, so quit, panic and signal paths may race and each
-/// returns only once the server is stopped. Panics chain to the previous hook after cleanup;
-/// POSIX signals only write to a self-pipe in the handler and a plain thread performs the
-/// non-async-signal-safe shutdown.
+/// Quit, panic and signal paths all end here: the server is stopped and, in control-socket
+/// builds, the socket this process bound is unlinked.
+pub fn shut_down(backend: &Backend) {
+    backend.shutdown();
+    #[cfg(feature = "control-socket")]
+    control::cleanup();
+}
+
+/// `Backend::shutdown` serializes its callers and is re-entrant on the thread already shutting
+/// down, so quit, panic and signal paths may race and each returns only once the server is
+/// stopped: a panic on a second thread waits for the first one's shutdown instead of skipping
+/// it and letting the process exit under a running server. Panics chain to the previous hook
+/// after cleanup; POSIX signals only write to a self-pipe in the handler and a plain thread
+/// performs the non-async-signal-safe shutdown.
 fn install_shutdown_hooks(backend: Arc<Backend>) {
-    static IN_PANIC_HOOK: AtomicBool = AtomicBool::new(false);
     let previous_hook = std::panic::take_hook();
     let hook_backend = backend.clone();
     std::panic::set_hook(Box::new(move |panic| {
-        if !IN_PANIC_HOOK.swap(true, Ordering::AcqRel) {
-            let _ = std::panic::catch_unwind(AssertUnwindSafe(|| hook_backend.shutdown()));
-            IN_PANIC_HOOK.store(false, Ordering::Release);
-        }
+        let _ = std::panic::catch_unwind(AssertUnwindSafe(|| shut_down(&hook_backend)));
         previous_hook(panic);
     }));
     install_signal_shutdown(backend);
+}
+
+/// The calling thread's `errno`, which an async signal handler must leave as it found it.
+fn errno_location() -> *mut libc::c_int {
+    // SAFETY: both accessors return the calling thread's errno slot and have no preconditions.
+    unsafe {
+        #[cfg(any(target_os = "macos", target_os = "freebsd"))]
+        {
+            libc::__error()
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "freebsd")))]
+        {
+            libc::__errno_location()
+        }
+    }
 }
 
 extern "C" fn forward_signal(signal: libc::c_int) {
     let fd = SIGNAL_WRITE_FD.load(Ordering::Acquire);
     if fd >= 0 {
         let byte = signal as u8;
-        // SAFETY: write(2) is async-signal-safe; `byte` lives for the call and `fd` is the
-        // non-blocking write end of a pipe this process owns for its whole life, so a full pipe
-        // drops the byte instead of blocking the handler.
+        let errno = errno_location();
+        // SAFETY: `errno` points at this thread's errno slot; write(2) is async-signal-safe;
+        // `byte` lives for the call and `fd` is the non-blocking write end of a pipe this
+        // process owns for its whole life, so a full pipe drops the byte instead of blocking
+        // the handler. errno is restored because the interrupted code may be about to read it.
         unsafe {
+            let saved = *errno;
             libc::write(fd, (&byte as *const u8).cast(), 1);
+            *errno = saved;
         }
     }
 }
@@ -122,7 +154,7 @@ fn install_signal_shutdown(backend: Arc<Backend>) {
                     }
                     break;
                 }
-                backend.shutdown();
+                shut_down(&backend);
                 std::process::exit(128 + i32::from(byte[0]));
             }
         })
@@ -130,6 +162,8 @@ fn install_signal_shutdown(backend: Arc<Backend>) {
 }
 
 fn main() {
+    #[cfg(feature = "control-socket")]
+    control::init_clock();
     let config = match AppConfig::from_process() {
         Ok(config) => Arc::new(config),
         Err(message) => {
@@ -137,6 +171,14 @@ fn main() {
             std::process::exit(2);
         }
     };
+    // Bound before any thread exists: the socket is created under a process-wide umask.
+    #[cfg(feature = "control-socket")]
+    let control_requests = config.control_socket.as_deref().map(|path| {
+        control::start(path).unwrap_or_else(|message| {
+            eprintln!("t3-gpui: {message}");
+            std::process::exit(2);
+        })
+    });
     application().run(move |cx: &mut App| {
         let (backend, messages) = Backend::start(&config);
         let backend = Arc::new(backend);
@@ -162,7 +204,10 @@ fn main() {
         .detach();
 
         let (width, height) = config.window;
-        let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
+        let mut bounds = Bounds::centered(None, size(px(width), px(height)), cx);
+        // A fractional origin makes AppKit round the frame up by a point, so a 780 pt window
+        // would measure 781.
+        bounds.origin = bounds.origin.map(|axis| axis.round());
         let view = cx.new(|cx| AppView::new(config.clone(), messages, cx));
         let previous = view.clone();
         cx.on_action(move |_: &SelectPreviousThread, cx| {
@@ -172,14 +217,27 @@ fn main() {
         cx.on_action(move |_: &SelectNextThread, cx| {
             next.update(cx, |this, cx| this.select_next(cx));
         });
-        cx.open_window(
+        let opening = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
             move |_, _| view,
-        )
-        .detach_and_log_err(cx);
+        );
+        cx.spawn(async move |cx| match opening.await {
+            #[cfg(feature = "control-socket")]
+            Ok(window) => {
+                if let Some(requests) = control_requests {
+                    cx.update(|cx| control::spawn_dispatcher(window, requests, cx));
+                }
+            }
+            #[cfg(not(feature = "control-socket"))]
+            Ok(_) => {
+                let _ = cx;
+            }
+            Err(error) => eprintln!("t3-gpui: could not open the window: {error:#}"),
+        })
+        .detach();
         cx.activate(true);
     });
 }

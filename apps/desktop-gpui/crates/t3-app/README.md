@@ -44,8 +44,8 @@ Accessibility ids (`window`, `sidebar`, `thread-list`, `thread-row:<id>`, `timel
 --features bench-probe`); without it the flag is refused at startup and GPUI is built without its
 `profiler` feature, which otherwise allocates a frame journal and per-window histograms and records every
 frame even while tracing is off. The perf-gate binary is built with the feature, so that profiler
-bookkeeping is counted against GPUI in the measurement — conservative for the gate. A future
-`control-socket` feature must imply `bench-probe`.
+bookkeeping is counted against GPUI in the measurement — conservative for the gate. The `control-socket`
+feature implies `bench-probe`.
 
 Each bench step dispatches one synthetic wheel event through the window's input path as a next-frame
 callback, i.e. just before the draw that is measured, never during a draw. A draw is paired with GPUI's
@@ -58,5 +58,23 @@ non-transactional present path, so that return is the return of the frame's last
 commit apart from a small amount of outer-platform bookkeeping. If GPUI's transactional present path is
 active, `waitUntilScheduled()` and `drawable.present()` after commit are inside the measurement; GPUI does
 not expose hooks that would let this crate subtract them. GPUI rev 531fd5d also does not expose whether
-`CAMetalLayer.nextDrawable()` blocked inside presentation, so any such drawable wait is included as well.
-GPU execution time after commit is not included.
+`CAMetalLayer.nextDrawable()` blocked inside presentation, so a raw interval can include a drawable wait.
+A measuring session (`--bench-scroll-ms`, or the control socket's `scroll`/`type`) therefore sets
+`CAMetalLayer.displaySyncEnabled = NO` and restores it afterwards, which stops `nextDrawable` waiting for vsync
+without touching GPUI; `T3_GPUI_FRAME_WORK_METHOD=raw` skips that for before/after comparison. The method used
+is reported as `frameWorkMethod`. GPU execution time after commit is not included.
+
+## Control socket
+
+`cargo build --release -p t3-app --features control-socket`, then run with
+`T3_GPUI_CONTROL_SOCKET=<path>` under an isolated `T3CODE_HOME`. The protocol is
+[docs/control-socket.md](../../docs/control-socket.md); `bench/drivers/gpui.mjs` is its main client. The socket
+lives in a 0700-style directory owned by the user (checked before and after binding), is created with mode 0600,
+refuses other users' connections, never listens on TCP and is removed on quit, panic and signal exits. The
+feature is rejected by `compile_error!` together with `distribution`, and
+`scripts/check-distribution-features.sh` asserts a distribution build resolves neither it nor `bench-probe`
+nor GPUI's `profiler`.
+
+`ready` waits until the sidebar has rendered, and, once a thread is open, until at least one of its rows has
+painted. The tree's timeline children are the rows of the last draw (their bounds are recorded as they paint,
+because GPUI reports none for a list pinned to its end); `contentHeight` is an estimate (see the spec).

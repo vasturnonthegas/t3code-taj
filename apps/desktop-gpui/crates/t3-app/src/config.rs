@@ -38,6 +38,9 @@ pub struct AppConfig {
     /// After the thread opens, scroll it towards older messages for this long and print the
     /// per-frame work statistics. Measurement only; never on in normal use.
     pub bench_scroll: Option<Duration>,
+    /// Debug control socket path (`T3_GPUI_CONTROL_SOCKET`); only builds with the
+    /// `control-socket` feature accept it.
+    pub control_socket: Option<PathBuf>,
 }
 
 impl AppConfig {
@@ -103,6 +106,14 @@ impl AppConfig {
             );
         }
         let ready_file = pick(&flags.ready_file, "T3_GPUI_READY_FILE").map(PathBuf::from);
+        let control_socket = env("T3_GPUI_CONTROL_SOCKET").map(PathBuf::from);
+        if control_socket.is_some() && !cfg!(feature = "control-socket") {
+            return Err(
+                "T3_GPUI_CONTROL_SOCKET needs a build with the `control-socket` feature \
+                 (cargo build -p t3-app --features control-socket)"
+                    .into(),
+            );
+        }
         let automated = open != OpenTarget::None
             || quit_after_open.is_some()
             || bench_scroll.is_some()
@@ -168,6 +179,7 @@ impl AppConfig {
             quit_after_open,
             ready_file,
             bench_scroll,
+            control_socket,
         })
     }
 }
@@ -650,6 +662,22 @@ mod tests {
         } else {
             let error = result.unwrap_err();
             assert!(error.contains("bench-probe"), "{error}");
+        }
+    }
+
+    #[test]
+    fn control_socket_needs_its_feature_and_an_isolated_home() {
+        let env = [("T3_GPUI_CONTROL_SOCKET", "/run/ctl.sock")];
+        let result = parse(&[], &env);
+        if cfg!(feature = "control-socket") {
+            let error = result.unwrap_err();
+            assert!(error.contains("must name an isolated home"), "{error}");
+            let config =
+                parse(&[], &[env[0], ("T3CODE_HOME", "/t")]).expect("socket with a named home");
+            assert_eq!(config.control_socket, Some(PathBuf::from("/run/ctl.sock")));
+        } else {
+            let error = parse(&[], &[env[0], ("T3CODE_HOME", "/t")]).unwrap_err();
+            assert!(error.contains("control-socket"), "{error}");
         }
     }
 

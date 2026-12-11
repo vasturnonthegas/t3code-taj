@@ -5,9 +5,9 @@
 //! from `FrameTiming::draw_start` to the paired `PresentTiming::present_end`; on macOS that end is
 //! recorded when the platform window's Metal encode/commit path returns. Idle time before the
 //! draw is outside the interval. GPUI does not expose the part of `CAMetalLayer.nextDrawable()`
-//! that may block inside presentation, or separate hooks around its rare transactional present
-//! path, so those waits cannot be subtracted without patching GPUI. Samples are recorded only
-//! for frames whose scroll offset changed.
+//! that blocks inside presentation, so it cannot be subtracted; instead a measuring session
+//! ([`MeasureSession`]) turns the layer's display sync off, so `nextDrawable` does not wait for
+//! vsync (decision D19). Samples are recorded only for frames whose scroll offset changed.
 
 use gpui::{
     App, ListState, PlatformInput, ScrollDelta, ScrollEvent, ScrollSource, TouchPhase, Window,
@@ -15,7 +15,7 @@ use gpui::{
 };
 use std::time::{Duration, Instant};
 
-pub use imp::FrameProbe;
+pub use imp::{FrameProbe, MeasureSession};
 
 #[cfg(feature = "bench-probe")]
 mod imp {
@@ -36,16 +36,28 @@ mod imp {
         /// Render-time marks: when the root view rendered, and whether that frame scrolled.
         /// Render runs inside `Window::draw`, so a mark belongs to the draw whose
         /// `[draw_start, draw_end]` contains it and can never apply to another frame.
-        marks: Vec<(Instant, bool)>,
+        marks: Vec<Mark>,
         pending: Option<Pending>,
         previous_draw_start: Option<Instant>,
         /// `(work, interval)` per counted frame, so both series always have the same length.
         pub(super) samples: Vec<(f32, f32)>,
+        /// `(key handed to the window, ms until the end of the commit of the first frame that
+        /// contains its character)`.
+        pub(super) typed: Vec<(Instant, f32)>,
+    }
+
+    #[derive(Clone, Copy)]
+    struct Mark {
+        at: Instant,
+        scrolled: bool,
+        /// When the key whose character this frame is the first to contain was handed in.
+        typed: Option<Instant>,
     }
 
     struct Pending {
         draw: FrameTiming,
         scrolled: bool,
+        typed: Option<Instant>,
         interval: Option<f32>,
     }
 
@@ -54,13 +66,23 @@ mod imp {
     }
 
     impl FramePairer {
-        pub(super) fn mark(&mut self, window: WindowId, at: Instant, scrolled: bool) {
+        pub(super) fn mark(
+            &mut self,
+            window: WindowId,
+            at: Instant,
+            scrolled: bool,
+            typed: Option<Instant>,
+        ) {
             self.window = Some(window);
             // Bounded: marks for draws GPUI never reported are pruned by later draws.
             if self.marks.len() >= 64 {
                 self.marks.remove(0);
             }
-            self.marks.push((at, scrolled));
+            self.marks.push(Mark {
+                at,
+                scrolled,
+                typed,
+            });
         }
 
         pub(super) fn feed(&mut self, event: FrameEvent) {
@@ -70,14 +92,23 @@ mod imp {
                         .previous_draw_start
                         .replace(draw.draw_start)
                         .map(|previous| ms(draw.draw_start.saturating_duration_since(previous)));
-                    let scrolled = self.marks.iter().any(|(at, scrolled)| {
-                        *scrolled && *at >= draw.draw_start && *at <= draw.draw_end
-                    });
-                    self.marks.retain(|(at, _)| *at > draw.draw_end);
+                    let within =
+                        |mark: &&Mark| mark.at >= draw.draw_start && mark.at <= draw.draw_end;
+                    let scrolled = self.marks.iter().filter(within).any(|mark| mark.scrolled);
+                    // A draw GPUI never presented hands its keypress to the next one: the latency
+                    // runs to the first presented frame that contains the character.
+                    let typed = self
+                        .marks
+                        .iter()
+                        .filter(within)
+                        .find_map(|mark| mark.typed)
+                        .or_else(|| self.pending.as_ref().and_then(|pending| pending.typed));
+                    self.marks.retain(|mark| mark.at > draw.draw_end);
                     // A draw that was never presented is discarded, as GPUI does.
                     self.pending = Some(Pending {
                         draw,
                         scrolled,
+                        typed,
                         interval,
                     });
                 }
@@ -85,7 +116,16 @@ mod imp {
                     let Some(pending) = self.pending.take() else {
                         return;
                     };
-                    if !pending.scrolled || present.present_end < pending.draw.draw_end {
+                    if present.present_end < pending.draw.draw_end {
+                        return;
+                    }
+                    if let Some(typed) = pending.typed {
+                        self.typed.push((
+                            typed,
+                            ms(present.present_end.saturating_duration_since(typed)),
+                        ));
+                    }
+                    if !pending.scrolled {
                         return;
                     }
                     if let Some(interval) = pending.interval {
@@ -97,6 +137,92 @@ mod imp {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// A measuring session's change to the window, undone on drop.
+    ///
+    /// On macOS GPUI's Metal `draw` calls `CAMetalLayer.nextDrawable()` inside the interval this
+    /// probe measures. With three drawables and display sync on, that call blocks on vsync once
+    /// the pool is exhausted, so the interval includes drawable wait (bimodal ~8 ms vs ~0.3 ms on
+    /// one machine). The contract excludes that wait and GPUI does not expose it, so the session
+    /// switches the layer's `displaySyncEnabled` off: presentation no longer waits for vsync,
+    /// drawables return to the pool as soon as the GPU is done, and frames are still paced by
+    /// GPUI's display link. `T3_GPUI_FRAME_WORK_METHOD=raw` skips the change, for before/after
+    /// comparison.
+    pub struct MeasureSession {
+        #[cfg(target_os = "macos")]
+        _restore: Option<DisplaySyncRestore>,
+        method: &'static str,
+    }
+
+    #[cfg(target_os = "macos")]
+    struct DisplaySyncRestore {
+        layer: objc2::rc::Retained<objc2_quartz_core::CAMetalLayer>,
+        was_enabled: bool,
+    }
+
+    #[cfg(target_os = "macos")]
+    impl Drop for DisplaySyncRestore {
+        fn drop(&mut self) {
+            self.layer.setDisplaySyncEnabled(self.was_enabled);
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn disable_display_sync(window: &gpui::Window) -> Option<DisplaySyncRestore> {
+        use objc2::rc::Retained;
+        use objc2::runtime::AnyObject;
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+        let handle = HasWindowHandle::window_handle(window).ok()?;
+        let RawWindowHandle::AppKit(appkit) = handle.as_raw() else {
+            return None;
+        };
+        let view = appkit.ns_view.as_ptr().cast::<AnyObject>();
+        // SAFETY: `ns_view` is the window's live NSView and this runs on the main thread, where
+        // GPUI owns it; `layer` is a plain getter that returns the CAMetalLayer GPUI installed
+        // as the view's backing layer.
+        let layer: Option<Retained<AnyObject>> = unsafe { objc2::msg_send![view, layer] };
+        let layer: Retained<objc2_quartz_core::CAMetalLayer> = layer?.downcast().ok()?;
+        let was_enabled = layer.displaySyncEnabled();
+        layer.setDisplaySyncEnabled(false);
+        Some(DisplaySyncRestore { layer, was_enabled })
+    }
+
+    impl MeasureSession {
+        /// Call on the main thread, outside a draw.
+        pub fn begin(window: &gpui::Window) -> Self {
+            let raw_requested =
+                std::env::var("T3_GPUI_FRAME_WORK_METHOD").is_ok_and(|value| value == "raw");
+            #[cfg(target_os = "macos")]
+            {
+                let restore = if raw_requested {
+                    None
+                } else {
+                    disable_display_sync(window)
+                };
+                let method = if restore.is_some() {
+                    "display-sync-off"
+                } else {
+                    "raw"
+                };
+                MeasureSession {
+                    _restore: restore,
+                    method,
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = (window, raw_requested);
+                MeasureSession { method: "raw" }
+            }
+        }
+
+        /// `"display-sync-off"`: drawable wait excluded by construction. `"raw"`: the series
+        /// includes any `nextDrawable` wait (display sync was left on or could not be switched).
+        pub fn method(&self) -> &'static str {
+            self.method
         }
     }
 
@@ -154,12 +280,28 @@ mod imp {
             }
         }
 
-        /// Marks the frame `window` is drawing right now (call from render).
-        pub fn mark_frame(&self, window: WindowId, scrolled: bool) {
+        /// Marks the frame `window` is drawing right now (call from render). `typed` is the
+        /// instant a key was handed to the window when this is the first frame to contain its
+        /// character.
+        pub fn mark_frame(&self, window: WindowId, scrolled: bool, typed: Option<Instant>) {
             let mut s = self.0.borrow_mut();
             if s.recording {
-                s.pairer.mark(window, Instant::now(), scrolled);
+                s.pairer.mark(window, Instant::now(), scrolled, typed);
             }
+        }
+
+        /// Drains the `(frameWorkMs, frameIntervalMs)` samples recorded so far.
+        pub fn take_samples(&self) -> Vec<(f32, f32)> {
+            std::mem::take(&mut self.0.borrow_mut().pairer.samples)
+        }
+
+        /// The key→paint latency of the key handed in at `key`, once its frame has presented.
+        pub fn take_typed(&self, key: Instant) -> Option<f32> {
+            let mut s = self.0.borrow_mut();
+            let position = s.pairer.typed.iter().position(|(at, _)| *at == key)?;
+            let latency = s.pairer.typed.swap_remove(position).1;
+            s.pairer.typed.clear();
+            Some(latency)
         }
 
         pub(super) fn summarize(&self) -> String {
@@ -224,7 +366,7 @@ mod imp {
             emit_present: bool,
         ) {
             let base = 10 * n;
-            pairer.mark(WindowId::from(WINDOW), clock.at(base + 1), true);
+            pairer.mark(WindowId::from(WINDOW), clock.at(base + 1), true, None);
             if emit_draw {
                 pairer.feed(draw(WINDOW, clock.at(base), clock.at(base + 4)));
             }
@@ -306,7 +448,7 @@ mod imp {
             let clock = Clock(Instant::now());
             let mut pairer = FramePairer::default();
             frame(&mut pairer, &clock, 0, true, true);
-            pairer.mark(WindowId::from(WINDOW), clock.at(11), false);
+            pairer.mark(WindowId::from(WINDOW), clock.at(11), false, None);
             pairer.feed(draw(WINDOW, clock.at(10), clock.at(14)));
             pairer.feed(draw(WINDOW + 1, clock.at(10), clock.at(14)));
             pairer.feed(present(WINDOW + 1, clock.at(14), clock.at(30)));
@@ -319,7 +461,21 @@ mod imp {
 
 #[cfg(not(feature = "bench-probe"))]
 mod imp {
-    use gpui::WindowId;
+    use gpui::{Window, WindowId};
+    use std::time::Instant;
+
+    /// Nothing is measured without `bench-probe`, so nothing is changed.
+    pub struct MeasureSession;
+
+    impl MeasureSession {
+        pub fn begin(_window: &Window) -> Self {
+            MeasureSession
+        }
+
+        pub fn method(&self) -> &'static str {
+            "none"
+        }
+    }
 
     /// Without `bench-probe` GPUI has no profiler; `--bench-scroll-ms` is refused at startup.
     #[derive(Clone, Default)]
@@ -334,7 +490,7 @@ mod imp {
 
         pub fn collect_events(&self) {}
 
-        pub fn mark_frame(&self, _window: WindowId, _scrolled: bool) {}
+        pub fn mark_frame(&self, _window: WindowId, _scrolled: bool, _typed: Option<Instant>) {}
 
         pub(super) fn summarize(&self) -> String {
             "\"frames\":0".into()
@@ -405,13 +561,16 @@ pub struct ScrollBench {
     highest_item: usize,
     top_item_min: usize,
     probe: FrameProbe,
+    /// Held for the whole run; restores the window's presentation settings when the bench ends.
+    session: MeasureSession,
 }
 
 const SPEED_PX_PER_S: f32 = 6_000.0;
 const REVERSE_PX: f32 = 6_000.0;
 
 impl ScrollBench {
-    pub fn new(duration: Duration, probe: FrameProbe) -> Self {
+    pub fn new(duration: Duration, probe: FrameProbe, window: &Window) -> Self {
+        let session = MeasureSession::begin(window);
         probe.set_recording(true);
         ScrollBench {
             until: Instant::now() + duration,
@@ -422,6 +581,7 @@ impl ScrollBench {
             highest_item: 0,
             top_item_min: usize::MAX,
             probe,
+            session,
         }
     }
 
@@ -430,7 +590,7 @@ impl ScrollBench {
         top.item_ix == 0 && top.offset_in_item <= px(8.0)
     }
 
-    fn scroll_offset(list: &ListState) -> f32 {
+    pub fn scroll_offset(list: &ListState) -> f32 {
         -list.scroll_px_offset_for_scrollbar().y.as_f32()
     }
 
@@ -454,8 +614,9 @@ impl ScrollBench {
             self.probe.collect_events();
             self.probe.set_recording(false);
             return BenchStep::Done(format!(
-                "{{{},\"scrolledPx\":{:.0},\"topItemMin\":{},\"topItemMax\":{}}}",
+                "{{{},\"frameWorkMethod\":\"{}\",\"scrolledPx\":{:.0},\"topItemMin\":{},\"topItemMax\":{}}}",
                 self.probe.summarize(),
+                self.session.method(),
                 self.scrolled_px,
                 self.top_item_min,
                 self.highest_item
