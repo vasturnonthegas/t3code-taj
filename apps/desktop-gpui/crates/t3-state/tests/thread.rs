@@ -5,6 +5,13 @@ use support::*;
 use t3_state::thread::{ThreadItem, decode_history_page, decode_item};
 use t3_state::{RowBody, SyncStatus, ThreadState, TurnItem, TurnItemExt};
 
+fn thread_items(values: Vec<Value>) -> Vec<ThreadItem> {
+    values
+        .into_iter()
+        .filter_map(|v| decode_item(v).expect("fixture decodes"))
+        .collect()
+}
+
 fn receive(state: &mut ThreadState, values: Vec<Value>) -> t3_state::ThreadOutcome {
     state.receive(thread_items(values))
 }
@@ -283,6 +290,11 @@ fn text_delta_mismatch_resyncs_then_falls_back_to_events() {
 
     receive(&mut state, vec![streaming_snapshot(10), synchronized()]);
     let outcome = receive(&mut state, vec![item_delta(11, "a1", 0, "x")]);
+    assert_eq!(state.status, SyncStatus::Synchronizing);
+    assert!(
+        outcome.changed,
+        "a lone bad delta must publish the loss of Live status"
+    );
     assert_eq!(outcome.resync, Some(0));
     let (input, _) = state.begin_attempt();
     assert_eq!(
@@ -336,6 +348,21 @@ fn history_page(items: &[Value], next: Option<&str>) -> Value {
         "hasMoreHistory": next.is_some(), "nextCursor": next, "snapshotSequence": 20,
         "hasEarlierUserMessage": false
     })
+}
+
+#[test]
+fn history_overlap_keeps_held_rows_at_their_page_positions() {
+    let mut state = history_state();
+    let (cursor, generation) = state.begin_history_load().unwrap();
+    let older = [
+        user_item("u1", 1, "run-1", "First"),
+        assistant_item("a6", 6, "run-3", "old copy", false),
+        user_item("u5", 5, "run-3", "old copy"),
+    ];
+    let page = decode_history_page(history_page(&older, None)).unwrap();
+    assert!(state.apply_history_page(&cursor, generation, page));
+    assert_eq!(row_ids(&state), ["u1", "a6", "u5"]);
+    assert_eq!(item_text(&state, "u5"), "Third");
 }
 
 #[test]

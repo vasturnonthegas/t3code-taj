@@ -25,6 +25,11 @@ impl<T> Store<T> {
         f(&self.lock())
     }
 
+    #[cfg(test)]
+    pub(crate) fn readable(&self) -> bool {
+        self.state.try_lock().is_ok()
+    }
+
     /// Increments once per change notification; cheap to poll from a render loop.
     pub fn version(&self) -> u64 {
         self.version.load(Ordering::Acquire)

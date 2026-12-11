@@ -179,20 +179,6 @@ pub fn item_delta(sequence: i64, id: &str, offset: usize, chunk: &str) -> Value 
     })
 }
 
-pub fn thread_items(values: Vec<Value>) -> Vec<t3_state::thread::ThreadItem> {
-    values
-        .into_iter()
-        .filter_map(|v| t3_state::thread::decode_item(v).expect("fixture decodes"))
-        .collect()
-}
-
-pub fn shell_items(values: Vec<Value>) -> Vec<t3_contracts::types::OrchestrationV2ShellStreamItem> {
-    values
-        .into_iter()
-        .filter_map(|v| t3_state::shell::decode_item(v).expect("fixture decodes"))
-        .collect()
-}
-
 pub fn shell_thread(id: &str) -> Value {
     json!({
         "createdBy": "user", "creationSource": "web", "id": id, "projectId": PROJECT,

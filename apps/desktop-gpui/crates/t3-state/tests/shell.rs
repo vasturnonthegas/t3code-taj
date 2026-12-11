@@ -1,9 +1,17 @@
 mod support;
 
-use serde_json::json;
+use serde_json::{Value, json};
 use support::*;
+use t3_contracts::types::OrchestrationV2ShellStreamItem;
 use t3_state::shell::decode_item;
 use t3_state::{ShellState, SyncStatus};
+
+fn shell_items(values: Vec<Value>) -> Vec<OrchestrationV2ShellStreamItem> {
+    values
+        .into_iter()
+        .filter_map(|v| decode_item(v).expect("fixture decodes"))
+        .collect()
+}
 
 fn ids(state: &ShellState) -> Vec<String> {
     state.threads.iter().map(|t| t.id.clone()).collect()
@@ -80,6 +88,39 @@ fn reconnect_resumes_from_the_cursor() {
     ]));
     assert_eq!(state.snapshot_sequence(), Some(12));
     assert_eq!(state.status, SyncStatus::Live);
+}
+
+#[test]
+fn retry_clears_the_previous_stream_error() {
+    let mut state = live_shell();
+    state.stream_error("old failure".into());
+    let (_, changed) = state.begin_attempt();
+    assert!(changed);
+    assert_eq!(state.status, SyncStatus::Synchronizing);
+    assert_eq!(state.error, None);
+}
+
+#[test]
+fn enrichment_without_a_base_does_not_authorize_resume() {
+    let mut state = ShellState::default();
+    state.begin_attempt();
+    let mut snapshot = shell_snapshot(10, vec![]);
+    snapshot["resolvedRepositoryIdentityRoots"] = json!([]);
+    state.apply(shell_items(vec![snapshot, synchronized()]));
+    assert!(state.projects.get(PROJECT).is_some());
+    assert_eq!(state.begin_attempt().0.after_sequence, None);
+    state.apply(shell_items(vec![
+        shell_snapshot(7, vec![shell_thread("t")]),
+        synchronized(),
+    ]));
+    assert_eq!(state.begin_attempt().0.after_sequence, Some(7));
+}
+
+#[test]
+fn compact_shell_snapshot_is_a_defect() {
+    let mut snapshot = shell_snapshot(5, vec![]);
+    snapshot["idTable"] = json!(true);
+    assert!(decode_item(snapshot).is_err());
 }
 
 #[test]

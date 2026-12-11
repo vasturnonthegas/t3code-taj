@@ -8,7 +8,7 @@ use crate::Store;
 use crate::shell::{self, ShellState};
 use crate::thread::{self, ThreadState};
 use futures::future::{Either, select};
-use futures::{FutureExt, StreamExt};
+use futures::{FutureExt, Stream, StreamExt, stream};
 use serde_json::Value;
 use std::pin::pin;
 use std::time::Duration;
@@ -31,6 +31,7 @@ fn delay(base_ms: u64, retries: u32) -> Duration {
 
 /// What one subscription does with its stream; the loop around it is shared.
 trait Subscription {
+    type Item;
     const TAG: &'static str;
     const SYNC_TIMEOUT: Option<Duration>;
 
@@ -39,7 +40,8 @@ trait Subscription {
     fn disconnected(&mut self) -> bool;
     fn failed(&mut self, message: String) -> bool;
     fn awaiting_completion(&self) -> bool;
-    fn receive(&mut self, items: Vec<Value>) -> (Next, bool);
+    fn decode(items: Vec<Value>) -> Result<Vec<Self::Item>, ()>;
+    fn receive(&mut self, items: Vec<Self::Item>) -> (Next, bool);
     /// A defect or undecodable item. Returns how long to wait before resubscribing.
     fn on_defect(&mut self, defect_retries: &mut u32) -> (Duration, bool);
     /// A clean end of stream. `Some` resubscribes after that long; `None` parks.
@@ -62,10 +64,12 @@ enum End {
     Transport,
     Interrupted,
     SessionChanged,
+    Gone,
     SyncTimeout,
 }
 
 impl Subscription for ShellState {
+    type Item = shell::PreparedItem;
     const TAG: &'static str = "orchestration.subscribeShell";
     const SYNC_TIMEOUT: Option<Duration> = Some(SHELL_SYNC_TIMEOUT);
 
@@ -82,16 +86,16 @@ impl Subscription for ShellState {
     fn awaiting_completion(&self) -> bool {
         ShellState::awaiting_completion(self)
     }
-    fn receive(&mut self, items: Vec<Value>) -> (Next, bool) {
-        let mut decoded = Vec::with_capacity(items.len());
-        for item in items {
-            match shell::decode_item(item) {
-                Ok(Some(item)) => decoded.push(item),
-                Ok(None) => {}
-                Err(_) => return (Next::Defect, false),
-            }
-        }
-        let outcome = self.apply(decoded);
+    fn decode(items: Vec<Value>) -> Result<Vec<Self::Item>, ()> {
+        items
+            .into_iter()
+            .filter_map(|item| shell::decode_item(item).transpose())
+            .map(|item| item.map(Self::Item::from))
+            .collect::<Result<_, _>>()
+            .map_err(|_| ())
+    }
+    fn receive(&mut self, items: Vec<Self::Item>) -> (Next, bool) {
+        let outcome = self.apply_prepared(items);
         let next = if outcome.reload {
             Next::Resubscribe(Duration::ZERO)
         } else {
@@ -130,6 +134,7 @@ impl Subscription for ShellState {
 }
 
 impl Subscription for ThreadState {
+    type Item = thread::ThreadItem;
     const TAG: &'static str = "orchestration.subscribeThread";
     const SYNC_TIMEOUT: Option<Duration> = None;
 
@@ -146,16 +151,15 @@ impl Subscription for ThreadState {
     fn awaiting_completion(&self) -> bool {
         ThreadState::awaiting_completion(self)
     }
-    fn receive(&mut self, items: Vec<Value>) -> (Next, bool) {
-        let mut decoded = Vec::with_capacity(items.len());
-        for item in items {
-            match thread::decode_item(item) {
-                Ok(Some(item)) => decoded.push(item),
-                Ok(None) => {}
-                Err(_) => return (Next::Defect, false),
-            }
-        }
-        let outcome = ThreadState::receive(self, decoded);
+    fn decode(items: Vec<Value>) -> Result<Vec<Self::Item>, ()> {
+        items
+            .into_iter()
+            .filter_map(|item| thread::decode_item(item).transpose())
+            .collect::<Result<_, _>>()
+            .map_err(|_| ())
+    }
+    fn receive(&mut self, items: Vec<Self::Item>) -> (Next, bool) {
+        let outcome = ThreadState::receive(self, items);
         let next = match outcome.resync {
             Some(ms) => Next::Resubscribe(Duration::from_millis(ms)),
             None => Next::Continue,
@@ -200,6 +204,16 @@ pub async fn load_earlier(
     http_base: &Url,
     bearer: &Credential,
 ) -> bool {
+    load_earlier_with(store, async |thread_id: &str, cursor: &str| {
+        crate::fetch_history_page(http_base, bearer, thread_id, cursor).await
+    })
+    .await
+}
+
+async fn load_earlier_with(
+    store: &Store<ThreadState>,
+    fetch: impl AsyncFnOnce(&str, &str) -> Result<thread::HistoryPage, String>,
+) -> bool {
     let Some((thread_id, cursor, generation)) = store.update(|s| {
         let started = s
             .begin_history_load()
@@ -209,7 +223,15 @@ pub async fn load_earlier(
     }) else {
         return false;
     };
-    match crate::fetch_history_page(http_base, bearer, &thread_id, &cursor).await {
+    let mut guard = HistoryLoad {
+        store,
+        cursor: &cursor,
+        generation,
+        armed: true,
+    };
+    let result = fetch(&thread_id, &cursor).await;
+    guard.armed = false;
+    match result {
         Ok(page) => store.update(|s| {
             let applied = s.apply_history_page(&cursor, generation, page);
             (applied, applied)
@@ -220,6 +242,22 @@ pub async fn load_earlier(
                 ((), changed)
             });
             false
+        }
+    }
+}
+
+struct HistoryLoad<'a> {
+    store: &'a Store<ThreadState>,
+    cursor: &'a str,
+    generation: u64,
+    armed: bool,
+}
+
+impl Drop for HistoryLoad<'_> {
+    fn drop(&mut self) {
+        if self.armed {
+            self.store
+                .update(|s| ((), s.cancel_history_load(self.cursor, self.generation)));
         }
     }
 }
@@ -237,40 +275,47 @@ fn failure_message(failure: &Value) -> String {
         .to_owned()
 }
 
-enum Wait {
-    Elapsed,
-    SessionChanged,
-    Gone,
-}
-
-/// Sleeps for `duration` (forever when `None`) unless the session changes first.
-async fn wait(sessions: &mut WatchReceiver<Option<Session>>, duration: Option<Duration>) -> Wait {
-    let changed = pin!(sessions.changed());
-    let timer = pin!(async {
-        match duration {
-            Some(d) if d.is_zero() => {}
-            Some(d) => {
-                async_io::Timer::after(d).await;
-            }
-            None => futures::future::pending::<()>().await,
+async fn wait(duration: Option<Duration>) {
+    match duration {
+        Some(d) if d.is_zero() => {}
+        Some(d) => {
+            async_io::Timer::after(d).await;
         }
-    });
-    match select(changed, timer).await {
-        Either::Left((Some(_), _)) => Wait::SessionChanged,
-        Either::Left((None, _)) => Wait::Gone,
-        Either::Right(_) => Wait::Elapsed,
+        None => futures::future::pending().await,
     }
 }
 
 async fn drive<S: Subscription>(mut sessions: WatchReceiver<Option<Session>>, store: &Store<S>) {
+    // Unlike get(), wait_for observes the current value and marks its version seen atomically.
+    let first = sessions.wait_for(|_| true).await;
+    let updates = stream::unfold(
+        sessions,
+        |mut rx| async move { Some((rx.changed().await?, rx)) },
+    );
+    drive_sessions(
+        stream::iter(first).chain(updates),
+        store,
+        Session::stream_raw,
+        wait,
+    )
+    .await;
+}
+
+async fn drive_sessions<S: Subscription, T, R, F>(
+    sessions: impl Stream<Item = Option<T>>,
+    store: &Store<S>,
+    subscribe: impl Fn(&T, &'static str, &Value) -> R,
+    sleep: impl Fn(Option<Duration>) -> F,
+) where
+    R: Stream<Item = Result<Value, RpcError<Value>>> + Unpin,
+    F: Future<Output = ()>,
+{
+    let mut sessions = pin!(sessions.peekable());
     let mut defect_retries = 0u32;
-    'session: loop {
-        let Some(session) = sessions.get() else {
+    'session: while let Some(session) = sessions.next().await {
+        let Some(session) = session else {
             store.update(|s| ((), s.disconnected()));
-            match sessions.changed().await {
-                Some(_) => continue,
-                None => return,
-            }
+            continue;
         };
         // Both counters belong to one session's attempts; neither resets on a retry
         // (`client.ts:366-372`). The expected-failure count resets on a stream's first item.
@@ -279,9 +324,8 @@ async fn drive<S: Subscription>(mut sessions: WatchReceiver<Option<Session>>, st
         loop {
             let input = store.update(|s| s.begin());
             let end = attempt(
-                &session,
-                &input,
-                &mut sessions,
+                subscribe(&session, S::TAG, &input),
+                sessions.as_mut().peek().map(|update| update.is_some()),
                 store,
                 &mut defect_retries,
                 &mut expected_retries,
@@ -315,33 +359,33 @@ async fn drive<S: Subscription>(mut sessions: WatchReceiver<Option<Session>>, st
                     store.update(|s| ((), s.disconnected()));
                     continue 'session;
                 }
+                End::Gone => break 'session,
             };
-            match wait(&mut sessions, pause).await {
-                Wait::Elapsed => {}
-                Wait::SessionChanged => {
+            match select(sessions.as_mut().peek(), pin!(sleep(pause))).await {
+                Either::Right(_) => {}
+                Either::Left((Some(_), _)) => {
                     store.update(|s| ((), s.disconnected()));
                     continue 'session;
                 }
-                Wait::Gone => return,
+                Either::Left((None, _)) => break 'session,
             }
         }
     }
+    store.update(|s| ((), s.disconnected()));
 }
 
 async fn attempt<S: Subscription>(
-    session: &Session,
-    input: &Value,
-    sessions: &mut WatchReceiver<Option<Session>>,
+    mut stream: impl Stream<Item = Result<Value, RpcError<Value>>> + Unpin,
+    session_changed: impl Future<Output = bool>,
     store: &Store<S>,
     defect_retries: &mut u32,
     expected_retries: &mut u32,
 ) -> End {
-    let mut stream = session.stream_raw(S::TAG, input);
+    let mut changed = pin!(session_changed);
     let mut watchdog = S::SYNC_TIMEOUT.map(async_io::Timer::after);
     let mut first = true;
     loop {
         let next = pin!(stream.next());
-        let changed = pin!(sessions.changed());
         let timer = pin!(async {
             match watchdog.as_mut() {
                 Some(timer) => {
@@ -350,9 +394,10 @@ async fn attempt<S: Subscription>(
                 None => futures::future::pending::<()>().await,
             }
         });
-        let item = match select(next, select(changed, timer)).await {
-            Either::Left((item, _)) => item,
-            Either::Right((Either::Left(_), _)) => return End::SessionChanged,
+        let item = match select(changed.as_mut(), select(next, timer)).await {
+            Either::Left((true, _)) => return End::SessionChanged,
+            Either::Left((false, _)) => return End::Gone,
+            Either::Right((Either::Left((item, _)), _)) => item,
             Either::Right((Either::Right(_), _)) => {
                 if store.read(S::awaiting_completion) {
                     return End::SyncTimeout;
@@ -381,7 +426,7 @@ async fn attempt<S: Subscription>(
                 first = false;
                 *expected_retries = 0;
             }
-            match store.update(|s| s.receive(batch)) {
+            match apply_batch(store, batch, S::decode) {
                 Next::Continue => *defect_retries = 0,
                 Next::Resubscribe(wait) => return End::Resubscribe(wait),
                 Next::Defect => return End::Defect,
@@ -390,6 +435,17 @@ async fn attempt<S: Subscription>(
         if let Some(end) = end {
             return end;
         }
+    }
+}
+
+fn apply_batch<S: Subscription>(
+    store: &Store<S>,
+    items: Vec<Value>,
+    decode: impl FnOnce(Vec<Value>) -> Result<Vec<S::Item>, ()>,
+) -> Next {
+    match decode(items) {
+        Ok(items) => store.update(|s| s.receive(items)),
+        Err(()) => Next::Defect,
     }
 }
 
@@ -403,3 +459,7 @@ fn classify(error: RpcError<Value>) -> End {
         RpcError::Transport(_) => End::Transport,
     }
 }
+
+#[cfg(test)]
+#[path = "sync_tests.rs"]
+mod tests;

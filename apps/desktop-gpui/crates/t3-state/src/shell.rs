@@ -8,7 +8,7 @@ use crate::{Keyed, SyncStatus};
 use serde_json::Value;
 use std::collections::HashSet;
 use t3_contracts::types::{
-    OrchestrationProjectShell, OrchestrationV2OlderSettledThreads, OrchestrationV2ShellSnapshot,
+    OrchestrationProjectShell, OrchestrationV2OlderSettledThreads,
     OrchestrationV2ShellStreamItem as Item,
     OrchestrationV2ShellStreamItemThreadUpdatedLocation as Location,
     OrchestrationV2SubscribeShellInput, OrchestrationV2ThreadShell,
@@ -37,10 +37,49 @@ pub fn decode_item(value: Value) -> Result<Option<Item>, String> {
         .unwrap_or("")
         .to_owned();
     match kind.as_str() {
+        "snapshot" if value.get("idTable") == Some(&Value::Bool(true)) => {
+            Err("shell snapshot uses a compact id table".into())
+        }
         kind if KNOWN_KINDS.contains(&kind) => serde_json::from_value(value)
             .map(Some)
             .map_err(|e| format!("undecodable shell item `{kind}`: {e}")),
         _ => Ok(None),
+    }
+}
+
+/// Index full snapshots before taking the reader's lock. Only identity reconciliation needs
+/// the previous snapshot.
+pub(crate) enum PreparedItem {
+    Snapshot {
+        projects: Keyed<OrchestrationProjectShell>,
+        threads: Keyed<OrchestrationV2ThreadShell>,
+        archived_threads: Keyed<OrchestrationV2ThreadShell>,
+        older_settled: Option<OrchestrationV2OlderSettledThreads>,
+        schema_version: i64,
+        sequence: i64,
+        roots: Option<Vec<String>>,
+    },
+    Other(Item),
+}
+
+impl From<Item> for PreparedItem {
+    fn from(item: Item) -> Self {
+        match item {
+            Item::Snapshot {
+                snapshot,
+                resolved_repository_identity_roots,
+                ..
+            } => Self::Snapshot {
+                projects: Keyed::from_vec(snapshot.projects),
+                threads: Keyed::from_vec(snapshot.threads),
+                archived_threads: Keyed::from_vec(snapshot.archived_threads),
+                older_settled: snapshot.older_settled,
+                schema_version: snapshot.schema_version,
+                sequence: snapshot.snapshot_sequence,
+                roots: resolved_repository_identity_roots,
+            },
+            item => Self::Other(item),
+        }
     }
 }
 
@@ -120,7 +159,8 @@ impl ShellState {
         self.awaiting_completion = true;
         self.received_authoritative = false;
         self.allow_through_sequence = resume.is_some();
-        let changed = self.set_status(self.synchronizing_status());
+        let mut changed = self.set_status(self.synchronizing_status());
+        changed |= self.error.take().is_some();
         let input = OrchestrationV2SubscribeShellInput {
             accept_shell_deltas: Some(true),
             after_sequence: resume,
@@ -166,17 +206,24 @@ impl ShellState {
 
     /// Applies one batch of items in order (`shell.ts:509-706`).
     pub fn apply(&mut self, items: Vec<Item>) -> ShellOutcome {
+        self.apply_prepared(items.into_iter().map(PreparedItem::from))
+    }
+
+    pub(crate) fn apply_prepared(
+        &mut self,
+        items: impl IntoIterator<Item = PreparedItem>,
+    ) -> ShellOutcome {
         let mut outcome = ShellOutcome::default();
         let mut deltas: Vec<Item> = Vec::new();
         let mut snapshot_required = false;
         for item in items {
             match item {
-                Item::SnapshotRequired => {
+                PreparedItem::Other(Item::SnapshotRequired) => {
                     snapshot_required = true;
                     deltas.clear();
                     break;
                 }
-                Item::Synchronized { through_sequence } => {
+                PreparedItem::Other(Item::Synchronized { through_sequence }) => {
                     outcome.changed |= self.flush(&mut deltas, &mut snapshot_required);
                     if snapshot_required {
                         break;
@@ -199,19 +246,37 @@ impl ShellState {
                     outcome.changed |= self.set_status(SyncStatus::Live);
                     outcome.changed |= self.error.take().is_some();
                 }
-                Item::Snapshot {
-                    resolved_repository_identity_roots,
-                    snapshot,
-                    ..
+                PreparedItem::Snapshot {
+                    mut projects,
+                    threads,
+                    archived_threads,
+                    older_settled,
+                    schema_version,
+                    sequence,
+                    roots,
                 } => {
                     outcome.changed |= self.flush(&mut deltas, &mut snapshot_required);
                     if snapshot_required {
                         break;
                     }
-                    match resolved_repository_identity_roots {
-                        Some(roots) if self.has_snapshot() => self.enrich(snapshot, &roots),
-                        _ => {
-                            self.install(snapshot);
+                    if let Some(roots) = &roots
+                        && self.has_snapshot()
+                    {
+                        self.enrich(projects, roots);
+                    } else {
+                        for i in 0..projects.len() {
+                            let project = projects.at_mut(i);
+                            retain_repository_identity(self.projects.get(&project.id), project);
+                        }
+                        self.projects = projects;
+                        self.threads = threads;
+                        self.archived_threads = archived_threads;
+                        self.older_settled = older_settled;
+                        self.schema_version = schema_version;
+                        self.sequence = Some(sequence);
+                        // With no previous rows, TS displays even an enrichment snapshot,
+                        // but only an authoritative snapshot establishes a resume cursor.
+                        if roots.is_none() {
                             self.received_authoritative = true;
                             self.origin_valid = true;
                         }
@@ -220,7 +285,7 @@ impl ShellState {
                     self.error = None;
                     outcome.changed = true;
                 }
-                delta => deltas.push(delta),
+                PreparedItem::Other(delta) => deltas.push(delta),
             }
         }
         outcome.changed |= self.flush(&mut deltas, &mut snapshot_required);
@@ -243,27 +308,11 @@ impl ShellState {
         std::mem::replace(&mut self.status, status) != status
     }
 
-    /// `mergeShellSnapshotProjects` without enrichment (`shellReducer.ts:111-121`).
-    fn install(&mut self, snapshot: OrchestrationV2ShellSnapshot) {
-        let previous = std::mem::take(&mut self.projects);
-        let projects = snapshot
-            .projects
-            .into_iter()
-            .map(|project| retain_repository_identity(previous.get(&project.id), project))
-            .collect();
-        self.projects = Keyed::from_vec(projects);
-        self.threads = Keyed::from_vec(snapshot.threads);
-        self.archived_threads = Keyed::from_vec(snapshot.archived_threads);
-        self.older_settled = snapshot.older_settled;
-        self.schema_version = snapshot.schema_version;
-        self.sequence = Some(snapshot.snapshot_sequence);
-    }
-
     /// Metadata-only refresh: identities only, structure and cursor untouched
     /// (`shellReducer.ts:86-109`; wire-protocol.md §4.2).
-    fn enrich(&mut self, snapshot: OrchestrationV2ShellSnapshot, roots: &[String]) {
+    fn enrich(&mut self, projects: Keyed<OrchestrationProjectShell>, roots: &[String]) {
         let resolved: HashSet<&str> = roots.iter().map(String::as_str).collect();
-        for candidate in snapshot.projects {
+        for candidate in projects.into_vec() {
             let Some(project) = self.projects.get_mut(&candidate.id) else {
                 continue;
             };
@@ -304,9 +353,8 @@ impl ShellState {
             }
             match delta {
                 Item::Cursor { .. } => {}
-                Item::ProjectUpdated { project, .. } => {
-                    let project =
-                        retain_repository_identity(self.projects.get(&project.id), project);
+                Item::ProjectUpdated { mut project, .. } => {
+                    retain_repository_identity(self.projects.get(&project.id), &mut project);
                     self.projects.upsert(project);
                 }
                 Item::ProjectRemoved { project_id, .. } => {
@@ -430,8 +478,8 @@ fn is_null<T>(value: &Option<Option<T>>) -> bool {
 /// already resolved for the same root (`retainRepositoryIdentity`, `shellReducer.ts:51-63`).
 fn retain_repository_identity(
     previous: Option<&OrchestrationProjectShell>,
-    mut next: OrchestrationProjectShell,
-) -> OrchestrationProjectShell {
+    next: &mut OrchestrationProjectShell,
+) {
     if let Some(previous) = previous
         && is_null(&next.repository_identity)
         && !is_null(&previous.repository_identity)
@@ -439,7 +487,6 @@ fn retain_repository_identity(
     {
         next.repository_identity = previous.repository_identity.clone();
     }
-    next
 }
 
 /// Present patch keys replace the row's fields (`applyShellStreamThreadPatch`,

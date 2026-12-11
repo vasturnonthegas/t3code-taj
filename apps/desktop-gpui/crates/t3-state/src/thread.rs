@@ -693,16 +693,8 @@ impl ThreadState {
         };
         let rev = self.bump();
         let mut projection = snapshot.projection;
-        for row in projection
-            .rows
-            .as_slice()
-            .iter()
-            .map(|r| r.source_item_id.clone())
-            .collect::<Vec<_>>()
-        {
-            if let Some(row) = projection.rows.get_mut(&row) {
-                row.rev = rev;
-            }
+        for i in 0..projection.rows.len() {
+            projection.rows.at_mut(i).rev = rev;
         }
         self.projection = Some(projection);
         self.structure_version += 1;
@@ -799,7 +791,7 @@ impl ThreadState {
             if initial_status == SyncStatus::Live || applied {
                 self.status = SyncStatus::Synchronizing;
             }
-            return (applied || advanced, true);
+            return (applied || advanced || self.status != initial_status, true);
         }
         if deleted {
             self.set_deleted();
@@ -1162,6 +1154,13 @@ impl ThreadState {
         self.history.loading = true;
         self.history.error = None;
         Some((cursor, self.snapshot_generation))
+    }
+
+    /// A cancelled fetch must not clear a newer snapshot's in-flight load.
+    pub fn cancel_history_load(&mut self, cursor: &str, generation: u64) -> bool {
+        generation == self.snapshot_generation
+            && self.history.history_cursor.as_deref() == Some(cursor)
+            && std::mem::take(&mut self.history.loading)
     }
 
     pub fn history_load_failed(&mut self, cursor: &str, generation: u64, message: String) -> bool {
@@ -1846,7 +1845,7 @@ fn merge_older_history(p: &mut Projection, older: &[PageRow], rev: u64) {
             page.push((key, Some(page_row.clone())));
         }
     }
-    if page.iter().all(|(_, row)| row.is_none()) {
+    if page.is_empty() {
         return;
     }
     for item in added_items {
@@ -1872,7 +1871,9 @@ fn merge_older_history(p: &mut Projection, older: &[PageRow], rev: u64) {
     let mut emit_through =
         |end: usize, merged: &mut Vec<VisibleRow>, old_rows: &mut Vec<Option<VisibleRow>>| {
             while next < end {
-                if let Some(row) = old_rows[next].take() {
+                if let Some(row) = old_rows[next].take_if(|row| {
+                    !page_keys.contains(&row_key(&row.source_thread_id, &row.source_item_id))
+                }) {
                     merged.push(row);
                 }
                 next += 1;
