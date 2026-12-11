@@ -11,6 +11,7 @@ import * as NodeUtil from "node:util";
 
 import { sampleMemory } from "./lib/memory.mjs";
 import { killTree, run, sleep } from "./lib/proc.mjs";
+import { observeServerEntry } from "./lib/server-entry.mjs";
 import { seedGolden, verifySeed } from "./lib/seed.mjs";
 import { percentile, summarize } from "./lib/stats.mjs";
 import { compareFiles, computeGate, renderGate, renderMarkdown } from "./report.mjs";
@@ -153,6 +154,7 @@ const oneRun = async (driverModule, index, goldenDir, expectedSeed) => {
     log(`run ${index}: thread open in ${Math.round(sample.threadOpenMs)} ms`);
     await timed(`run ${index}: idle`, config.idleSeconds * 1000);
     sample.memoryIdle = sampleMemory(pid);
+    sample.serverEntry = observeServerEntry(pid);
     log(`run ${index}: scrolling`);
     const scroll = await driver.scroll({ durationMs: config.scrollSeconds * 1000 });
     await sleep(2000);
