@@ -7,6 +7,11 @@
 //! to the embedder through [`ServerHost::events`] (a channel GPUI can drain from its own
 //! executor) and the blocking [`ServerHost::wait_ready`].
 
+// `cargo build --workspace` unifies features, so t3-l3 turns `test-support` on for every member
+// built with it. Packaging builds `-p` the app with `distribution`, which must never meet it.
+#[cfg(all(feature = "distribution", feature = "test-support"))]
+compile_error!("t3-server-host: `test-support` must not be enabled in a distribution build");
+
 #[cfg(not(unix))]
 compile_error!("t3-server-host supports macOS and Linux; Windows/WSL launch is not ported yet");
 
@@ -156,6 +161,8 @@ struct State {
     ready: bool,
     migration_progress: Option<DatabaseMigrationProgress>,
     active_pid: Option<u32>,
+    /// The run's group, for [`ServerHost::signal_active_group`]. Cleared with `active_pid`.
+    active_group: Option<Arc<ProcessGroup>>,
     restart_attempt: u32,
     restart_scheduled: bool,
     connection: Option<Connection>,
@@ -328,6 +335,21 @@ impl ServerHost {
         }
     }
 
+    /// Test support: sends `signal` to the current run's process group, but only while the host
+    /// has not reaped its leader, so a recycled pgid is never hit. Returns the leader pid when the
+    /// signal was delivered. The host observes the effect like any other exit.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn signal_active_group(&self, signal: i32) -> Option<u32> {
+        let group = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .active_group
+            .clone()?;
+        group.signal(signal).then(|| group.pid())
+    }
+
     /// Stops supervision and waits until the server process and its group are gone.
     pub fn shutdown(mut self) {
         self.stop();
@@ -405,6 +427,7 @@ impl Supervisor {
             s.ready = false;
             s.connection = None;
             s.active_pid = None;
+            s.active_group = None;
             s.restart_scheduled = false;
             s.stopped = true;
         });
@@ -474,6 +497,7 @@ impl Supervisor {
                 args: self.args.clone(),
                 cwd: self.entry.cwd.clone(),
                 env_patch: self.env_patch.clone(),
+                clear_env: self.config.clear_env,
                 bootstrap_line,
                 control_channel,
             },
@@ -497,6 +521,7 @@ impl Supervisor {
         let run_ready = Arc::new(AtomicBool::new(false));
         self.shared.update(|s| {
             s.active_pid = Some(pid);
+            s.active_group = Some(Arc::clone(&group));
             s.ready = false;
             s.connection = None;
             s.auth_error = None;
@@ -633,6 +658,7 @@ impl Supervisor {
             s.ready = false;
             s.connection = None;
             s.active_pid = None;
+            s.active_group = None;
         });
         if let Some(status) = status {
             self.shared.emit(HostEvent::Exited {
@@ -910,6 +936,51 @@ mod tests {
         assert!(!is_running_database_migrations(
             "Running database migrations\nMigrations ran successfully"
         ));
+    }
+
+    #[test]
+    fn signal_active_group_reaches_only_the_live_run() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("t3-host-signal-{}", crypto::random_hex(6)));
+        std::fs::create_dir_all(root.join("apps/server/src")).unwrap();
+        std::fs::write(root.join("apps/server/src/bin.ts"), "").unwrap();
+        let node = root.join("fake-node");
+        std::fs::write(&node, "#!/bin/sh\nread -r _ <&3\nexec sleep 60\n").unwrap();
+        std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut config = ServerHostConfig::new(
+            ServerLayout::Development {
+                repo_root: root.clone(),
+            },
+            root.join("home"),
+        );
+        config.node = node;
+        // Never bound: the fake never listens, and the test ends before readiness times out.
+        config.port = Some(1);
+        let host = ServerHost::launch(config).unwrap();
+        let events = host.events();
+        let next = |accept: &dyn Fn(&HostEvent) -> bool| loop {
+            let event = events.recv_timeout(Duration::from_secs(10)).unwrap();
+            if accept(&event) {
+                return event;
+            }
+        };
+        let HostEvent::Started { pid } = next(&|e| matches!(e, HostEvent::Started { .. })) else {
+            unreachable!()
+        };
+        assert_eq!(host.signal_active_group(libc::SIGKILL), Some(pid));
+        let exited = next(&|e| matches!(e, HostEvent::Exited { .. }));
+        assert_eq!(
+            exited,
+            HostEvent::Exited {
+                pid,
+                reason: "killed by SIGKILL".into(),
+                code: None
+            }
+        );
+        // The reaped run is unreachable; a restart has a new group or none yet.
+        assert_ne!(host.signal_active_group(0), Some(pid));
+        host.shutdown();
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

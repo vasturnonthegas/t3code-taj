@@ -115,6 +115,10 @@ pub struct ServerHostConfig {
     pub readiness_timeout: Duration,
     /// Applied after the Electron env patch: `Some` sets, `None` removes.
     pub env: Vec<(OsString, Option<OsString>)>,
+    /// Starts the child from an empty environment instead of inheriting this process's, so only
+    /// the env patch reaches it. Off by default (Electron's `extendEnv: true`); test harnesses
+    /// turn it on to keep a developer's shell exports away from a fixture server.
+    pub clear_env: bool,
     /// Appends the child's stdout and stderr here (Electron's per-instance backend output log).
     pub output_log: Option<PathBuf>,
     /// `client_label` on the bootstrap exchange (`DesktopLocalEnvironmentAuth.ts:101-104`).
@@ -131,6 +135,7 @@ impl ServerHostConfig {
             readiness: ReadinessMode::ControlChannel,
             readiness_timeout: DEFAULT_READINESS_TIMEOUT,
             env: Vec::new(),
+            clear_env: false,
             output_log: None,
             client_label: "T3 Code Desktop".to_owned(),
         }

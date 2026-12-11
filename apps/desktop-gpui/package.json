@@ -1,0 +1,9 @@
+{
+  "name": "@t3tools/desktop-gpui",
+  "private": true,
+  "scripts": {
+    "bench": "node bench/run.mjs",
+    "bench:report": "node bench/report.mjs",
+    "l3": "T3_L3=1 cargo test -p t3-l3 --test scenarios"
+  }
+}

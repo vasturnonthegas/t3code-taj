@@ -5236,6 +5236,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "t3-l3"
+version = "0.0.0"
+dependencies = [
+ "async-io",
+ "futures",
+ "libc",
+ "serde",
+ "serde_json",
+ "t3-client",
+ "t3-contracts",
+ "t3-server-host",
+ "url",
+]
+
+[[package]]
 name = "t3-server-host"
 version = "0.0.0"
 dependencies = [
