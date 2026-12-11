@@ -26,6 +26,9 @@ use std::time::Instant;
 use t3_client::ConnectionState;
 use t3_state::{HistoryMeta, ShellState, Store, SyncStatus, ThreadState, sync};
 
+#[cfg(feature = "control-socket")]
+mod control_view;
+
 const SIDEBAR_ROW_HEIGHT: f32 = 30.0;
 const NEAR_TOP_ROWS: usize = 3;
 const OVERDRAW: f32 = 600.0;
@@ -43,6 +46,14 @@ struct ThreadChrome {
     rows: usize,
 }
 
+impl ThreadChrome {
+    /// Whether a frame of this thread shows what it opened to: its first rows, or the empty
+    /// state of a thread that is synchronized and has none.
+    fn shows_opened(&self) -> bool {
+        self.rows > 0 || self.status == Some(SyncStatus::Live)
+    }
+}
+
 struct OpenThread {
     id: SharedString,
     store: Arc<Store<ThreadState>>,
@@ -51,8 +62,11 @@ struct OpenThread {
     chrome: ThreadChrome,
     stop_sync: AbortHandle,
     _watch: Task<()>,
-    /// The first frame with rows is the thread's "opened" moment for the ready signals.
+    /// The first drawn frame of the thread view showing what it opened to (its first rows, or
+    /// the empty state of a Live thread) is its "opened" moment for the ready signals.
     painted_rows: bool,
+    /// `T3_GPUI_THREAD_OPEN` has been printed; it waits for `T3_GPUI_READY`.
+    open_announced: bool,
     /// Set before the history thread is spawned, so a burst of scroll events cannot duplicate it.
     history_load_inflight: Arc<AtomicBool>,
     /// The first payload's uniform row-height estimate waits for the list's first layout:
@@ -87,6 +101,29 @@ pub struct AppView {
     /// Whether the bench input dispatched before the draw in progress moved the scroll offset;
     /// consumed by that draw's render.
     bench_scrolled: Option<bool>,
+    /// A sidebar row has been built for a frame: the thread list has something on screen.
+    sidebar_rendered: bool,
+    #[cfg(feature = "control-socket")]
+    control: control_view::ControlState,
+    /// Bounds of the timeline rows the last draw painted, by row index: GPUI reports none for
+    /// a list pinned to its end, so the semantic tree learns them as the rows paint.
+    #[cfg(feature = "control-socket")]
+    row_bounds: control_view::RowBounds,
+    #[cfg(feature = "control-socket")]
+    composer: control_view::Composer,
+}
+
+/// What the main column shows; the tree and the renderer read the same answer.
+enum MainState {
+    Failure {
+        reason: String,
+        output: String,
+    },
+    Notice {
+        title: String,
+        detail: Option<String>,
+    },
+    Thread,
 }
 
 impl AppView {
@@ -111,6 +148,13 @@ impl AppView {
             bench: None,
             bench_tick_queued: false,
             bench_scrolled: None,
+            sidebar_rendered: false,
+            #[cfg(feature = "control-socket")]
+            control: Default::default(),
+            #[cfg(feature = "control-socket")]
+            row_bounds: Default::default(),
+            #[cfg(feature = "control-socket")]
+            composer: control_view::Composer::new(cx),
             config,
             started: Instant::now(),
             phase: ServerPhase::Starting,
@@ -269,6 +313,7 @@ impl AppView {
             stop_sync,
             _watch: watch,
             painted_rows: false,
+            open_announced: false,
             history_load_inflight: Arc::new(AtomicBool::new(false)),
             needs_height_estimate: false,
         });
@@ -374,12 +419,13 @@ impl AppView {
             // The closure (and its guard) was dropped, which already cleared the flag.
             return;
         }
-        let wait = cx.spawn(async move |this, cx| {
+        // Detached: it ends as soon as the load does, so none accumulate in `tasks`.
+        cx.spawn(async move |this, cx| {
             // Resolves when the guard drops: `Err(Canceled)` is the normal completion.
             let _ = finished.await;
             this.update(cx, |_, cx| cx.notify()).ok();
-        });
-        self.tasks.push(wait);
+        })
+        .detach();
     }
 
     /// Scroll-triggered loading never retries an error by itself; the strip's Retry button does.
@@ -428,7 +474,33 @@ impl AppView {
 
     // ---- ready signals and bench ---------------------------------------------------------
 
+    /// The app is interactive once the shell is live and something is on screen: a sidebar row
+    /// (or the empty-list notice when there are none), and, with a thread open, its opened frame.
+    /// `SyncStatus::Live` alone says nothing about what has been painted.
+    fn is_interactive(&self) -> bool {
+        let sidebar_ready = if self.sidebar.is_empty() {
+            true
+        } else {
+            self.sidebar_rendered
+        };
+        let thread_ready = self.open.as_ref().is_none_or(|open| open.painted_rows);
+        #[cfg(feature = "control-socket")]
+        let composer_ready = self.composer.rendered();
+        #[cfg(not(feature = "control-socket"))]
+        let composer_ready = true;
+        self.link.is_some()
+            && self.shell_status == SyncStatus::Live
+            && sidebar_ready
+            && thread_ready
+            && composer_ready
+    }
+
     fn emit_ready(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.is_interactive() {
+            return;
+        }
+        #[cfg(feature = "control-socket")]
+        self.control_mark_interactive();
         if self.ready_sent {
             return;
         }
@@ -444,6 +516,7 @@ impl AppView {
         if let Some(path) = &self.config.ready_file {
             let _ = std::fs::write(path, format!("{line}\n"));
         }
+        self.announce_thread_open(window, cx);
         cx.notify();
     }
 
@@ -451,21 +524,38 @@ impl AppView {
         let Some(open) = self.open.as_mut() else {
             return;
         };
-        if open.painted_rows || open.chrome.rows == 0 {
+        if open.painted_rows || !open.chrome.shows_opened() {
             return;
         }
         open.painted_rows = true;
+        // Readiness waits for these rows; if it still waits on something else (the shell can
+        // finish syncing after the thread paints), the thread-open line follows it later.
+        self.emit_ready(window, cx);
+        self.announce_thread_open(window, cx);
+    }
+
+    fn announce_thread_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.ready_sent {
+            return;
+        }
+        let Some(open) = self.open.as_mut() else {
+            return;
+        };
+        if !open.painted_rows || open.open_announced {
+            return;
+        }
+        open.open_announced = true;
         let thread = serde_json::to_string(open.id.as_str()).expect("serialize thread id");
+        let (rows, has_more_history) = (open.chrome.rows, open.chrome.history.has_more_history);
         println!(
             "T3_GPUI_THREAD_OPEN {{\"thread\":{},\"rows\":{},\"hasMoreHistory\":{},\"sinceStartMs\":{}}}",
             thread,
-            open.chrome.rows,
-            open.chrome.history.has_more_history,
+            rows,
+            has_more_history,
             self.started.elapsed().as_millis()
         );
-        let _ = window;
         if let Some(duration) = self.config.bench_scroll {
-            self.bench = Some(ScrollBench::new(duration, self.probe.clone()));
+            self.bench = Some(ScrollBench::new(duration, self.probe.clone(), window));
             // Ticks run only around draws; this guarantees the bench ends (and reports) on time
             // even if it is waiting on a history load that never finishes.
             let deadline = cx.spawn(async move |this, cx| {
@@ -526,6 +616,20 @@ impl AppView {
 
     // ---- rendering --------------------------------------------------------------------
 
+    fn connection_label(&self) -> String {
+        match (&self.connection, self.shell_status) {
+            (Some(ConnectionState::Connected { .. }), SyncStatus::Live) => "Connected".to_owned(),
+            (Some(ConnectionState::Connected { .. }), _) => "Synchronizing…".to_owned(),
+            (Some(ConnectionState::Reconnecting { attempt, .. }), _) => {
+                format!("Reconnecting (attempt {attempt})…")
+            }
+            (Some(ConnectionState::Connecting { .. }), _) => "Connecting…".to_owned(),
+            (Some(ConnectionState::Failed { .. }), _) => "Connection failed".to_owned(),
+            (Some(ConnectionState::Closed), _) => "Disconnected".to_owned(),
+            (None, _) => "Starting server…".to_owned(),
+        }
+    }
+
     fn render_sidebar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let rows = self.sidebar.len();
         let body = if rows == 0 {
@@ -551,17 +655,7 @@ impl AppView {
             .flex_1()
             .into_any_element()
         };
-        let status = match (&self.connection, self.shell_status) {
-            (Some(ConnectionState::Connected { .. }), SyncStatus::Live) => "Connected".to_owned(),
-            (Some(ConnectionState::Connected { .. }), _) => "Synchronizing…".to_owned(),
-            (Some(ConnectionState::Reconnecting { attempt, .. }), _) => {
-                format!("Reconnecting (attempt {attempt})…")
-            }
-            (Some(ConnectionState::Connecting { .. }), _) => "Connecting…".to_owned(),
-            (Some(ConnectionState::Failed { .. }), _) => "Connection failed".to_owned(),
-            (Some(ConnectionState::Closed), _) => "Disconnected".to_owned(),
-            (None, _) => "Starting server…".to_owned(),
-        };
+        let status = self.connection_label();
         div()
             .id("sidebar")
             .role(Role::Navigation)
@@ -621,6 +715,7 @@ impl AppView {
     }
 
     fn render_sidebar_row(&mut self, ix: usize, cx: &mut Context<Self>) -> AnyElement {
+        self.sidebar_rendered = true;
         let Some(row) = self.sidebar.get(ix) else {
             return div().into_any_element();
         };
@@ -646,21 +741,21 @@ impl AppView {
                 title,
                 activity,
             } => {
+                #[cfg(feature = "control-socket")]
+                {
+                    self.control.thread_row_rendered = true;
+                }
                 let selected = self.selected.as_ref() == Some(id);
                 let click_id = id.clone();
-                let activity_label = match activity {
-                    Activity::Idle => "",
-                    Activity::Working => ", working",
-                    Activity::Failed => ", last run failed",
-                };
-                div()
+                let activity_label = activity_suffix(*activity);
+                let row = div()
                     .id(("thread-row", ix))
                     .role(Role::ListItem)
                     .aria_label(SharedString::from(format!("{title}{activity_label}")))
                     .aria_selected(selected)
                     .accessibility_id(format!("thread-row:{id}"))
                     .h(px(SIDEBAR_ROW_HEIGHT))
-                    .mx_2()
+                    .w_full()
                     .px_2()
                     .flex()
                     .items_center()
@@ -684,15 +779,23 @@ impl AppView {
                                 Activity::Failed => theme::DANGER,
                             }),
                     )
-                    .child(div().flex_1().min_w_0().truncate().child(title.clone()))
-                    .into_any_element()
+                    .child(div().flex_1().min_w_0().truncate().child(title.clone()));
+                // The list sizes its items to their content, so the inset lives on a full-width wrapper.
+                div().w_full().px_2().child(row).into_any_element()
             }
         }
     }
 
-    fn render_main(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let content = match &self.phase {
-            ServerPhase::Failed { reason, output } => failure(reason, output),
+    fn main_state(&self) -> MainState {
+        let notice = |title: &str, detail: Option<String>| MainState::Notice {
+            title: title.to_owned(),
+            detail,
+        };
+        match &self.phase {
+            ServerPhase::Failed { reason, output } => MainState::Failure {
+                reason: reason.clone(),
+                output: output.clone(),
+            },
             ServerPhase::Starting if self.link.is_none() && self.open.is_none() => {
                 notice("Starting the T3 server…", None)
             }
@@ -704,7 +807,7 @@ impl AppView {
                 "The T3 server stopped. Restarting…",
                 Some(format!("{reason} (attempt {attempt})")),
             ),
-            _ if self.open.is_some() => self.render_thread(cx),
+            _ if self.open.is_some() => MainState::Thread,
             _ => notice(
                 if self.sidebar.is_empty() {
                     "Waiting for projects…"
@@ -713,19 +816,35 @@ impl AppView {
                 },
                 None,
             ),
+        }
+    }
+
+    fn render_main(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let content = match self.main_state() {
+            MainState::Failure { reason, output } => failure(&reason, &output),
+            MainState::Notice { title, detail } => notice(title, detail),
+            MainState::Thread => self.render_thread(cx),
         };
-        div()
+        let main = div()
             .id("main")
             .role(Role::Main)
             .aria_label("Thread")
+            .accessibility_id("main")
             .flex_1()
             .min_w_0()
             .h_full()
             .flex()
             .flex_col()
-            .bg(theme::BACKGROUND)
-            .child(content)
-            .into_any_element()
+            .bg(theme::BACKGROUND);
+        // The composer is draft-only, for the control socket's `type` and `ready`; shipped
+        // builds stay read-only until Phase 2.
+        #[cfg(feature = "control-socket")]
+        let main = main
+            .child(div().flex_1().min_h_0().child(content))
+            .child(self.render_composer(cx));
+        #[cfg(not(feature = "control-socket"))]
+        let main = main.child(content);
+        main.into_any_element()
     }
 
     fn render_thread(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -733,13 +852,7 @@ impl AppView {
             return div().into_any_element();
         };
         let chrome = &open.chrome;
-        let (status, tone) = match chrome.status {
-            None | Some(SyncStatus::Empty) => ("Loading…", theme::DIM),
-            Some(SyncStatus::Synchronizing) => ("Synchronizing…", theme::WARNING),
-            Some(SyncStatus::Stale) => ("Out of date · reconnecting", theme::WARNING),
-            Some(SyncStatus::Live) => ("Live", theme::DIM),
-            Some(SyncStatus::Deleted) => ("Deleted", theme::DANGER),
-        };
+        let (status, tone) = sync_status_label(chrome.status);
         let title = if chrome.title.is_empty() {
             SharedString::from("Thread")
         } else {
@@ -750,6 +863,7 @@ impl AppView {
             .role(Role::Heading)
             .aria_level(1)
             .aria_label(title.clone())
+            .accessibility_id("thread-header")
             .h(px(40.0))
             .flex_none()
             .px_4()
@@ -778,28 +892,12 @@ impl AppView {
                     .child(status),
             );
 
-        let history = &chrome.history;
-        let earlier = if history.loading {
-            Some(strip("Loading earlier messages…", None, cx))
-        } else if let Some(error) = &history.error {
-            Some(strip(
-                format!("Could not load earlier messages: {error}"),
-                Some("Retry"),
-                cx,
-            ))
-        } else if history.has_more_history && chrome.rows > 0 {
-            Some(strip(
-                "Earlier messages available",
-                Some("Load earlier"),
-                cx,
-            ))
-        } else {
-            None
-        };
+        let earlier = history_strip(chrome)
+            .map(|(message, action)| strip("history-status", message, action, cx));
         let error = chrome
             .error
             .as_ref()
-            .map(|e| strip(format!("Sync problem: {e}"), None, cx));
+            .map(|e| strip("sync-error", format!("Sync problem: {e}"), None, cx));
 
         let body = if chrome.rows == 0 {
             notice(
@@ -842,13 +940,55 @@ impl AppView {
             return div().into_any_element();
         };
         let OpenThread { store, model, .. } = open;
-        if let Some(vm) = model.cached_row(ix) {
-            return message_row(ix, &vm);
-        }
-        match store.read(|state| model.row(ix, state)) {
-            Some(vm) => message_row(ix, &vm),
-            None => div().h(px(1.0)).into_any_element(),
-        }
+        let vm = match model.cached_row(ix) {
+            Some(vm) => Some(vm),
+            None => store.read(|state| model.row(ix, state)),
+        };
+        let Some(vm) = vm else {
+            return div().h(px(1.0)).into_any_element();
+        };
+        let row = message_row(ix, &vm);
+        #[cfg(feature = "control-socket")]
+        let row = self.track_row_bounds(ix, vm.a11y_id.clone(), row);
+        row
+    }
+}
+
+fn activity_suffix(activity: Activity) -> &'static str {
+    match activity {
+        Activity::Idle => "",
+        Activity::Working => ", working",
+        Activity::Failed => ", last run failed",
+    }
+}
+
+fn sync_status_label(status: Option<SyncStatus>) -> (&'static str, gpui::Rgba) {
+    match status {
+        None | Some(SyncStatus::Empty) => ("Loading…", theme::DIM),
+        Some(SyncStatus::Synchronizing) => ("Synchronizing…", theme::WARNING),
+        Some(SyncStatus::Stale) => ("Out of date · reconnecting", theme::WARNING),
+        Some(SyncStatus::Live) => ("Live", theme::DIM),
+        Some(SyncStatus::Deleted) => ("Deleted", theme::DANGER),
+    }
+}
+
+/// The banner above the timeline for earlier history: its text and the action it offers.
+fn history_strip(chrome: &ThreadChrome) -> Option<(String, Option<&'static str>)> {
+    let history = &chrome.history;
+    if history.loading {
+        Some(("Loading earlier messages…".to_owned(), None))
+    } else if let Some(error) = &history.error {
+        Some((
+            format!("Could not load earlier messages: {error}"),
+            Some("Retry"),
+        ))
+    } else if history.has_more_history && chrome.rows > 0 {
+        Some((
+            "Earlier messages available".to_owned(),
+            Some("Load earlier"),
+        ))
+    } else {
+        None
     }
 }
 
@@ -907,6 +1047,7 @@ fn notice(title: impl Into<SharedString>, detail: Option<String>) -> AnyElement 
         .id("notice")
         .role(Role::Status)
         .aria_label(title.clone())
+        .accessibility_id("notice")
         .size_full()
         .flex()
         .flex_col()
@@ -922,6 +1063,7 @@ fn notice(title: impl Into<SharedString>, detail: Option<String>) -> AnyElement 
 fn failure(reason: &str, output: &str) -> AnyElement {
     div()
         .id("startup-failure")
+        .accessibility_id("notice")
         .role(Role::Alert)
         .aria_label(SharedString::from(format!(
             "Server failed to start: {reason}"
@@ -963,6 +1105,7 @@ fn failure(reason: &str, output: &str) -> AnyElement {
 }
 
 fn strip(
+    strip_id: &'static str,
     message: impl Into<SharedString>,
     action: Option<&'static str>,
     cx: &mut Context<AppView>,
@@ -972,6 +1115,7 @@ fn strip(
         .id(SharedString::from(format!("strip:{message}")))
         .role(Role::Status)
         .aria_label(message.clone())
+        .accessibility_id(strip_id)
         .h(px(30.0))
         .flex_none()
         .px_4()
@@ -1005,30 +1149,47 @@ impl Render for AppView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.probe.collect_events();
         let frame_scrolled = self.bench_scrolled.take().unwrap_or(false);
+        #[cfg(feature = "control-socket")]
+        let typed = self.control_on_render(window, cx);
+        #[cfg(not(feature = "control-socket"))]
+        let typed = None;
         self.probe
-            .mark_frame(window.window_handle().window_id(), frame_scrolled);
+            .mark_frame(window.window_handle().window_id(), frame_scrolled, typed);
         if self.bench.is_some() && !self.bench_tick_queued {
             self.bench_tick_queued = true;
             cx.on_next_frame(window, |this, window, cx| this.bench_tick(window, cx));
         }
+        let thread_shown = matches!(self.main_state(), MainState::Thread);
         if let Some(open) = self.open.as_mut().filter(|open| open.needs_height_estimate) {
             if open.list.viewport_bounds().size.height > px(0.0) {
                 open.needs_height_estimate = false;
                 open.list
                     .reset_with_uniform_height(open.list.item_count(), px(ESTIMATED_ROW_HEIGHT));
-            } else if open.chrome.rows > 0 {
+            } else if open.chrome.rows > 0 && thread_shown {
                 // This frame gives the list its first layout; apply the estimate on the next.
+                // While another phase covers the thread there is no list to lay out, so nothing
+                // is queued until the thread view renders again.
                 cx.on_next_frame(window, |_, _, cx| cx.notify());
             }
         }
 
-        if !self.ready_sent && self.link.is_some() && self.shell_status == SyncStatus::Live {
+        let needs_ready = !self.ready_sent;
+        #[cfg(feature = "control-socket")]
+        let needs_ready = needs_ready || self.control.interactive.is_none();
+        if needs_ready && self.link.is_some() && self.shell_status == SyncStatus::Live {
             cx.on_next_frame(window, |this, window, cx| this.emit_ready(window, cx));
+            // Whether the frame just drawn made the app interactive is only known after it:
+            // check again next frame without waiting for another change.
+            // A thread covered by another phase cannot become painted until that phase clears,
+            // and the phase change renders again, so do not spin frames meanwhile.
+            if !self.ready_sent && !self.is_interactive() && (self.open.is_none() || thread_shown) {
+                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            }
         }
         if self
             .open
             .as_ref()
-            .is_some_and(|o| !o.painted_rows && o.chrome.rows > 0)
+            .is_some_and(|o| thread_shown && !o.painted_rows && o.chrome.shows_opened())
         {
             cx.on_next_frame(window, |this, window, cx| {
                 this.after_thread_painted(window, cx)
@@ -1057,7 +1218,7 @@ impl Render for AppView {
 /// Wires quit-time cleanup. The server is the app's child and must not outlive it.
 pub fn shutdown_on_quit(backend: Arc<Backend>, cx: &mut App) {
     cx.on_app_quit(move |_| {
-        backend.shutdown();
+        crate::shut_down(&backend);
         async {}
     })
     .detach();
@@ -1066,6 +1227,19 @@ pub fn shutdown_on_quit(backend: Arc<Backend>, cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_empty_thread_counts_as_opened_once_it_is_live() {
+        let chrome = |rows, status| ThreadChrome {
+            rows,
+            status,
+            ..ThreadChrome::default()
+        };
+        assert!(!chrome(0, None).shows_opened());
+        assert!(!chrome(0, Some(SyncStatus::Synchronizing)).shows_opened());
+        assert!(chrome(0, Some(SyncStatus::Live)).shows_opened());
+        assert!(chrome(3, Some(SyncStatus::Synchronizing)).shows_opened());
+    }
     use crate::testing::{self, apply, shell};
     use futures::channel::mpsc::{UnboundedSender, unbounded};
     use gpui::{Entity, TestAppContext, VisualTestContext, size};
@@ -1079,7 +1253,7 @@ mod tests {
         )
     }
 
-    fn open_view(
+    pub(super) fn open_view(
         cx: &mut TestAppContext,
     ) -> (
         Entity<AppView>,
@@ -1265,5 +1439,154 @@ mod tests {
                 output: "Error: port in use".into()
             }
         );
+    }
+
+    #[cfg(feature = "control-socket")]
+    mod control {
+        use super::*;
+        use serde_json::{Value, json};
+
+        fn draw(view: &Entity<AppView>, cx: &mut VisualTestContext) {
+            let view = view.clone();
+            cx.draw(
+                gpui::Point::default(),
+                size(px(1100.0), px(780.0)),
+                move |_, _| gpui::AnyView::from(view).into_any_element(),
+            );
+        }
+
+        fn ids(node: &Value, out: &mut Vec<String>) {
+            out.push(node["id"].as_str().unwrap().to_owned());
+            for child in node["children"].as_array().into_iter().flatten() {
+                ids(child, out);
+            }
+        }
+
+        fn tree(view: &Entity<AppView>, cx: &mut VisualTestContext, params: Value) -> Value {
+            view.update_in(cx, |this, window, cx| {
+                this.control_tree(&params, window, cx)
+            })
+            .expect("tree")
+        }
+
+        #[gpui::test]
+        fn the_tree_has_stable_ids_and_the_timeline_reports_its_scroll(cx: &mut TestAppContext) {
+            let (view, _tx, cx) = open_view(cx);
+            feed_shell(&view, cx);
+            attach(&view, cx, &[("a", "one"), ("b", "two"), ("c", "three")]);
+            draw(&view, cx);
+            draw(&view, cx);
+
+            let whole = tree(&view, cx, json!({}));
+            let mut all = Vec::new();
+            ids(&whole["root"], &mut all);
+            for expected in [
+                "window",
+                "sidebar",
+                "thread-list",
+                "thread-row:t-new",
+                "thread-row:t-old",
+                "main",
+                "thread-header",
+                "timeline",
+                "composer",
+            ] {
+                assert!(all.iter().any(|id| id == expected), "{expected} in {all:?}");
+            }
+            assert!(
+                all.iter()
+                    .any(|id| id.starts_with("message:") || id.starts_with("item:")),
+                "rows carry message:/item: ids: {all:?}"
+            );
+            let unique: std::collections::HashSet<_> = all.iter().collect();
+            assert_eq!(
+                unique.len(),
+                all.len(),
+                "two nodes never share an id: {all:?}"
+            );
+
+            let timeline = tree(&view, cx, json!({"root": "timeline", "depth": 0}));
+            let scroll = &timeline["root"]["scroll"];
+            assert_eq!(scroll["atEnd"], json!(true), "{timeline}");
+            assert!(scroll["viewportHeight"].as_f64().unwrap() > 0.0);
+            assert_eq!(timeline["root"]["children"], json!([]));
+            assert_eq!(timeline["root"]["virtual"]["count"], json!(3));
+
+            let missing = view
+                .update_in(cx, |this, window, cx| {
+                    this.control_tree(&json!({"root": "nope"}), window, cx)
+                })
+                .unwrap_err();
+            assert_eq!(missing.code, crate::control::proto::Code::NotFound);
+        }
+
+        #[gpui::test]
+        fn keys_reach_the_focused_composer_and_the_revision_moves(cx: &mut TestAppContext) {
+            let (view, _tx, cx) = open_view(cx);
+            draw(&view, cx);
+            view.update_in(cx, |this, window, cx| {
+                window.focus(&this.composer.focus, cx);
+            });
+            draw(&view, cx);
+            let before = view.read_with(cx, |this, _| this.control_revision());
+            cx.simulate_input("hi there");
+            cx.simulate_keystrokes("backspace");
+            draw(&view, cx);
+            let composer = tree(&view, cx, json!({"root": "composer"}));
+            assert_eq!(composer["root"]["text"], json!("hi ther"));
+            assert_eq!(composer["root"]["state"]["focused"], json!(true));
+            assert!(view.read_with(cx, |this, _| this.control_revision()) > before);
+        }
+
+        #[gpui::test]
+        fn ready_waits_past_empty_sidebar_and_project_header(cx: &mut TestAppContext) {
+            let (view, _tx, cx) = open_view(cx);
+            view.update_in(cx, |this, window, cx| {
+                let mut rx = this.control_ready(window, cx).unwrap();
+                this.control_mark_interactive();
+                assert_eq!(rx.try_recv().unwrap(), None);
+                this.sidebar = vec![
+                    SidebarRow::Project {
+                        id: "p".into(),
+                        title: "P".into(),
+                        threads: 1,
+                    },
+                    SidebarRow::Thread {
+                        id: "t".into(),
+                        title: "T".into(),
+                        activity: Activity::Idle,
+                    },
+                ];
+                this.render_sidebar_row(0, cx);
+                this.control_mark_interactive();
+                assert_eq!(rx.try_recv().unwrap(), None);
+                this.render_sidebar_row(1, cx);
+                this.control_mark_interactive();
+                assert_eq!(rx.try_recv().unwrap(), Some(()));
+            });
+        }
+
+        #[gpui::test]
+        fn wait_answers_at_once_when_the_predicate_holds(cx: &mut TestAppContext) {
+            let (view, _tx, cx) = open_view(cx);
+            draw(&view, cx);
+            let mut ready = view
+                .update_in(cx, |this, window, cx| {
+                    this.control_wait(
+                        &json!({"predicate": {"exists": {"id": "composer"}}}),
+                        window,
+                        cx,
+                    )
+                })
+                .unwrap();
+            let reply = ready.try_recv().unwrap().expect("answered").unwrap();
+            assert_eq!(reply["matched"], json!(true));
+            let bad = view
+                .update_in(cx, |this, window, cx| {
+                    this.control_wait(&json!({"predicate": {"nope": 1}}), window, cx)
+                })
+                .unwrap_err();
+            assert_eq!(bad.code, crate::control::proto::Code::BadRequest);
+        }
     }
 }
