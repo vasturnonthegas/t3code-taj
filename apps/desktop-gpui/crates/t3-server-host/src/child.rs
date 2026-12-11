@@ -159,13 +159,26 @@ fn high_cloexec_dup(fd: OwnedFd) -> io::Result<OwnedFd> {
     Ok(unsafe { OwnedFd::from_raw_fd(duplicate) })
 }
 
+fn bootstrap_input(line: &[u8]) -> io::Result<OwnedFd> {
+    let (read, mut write) = io::pipe()?;
+    // Node gives fd 3 one second before falling back to web mode. Queue the entire
+    // envelope and EOF before spawn; an oversized envelope must fail, not block.
+    if unsafe { libc::fcntl(write.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    write.write_all(line)?;
+    // Close the writer before anything else so a concurrent fork elsewhere in the
+    // process holds it for as short a window as possible.
+    drop(write);
+    high_cloexec_dup(read.into())
+}
+
 /// `on_exit` runs on a watcher thread once the process has exited and been reaped.
 pub fn spawn(
     spec: SpawnSpec,
     on_exit: impl FnOnce(ExitStatus) + Send + 'static,
 ) -> io::Result<Spawned> {
-    let (bootstrap_read, bootstrap_write) = io::pipe()?;
-    let bootstrap_read = high_cloexec_dup(bootstrap_read.into())?;
+    let bootstrap_read = bootstrap_input(spec.bootstrap_line.as_bytes())?;
     let control = if spec.control_channel {
         let (read, write) = io::pipe()?;
         Some((
@@ -223,12 +236,6 @@ pub fn spawn(
     let stderr = child.stderr.take().expect("stderr piped");
     // The exit is collected with waitpid below, never through `child`.
     drop(child);
-
-    // The server gives up on fd 3 after 1 s (apps/server/src/bootstrap.ts:86); write at once.
-    // EPIPE only means the child already died, which the exit watcher reports.
-    let mut bootstrap_write = File::from(OwnedFd::from(bootstrap_write));
-    let _ = bootstrap_write.write_all(spec.bootstrap_line.as_bytes());
-    drop(bootstrap_write);
 
     let group = Arc::new(ProcessGroup::new(pid));
     let watcher_group = Arc::clone(&group);
@@ -296,6 +303,43 @@ fn wait_for_exit(group: &ProcessGroup, grace: Duration) -> ExitStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bootstrap_is_readable_to_eof_before_the_child_starts() {
+        use std::io::Read;
+        use std::time::{Duration, Instant};
+
+        let line = b"{\"mode\":\"desktop\",\"port\":12345}\n";
+        let mut input = File::from(bootstrap_input(line).unwrap());
+        // A missing write or an open writer must fail the test rather than hang it.
+        assert_eq!(
+            unsafe { libc::fcntl(input.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) },
+            0
+        );
+        let mut bytes = vec![0; line.len()];
+        input.read_exact(&mut bytes).unwrap();
+        assert_eq!(bytes, line);
+        // A sibling test's fork can hold a copy of the writer until its exec, so EOF
+        // may lag briefly; a writer that is really leaked never closes and fails here.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut rest = [0u8; 1];
+        loop {
+            match input.read(&mut rest) {
+                Ok(0) => break,
+                Ok(_) => panic!("bytes after the bootstrap line"),
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "bootstrap writer never closed");
+                    let mut poll = libc::pollfd {
+                        fd: input.as_raw_fd(),
+                        events: libc::POLLIN,
+                        revents: 0,
+                    };
+                    unsafe { libc::poll(&mut poll, 1, 50) };
+                }
+                Err(error) => panic!("{error}"),
+            }
+        }
+    }
 
     fn child_env(clear_env: bool) -> String {
         let spec = SpawnSpec {
