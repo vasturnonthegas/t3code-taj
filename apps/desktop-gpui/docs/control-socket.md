@@ -11,8 +11,10 @@ get per-frame timings out of the app.
 ## Principles
 
 - **Never shipped.** Compile the listener only with the non-default `control-socket` Cargo feature, and start
-  it only when `T3_GPUI_CONTROL_SOCKET` is set. The packaging build must fail before signing or bundling if
-  the resolved features of the app being packaged include `control-socket` (including transitive activation).
+  it only when `T3_GPUI_CONTROL_SOCKET` is set. Packaging builds enable the `distribution` feature, and the app
+  crate carries `#[cfg(all(feature = "distribution", feature = "control-socket"))] compile_error!("control-socket
+  must not ship");`, so any direct or transitive activation fails the compile. The packaging script also asserts
+  `control-socket` is absent from `cargo tree -e features` for the packaged target before signing or bundling.
   Package only the output of that checked build. The benchmark's `--release --features control-socket` binary
   measures the release render path plus an idle listener; it is never distributed.
 - **Real input path.** `act`, `scroll` and `type` inject events at the platform event boundary, the same place an
@@ -33,7 +35,8 @@ get per-frame timings out of the app.
   effective uid and not group- or other-writable. Use its canonical path and hold a directory descriptor for
   file operations. The driver starts in a fresh run directory and refuses an occupied socket name.
 - Bind with **umask `0o177`** so the socket is never more permissive than `0600`; `chmod` after bind is too late.
-  Set the mask before starting threads (it is process-wide). Never unlink a pre-existing entry unless `lstat`
+  The mask is process-wide: set it before starting any threads, `bind()`, then immediately restore the previous
+  mask, so later directories and the spawned server are not created `0600`. Never unlink a pre-existing entry unless `lstat`
   identifies a socket owned by the effective uid and it is stale (no listener). Never follow symlinks or replace
   files. On exit unlink only the socket this process bound, checking its device and inode.
 - On every accept, verify the peer's effective uid against the app's effective uid with `getpeereid` on macOS/BSD

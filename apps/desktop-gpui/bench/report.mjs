@@ -54,8 +54,15 @@ const gateIneligibility = (result) => {
     reasons.push("missing machine identity");
   const runs = Array.isArray(result.runs) ? result.runs : [];
   if (runs.length !== GATE.runs) reasons.push(`expected ${GATE.runs} samples, got ${runs.length}`);
+  const seen = new Map();
   for (const [index, run] of runs.entries()) {
     const invalid = (reason) => reasons.push(`run ${index + 1}: ${reason}`);
+    if (run?.run !== index + 1) invalid(`run index ${run?.run}, expected ${index + 1}`);
+    // Two runs never produce identical measurements; a repeat means a copied sample, not a sixth run.
+    const { run: _index, ...measurements } = run ?? {};
+    const fingerprint = JSON.stringify(measurements);
+    if (seen.has(fingerprint)) invalid(`duplicates the measurements of run ${seen.get(fingerprint)}`);
+    else seen.set(fingerprint, index + 1);
     const { scroll, viewport, memoryIdle } = run ?? {};
     if (run?.seededMessages !== config.messages || run?.dbSha256 !== seed?.dbSha256)
       invalid("copied seed does not match the configured message count and golden hash");

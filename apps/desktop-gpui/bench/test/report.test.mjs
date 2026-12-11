@@ -36,6 +36,7 @@ const result = (driver) => ({
   },
   runs: Array.from({ length: 5 }, (_, i) => ({
     run: i + 1,
+    coldStartMs: 1000 + i,
     seededMessages: 5000,
     dbSha256: "a".repeat(64),
     memoryIdle: { rssMb: driver === "gpui" ? 300 : 500, footprintMb: 400 },
@@ -150,3 +151,26 @@ NodeTest.test("RSS dispersion is visible beside footprint without changing the v
     NodeAssert.match(text, /footprint.*400 MB/i);
   }
 });
+
+for (const driver of ["electron", "gpui"]) {
+  NodeTest.test(`D10 rejects a duplicated or renumbered ${driver} run`, () => {
+    for (const mutate of [
+      (runs) => {
+        runs[4] = runs[0];
+      },
+      (runs) => {
+        runs[4] = { ...runs[0], run: 5 };
+      },
+      (runs) => {
+        runs[4] = { ...runs[4], run: 4 };
+      },
+    ]) {
+      const e = result("electron");
+      const g = result("gpui");
+      mutate((driver === "electron" ? e : g).runs);
+      const verdict = compareResults(e, g);
+      NodeAssert.equal(verdict.verdict, "INVALID", String(mutate));
+      NodeAssert.match(verdict.text, /run 5/i);
+    }
+  });
+}
