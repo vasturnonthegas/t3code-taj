@@ -6,6 +6,10 @@ license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 
+[features]
+# `ServerHost::signal_active_group`, for integration harnesses that inject crashes.
+test-support = []
+
 [dependencies]
 getrandom.workspace = true
 hmac.workspace = true

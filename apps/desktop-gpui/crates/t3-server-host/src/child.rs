@@ -62,6 +62,7 @@ pub struct SpawnSpec {
     pub args: Vec<OsString>,
     pub cwd: PathBuf,
     pub env_patch: Vec<(OsString, Option<OsString>)>,
+    pub clear_env: bool,
     pub bootstrap_line: String,
     pub control_channel: bool,
 }
@@ -182,6 +183,9 @@ pub fn spawn(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    if spec.clear_env {
+        command.env_clear();
+    }
     for (name, value) in &spec.env_patch {
         match value {
             Some(value) => command.env(name, value),
@@ -292,6 +296,42 @@ fn wait_for_exit(group: &ProcessGroup, grace: Duration) -> ExitStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn child_env(clear_env: bool) -> String {
+        let spec = SpawnSpec {
+            program: "/bin/sh".into(),
+            args: vec!["-c".into(), "env".into()],
+            cwd: std::env::temp_dir(),
+            env_patch: vec![("T3_HOST_ENV_PROBE".into(), Some("1".into()))],
+            clear_env,
+            bootstrap_line: "{}\n".into(),
+            control_channel: false,
+        };
+        let (exited, exit) = std::sync::mpsc::channel();
+        let mut spawned = spawn(spec, move |status| {
+            let _ = exited.send(status);
+        })
+        .unwrap();
+        let mut output = String::new();
+        std::io::Read::read_to_string(&mut spawned.stdout, &mut output).unwrap();
+        assert_eq!(
+            exit.recv_timeout(Duration::from_secs(10)).unwrap(),
+            ExitStatus::Code(0)
+        );
+        output
+    }
+
+    #[test]
+    fn clear_env_passes_only_the_patch() {
+        // cargo exports this to every test process; it stands in for any inherited variable.
+        assert!(std::env::var_os("CARGO_MANIFEST_DIR").is_some());
+        let inherited = child_env(false);
+        assert!(inherited.contains("CARGO_MANIFEST_DIR="), "{inherited}");
+        assert!(inherited.contains("T3_HOST_ENV_PROBE=1"), "{inherited}");
+        let cleared = child_env(true);
+        assert!(!cleared.contains("CARGO_MANIFEST_DIR="), "{cleared}");
+        assert!(cleared.contains("T3_HOST_ENV_PROBE=1"), "{cleared}");
+    }
 
     #[test]
     fn exit_watcher_sweeps_grandchild_before_reaping_leader() {

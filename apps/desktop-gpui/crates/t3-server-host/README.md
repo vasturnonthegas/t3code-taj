@@ -91,6 +91,7 @@ shutdown/drop: SIGTERM -pid → wait ≤ 5 s → SIGKILL if needed → await wat
 - **Orphan-recovery records (Phase 4)** (`DesktopBackendRecovery.ts`, `DesktopBackendPool.ts:63,260`). These depend on macOS audit tokens from a native helper. A backend orphaned by a crashed host still exits on its own: the server polls its parent pid and shuts down within about 2 s, plus a 5 s grace, when the launcher disappears (`apps/server/src/launcherWatch.ts:1-67`, used at `apps/server/src/cli/server.ts:50`).
 - **Home-owner preflight (Phase 4)** (`DesktopHomeOwner.ts:68`, `DesktopApp.ts:240-257`). The host relies on the server's exit 78 when another server owns the home.
 - **Network exposure, Tailscale Serve, WSL and Windows (Phase 4).** The host is local-only; the backend pool and WSL preflight-failure limits are not ported. The crate refuses to compile on Windows. `HostEvent::Exited` stands in for Electron's `onShutdown` hook.
+- **Harness hooks, not desktop behavior.** `ServerHostConfig::clear_env` (off by default) starts the child from an empty environment plus the env patch, so a test server sees nothing from the developer's shell. The `test-support` feature adds `ServerHost::signal_active_group`, which signals the current run's group through the same unreaped-leader gate as stop, for crash injection (`crates/t3-l3`).
 
 ## Tests
 
