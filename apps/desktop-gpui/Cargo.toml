@@ -3,6 +3,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# The agent harness drops a .claude bookkeeping directory under any folder it writes into.
+exclude = ["crates/.claude"]
 
 [workspace.package]
 edition = "2024"
