@@ -46,6 +46,14 @@ struct ThreadChrome {
     rows: usize,
 }
 
+impl ThreadChrome {
+    /// Whether a frame of this thread shows what it opened to: its first rows, or the empty
+    /// state of a thread that is synchronized and has none.
+    fn shows_opened(&self) -> bool {
+        self.rows > 0 || self.status == Some(SyncStatus::Live)
+    }
+}
+
 struct OpenThread {
     id: SharedString,
     store: Arc<Store<ThreadState>>,
@@ -474,10 +482,7 @@ impl AppView {
         } else {
             self.sidebar_rendered
         };
-        let thread_ready = self.open.as_ref().is_none_or(|open| {
-            open.painted_rows
-                || (open.chrome.rows == 0 && open.chrome.status == Some(SyncStatus::Live))
-        });
+        let thread_ready = self.open.as_ref().is_none_or(|open| open.painted_rows);
         #[cfg(feature = "control-socket")]
         let composer_ready = self.composer.rendered();
         #[cfg(not(feature = "control-socket"))]
@@ -518,7 +523,7 @@ impl AppView {
         let Some(open) = self.open.as_mut() else {
             return;
         };
-        if open.painted_rows || open.chrome.rows == 0 {
+        if open.painted_rows || !open.chrome.shows_opened() {
             return;
         }
         open.painted_rows = true;
@@ -1181,7 +1186,7 @@ impl Render for AppView {
         if self
             .open
             .as_ref()
-            .is_some_and(|o| !o.painted_rows && o.chrome.rows > 0)
+            .is_some_and(|o| !o.painted_rows && o.chrome.shows_opened())
         {
             cx.on_next_frame(window, |this, window, cx| {
                 this.after_thread_painted(window, cx)
@@ -1219,6 +1224,19 @@ pub fn shutdown_on_quit(backend: Arc<Backend>, cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_empty_thread_counts_as_opened_once_it_is_live() {
+        let chrome = |rows, status| ThreadChrome {
+            rows,
+            status,
+            ..ThreadChrome::default()
+        };
+        assert!(!chrome(0, None).shows_opened());
+        assert!(!chrome(0, Some(SyncStatus::Synchronizing)).shows_opened());
+        assert!(chrome(0, Some(SyncStatus::Live)).shows_opened());
+        assert!(chrome(3, Some(SyncStatus::Synchronizing)).shows_opened());
+    }
     use crate::testing::{self, apply, shell};
     use futures::channel::mpsc::{UnboundedSender, unbounded};
     use gpui::{Entity, TestAppContext, VisualTestContext, size};
