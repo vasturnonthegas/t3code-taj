@@ -1878,6 +1878,7 @@ dependencies = [
  "gpui_shared_string",
  "gpui_sum_tree",
  "gpui_util",
+ "hdrhistogram",
  "heapless",
  "icu_segmenter",
  "image",
@@ -2332,6 +2333,16 @@ dependencies = [
  "allocator-api2",
  "equivalent",
  "foldhash",
+]
+
+[[package]]
+name = "hdrhistogram"
+version = "7.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f49d1053f4708f0af3cf9fc5bffc7e68a914a3c45becb231c80068c9c3f78bea"
+dependencies = [
+ "byteorder",
+ "num-traits",
 ]
 
 [[package]]
@@ -5195,6 +5206,7 @@ dependencies = [
  "futures",
  "gpui",
  "gpui_platform",
+ "libc",
  "serde_json",
  "t3-client",
  "t3-contracts",

@@ -29,11 +29,12 @@ pub enum RowKind {
 /// What one visible row needs to paint and to describe itself to accessibility clients.
 #[derive(Debug, Clone)]
 pub struct RowVm {
-    pub id: SharedString,
     pub kind: RowKind,
     pub text: SharedString,
     pub streaming: bool,
     pub label: SharedString,
+    /// Stable semantic-tree id (`message:<messageId>` or `item:<turnItemId>`).
+    pub a11y_id: SharedString,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -126,23 +127,28 @@ impl TimelineModel {
         ops
     }
 
+    /// A cached row, if the visible range already built it. Checking this must not require
+    /// the thread-store lock: unchanged rows are free to paint during sync.
+    pub fn cached_row(&self, ix: usize) -> Option<RowVm> {
+        self.cache.get(ix)?.clone()
+    }
+
     /// The row's view model, built on first use after it changes.
     pub fn row(&mut self, ix: usize, state: &ThreadState) -> Option<RowVm> {
-        let cached = self.cache.get_mut(ix)?;
-        if let Some(vm) = cached {
-            return Some(vm.clone());
+        if let Some(vm) = self.cached_row(ix) {
+            return Some(vm);
         }
         let projection = state.projection.as_ref()?;
         let vm = build(projection, projection.rows.as_slice().get(ix)?);
         self.builds += 1;
-        *cached = Some(vm.clone());
+        *self.cache.get_mut(ix)? = Some(vm.clone());
         Some(vm)
     }
 }
 
 fn build(projection: &Projection, row: &VisibleRow) -> RowVm {
-    let id = SharedString::from(row.source_item_id.clone());
-    let (kind, text, streaming) = match projection.row_item(row) {
+    let item = projection.row_item(row);
+    let (kind, text, streaming) = match item {
         Some(TurnItem::UserMessage {
             text, text_omitted, ..
         }) => (RowKind::User, body(text, *text_omitted), false),
@@ -184,12 +190,17 @@ fn build(projection: &Projection, row: &VisibleRow) -> RowVm {
         RowKind::Event | RowKind::Unknown => "Activity",
     };
     let label = format!("{speaker}: {}", preview(&text, 120)).into();
+    let (prefix, target) = item
+        .and_then(TurnItemExt::message_id)
+        .map_or(("item", row.source_item_id.as_str()), |message_id| {
+            ("message", message_id)
+        });
     RowVm {
-        id,
         kind,
         text: text.into(),
         streaming,
         label,
+        a11y_id: format!("{prefix}:{target}").into(),
     }
 }
 

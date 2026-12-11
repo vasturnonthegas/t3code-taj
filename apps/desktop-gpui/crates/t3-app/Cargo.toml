@@ -15,13 +15,14 @@ t3-client = { path = "../t3-client" }
 t3-contracts = { path = "../t3-contracts" }
 t3-server-host = { path = "../t3-server-host" }
 t3-state = { path = "../t3-state" }
-gpui.workspace = true
+gpui = { workspace = true, features = ["profiler"] }
 # runtime_shaders: dev hosts without Xcode's `metal` compiler cannot precompile the shaders.
 gpui_platform = { workspace = true, features = ["runtime_shaders"] }
 async-io.workspace = true
 futures.workspace = true
 url.workspace = true
+serde_json.workspace = true
+libc.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 gpui = { workspace = true, features = ["test-support"] }

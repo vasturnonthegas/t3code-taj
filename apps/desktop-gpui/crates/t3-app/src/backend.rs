@@ -88,51 +88,24 @@ impl Backend {
         std::thread::Builder::new()
             .name("t3-backend-events".into())
             .spawn(move || {
+                let mut phase = ServerPhase::Starting;
                 if let Some(connection) = already {
+                    phase = ServerPhase::Ready;
                     ready(&tx, &link, &connection);
                 }
                 for event in events {
+                    let next = next_phase(&phase, &event);
                     match event {
-                        HostEvent::Started { .. } => {
-                            send(&tx, ServerPhase::Starting);
-                        }
-                        HostEvent::DatabaseMigrationProgress(progress) => send(
-                            &tx,
-                            ServerPhase::Migrating(progress.map(|p| (p.current, p.total))),
-                        ),
                         HostEvent::Ready(connection) => ready(&tx, &link, &connection),
-                        HostEvent::Exited { reason, .. } => send(
-                            &tx,
-                            ServerPhase::Restarting {
-                                attempt: 0,
-                                reason: format!("server exited ({reason})"),
-                            },
-                        ),
-                        HostEvent::RestartScheduled {
-                            attempt, reason, ..
-                        } => send(&tx, ServerPhase::Restarting { attempt, reason }),
-                        HostEvent::StartupFailure(failure) => send(
-                            &tx,
-                            ServerPhase::Failed {
-                                reason: failure.reason,
-                                output: failure.output,
-                            },
-                        ),
-                        HostEvent::StateDirOwned => send(
-                            &tx,
-                            ServerPhase::Failed {
-                                reason: "another T3 server already owns this home".into(),
-                                output: String::new(),
-                            },
-                        ),
-                        HostEvent::AuthFailed { reason } => send(
-                            &tx,
-                            ServerPhase::Failed {
-                                reason: format!("could not sign in to the server: {reason}"),
-                                output: String::new(),
-                            },
-                        ),
                         HostEvent::Stopped => break,
+                        _ => {
+                            if let Some(next) = &next {
+                                send(&tx, next.clone());
+                            }
+                        }
+                    }
+                    if let Some(next) = next {
+                        phase = next;
                     }
                 }
             })
@@ -142,12 +115,64 @@ impl Backend {
 
     /// Stops the client, then the server and its process group. Idempotent.
     pub fn shutdown(&self) {
-        if let Some(link) = self.link.lock().unwrap().take() {
+        if let Some(link) = self
+            .link
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()
+        {
             link.supervisor.shutdown();
         }
-        if let Some(host) = self.host.lock().unwrap().take() {
+        if let Some(host) = self
+            .host
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()
+        {
             host.shutdown();
         }
+    }
+}
+
+/// Host events are lifecycle facts, not screen states. A startup failure stays visible through
+/// the supervisor's retry noise until a server actually proves ready; a bare exit is followed by
+/// `RestartScheduled` and must never flash a synthetic "attempt 0".
+fn next_phase(current: &ServerPhase, event: &HostEvent) -> Option<ServerPhase> {
+    let failed = matches!(current, ServerPhase::Failed { .. });
+    match event {
+        HostEvent::Started { .. } => (!failed).then_some(ServerPhase::Starting),
+        HostEvent::DatabaseMigrationProgress(progress) => {
+            if failed || matches!(current, ServerPhase::Ready) {
+                None
+            } else {
+                Some(match progress {
+                    Some(progress) => {
+                        ServerPhase::Migrating(Some((progress.current, progress.total)))
+                    }
+                    None => ServerPhase::Starting,
+                })
+            }
+        }
+        HostEvent::Ready(_) => Some(ServerPhase::Ready),
+        HostEvent::Exited { .. } | HostEvent::Stopped => None,
+        HostEvent::RestartScheduled {
+            attempt, reason, ..
+        } => (!failed).then_some(ServerPhase::Restarting {
+            attempt: *attempt,
+            reason: reason.clone(),
+        }),
+        HostEvent::StartupFailure(failure) => Some(ServerPhase::Failed {
+            reason: failure.reason.clone(),
+            output: failure.output.clone(),
+        }),
+        HostEvent::StateDirOwned => Some(ServerPhase::Failed {
+            reason: "another T3 server already owns this home".into(),
+            output: String::new(),
+        }),
+        HostEvent::AuthFailed { reason } => Some(ServerPhase::Failed {
+            reason: format!("could not sign in to the server: {reason}"),
+            output: String::new(),
+        }),
     }
 }
 
@@ -206,4 +231,99 @@ fn ready(
             })
         })
         .expect("spawn connection watcher");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+    use t3_server_host::{Connection, DatabaseMigrationProgress};
+
+    fn failed() -> ServerPhase {
+        ServerPhase::Failed {
+            reason: "startup failed".into(),
+            output: "output tail".into(),
+        }
+    }
+
+    #[test]
+    fn startup_failure_is_sticky_until_ready() {
+        let failed = failed();
+        assert_eq!(next_phase(&failed, &HostEvent::Started { pid: 1 }), None);
+        assert_eq!(
+            next_phase(
+                &failed,
+                &HostEvent::Exited {
+                    pid: 1,
+                    reason: "code=1".into(),
+                    code: Some(1),
+                },
+            ),
+            None
+        );
+        assert_eq!(
+            next_phase(
+                &failed,
+                &HostEvent::RestartScheduled {
+                    attempt: 2,
+                    delay: Duration::from_millis(500),
+                    reason: "code=1".into(),
+                },
+            ),
+            None
+        );
+        assert_eq!(
+            next_phase(
+                &failed,
+                &HostEvent::DatabaseMigrationProgress(Some(DatabaseMigrationProgress {
+                    current: 1,
+                    total: 2,
+                })),
+            ),
+            None
+        );
+        let ready = HostEvent::Ready(Connection {
+            http_base_url: "http://127.0.0.1:3773".into(),
+            ws_url: "ws://127.0.0.1:3773/ws".into(),
+            bearer_token: "token".into(),
+            pid: 1,
+        });
+        assert_eq!(next_phase(&failed, &ready), Some(ServerPhase::Ready));
+    }
+
+    #[test]
+    fn migration_completion_returns_to_starting_and_exit_has_no_attempt_zero() {
+        let migration_done = HostEvent::DatabaseMigrationProgress(None);
+        assert_eq!(
+            next_phase(&ServerPhase::Migrating(Some((1, 2))), &migration_done),
+            Some(ServerPhase::Starting)
+        );
+        assert_eq!(
+            next_phase(&ServerPhase::Ready, &migration_done),
+            None,
+            "a stale migration completion does not pull a ready server backwards"
+        );
+        let exited = HostEvent::Exited {
+            pid: 1,
+            reason: "signal".into(),
+            code: None,
+        };
+        assert_eq!(next_phase(&ServerPhase::Ready, &exited), None);
+    }
+
+    #[test]
+    fn restart_schedule_reports_the_supervisor_attempt() {
+        let event = HostEvent::RestartScheduled {
+            attempt: 2,
+            delay: Duration::from_millis(500),
+            reason: "server exited".into(),
+        };
+        assert_eq!(
+            next_phase(&ServerPhase::Ready, &event),
+            Some(ServerPhase::Restarting {
+                attempt: 2,
+                reason: "server exited".into(),
+            })
+        );
+    }
 }

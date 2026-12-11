@@ -1,20 +1,31 @@
 //! Frame-work measurement for the Phase 1 gate, and the scripted scroll that exercises it.
 //!
-//! `FrameProbe` times the view's frame from the start of `render` to the end of its paint pass
-//! (a zero-size canvas painted last). That is element building, list layout and scene
-//! building; it excludes the Metal encode/commit that follows (GPUI's own journal is behind its
-//! `profiler` feature). It records only while a [`ScrollBench`] is running.
+//! `FrameProbe` reads GPUI's profiler frame events. A frame's work is measured from
+//! `FrameTiming::draw_start` to the matching `PresentTiming::present_end`; on macOS that end is
+//! recorded when the platform window's Metal encode/commit path returns. Idle time before the
+//! draw is outside the interval. GPUI does not expose the part of `CAMetalLayer.nextDrawable()`
+//! that may block inside presentation, or separate hooks around its rare transactional present
+//! path, so those waits cannot be subtracted without patching GPUI. Samples are recorded only
+//! for frames whose scroll offset changed.
 
-use gpui::{ListState, point, px};
+use gpui::profiler::{FrameEvent, FrameTiming, FrameTimingCollector};
+use gpui::{
+    App, ListState, PlatformInput, ScrollDelta, ScrollEvent, ScrollSource, TouchPhase, Window,
+    point, px,
+};
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 #[derive(Default)]
 struct Samples {
     recording: bool,
-    started: Option<Instant>,
-    previous_start: Option<Instant>,
+    restore_trace: bool,
+    collector: Option<FrameTimingCollector>,
+    frame_scrolled: VecDeque<bool>,
+    pending_draws: VecDeque<(FrameTiming, Option<f32>)>,
+    previous_draw: Option<FrameTiming>,
     work_ms: Vec<f32>,
     interval_ms: Vec<f32>,
 }
@@ -29,28 +40,84 @@ impl FrameProbe {
 
     pub fn set_recording(&self, on: bool) {
         let mut s = self.0.borrow_mut();
-        s.recording = on;
-        s.previous_start = None;
+        if on {
+            let already_enabled = gpui::profiler::trace_enabled();
+            if !already_enabled {
+                gpui::profiler::set_trace_enabled(true);
+            }
+            s.recording = true;
+            s.restore_trace = !already_enabled;
+            s.collector = Some(FrameTimingCollector::new());
+            s.frame_scrolled.clear();
+            s.pending_draws.clear();
+            s.previous_draw = None;
+            s.work_ms.clear();
+            s.interval_ms.clear();
+        } else {
+            s.recording = false;
+            if s.restore_trace {
+                gpui::profiler::set_trace_enabled(false);
+            }
+            s.restore_trace = false;
+            s.collector = None;
+            s.frame_scrolled.clear();
+            s.pending_draws.clear();
+            s.previous_draw = None;
+        }
     }
 
-    pub fn begin(&self) {
+    /// Drains profiler events emitted by earlier frames. Events become visible only after the
+    /// frame's draw/present pass, so this runs at the start of the next render.
+    pub fn collect_events(&self) {
         let mut s = self.0.borrow_mut();
         if !s.recording {
             return;
         }
-        let now = Instant::now();
-        if let Some(previous) = s.previous_start.replace(now) {
-            s.interval_ms.push((now - previous).as_secs_f32() * 1000.0);
+        let events = s
+            .collector
+            .as_mut()
+            .map(FrameTimingCollector::collect_unseen)
+            .unwrap_or_default();
+        for event in events {
+            match event {
+                FrameEvent::Draw(draw) => {
+                    let interval = s.previous_draw.map(|previous| {
+                        draw.draw_start
+                            .saturating_duration_since(previous.draw_start)
+                            .as_secs_f32()
+                            * 1000.0
+                    });
+                    s.previous_draw = Some(draw);
+                    s.pending_draws.push_back((draw, interval));
+                }
+                FrameEvent::Present(present) => {
+                    let Some((draw, interval)) = s.pending_draws.pop_front() else {
+                        continue;
+                    };
+                    let scrolled = s.frame_scrolled.pop_front().unwrap_or(false);
+                    if scrolled {
+                        s.work_ms.push(
+                            present
+                                .present_end
+                                .saturating_duration_since(draw.draw_start)
+                                .as_secs_f32()
+                                * 1000.0,
+                        );
+                        if let Some(interval) = interval {
+                            s.interval_ms.push(interval);
+                        }
+                    }
+                }
+            }
         }
-        s.started = Some(now);
     }
 
-    pub fn end(&self) {
+    /// Marks the frame currently being rendered. GPUI emits its matching draw/present pair later
+    /// in the same frame; FIFO order pairs it with this mark.
+    pub fn mark_frame(&self, scrolled: bool) {
         let mut s = self.0.borrow_mut();
-        if let Some(started) = s.started.take()
-            && s.recording
-        {
-            s.work_ms.push(started.elapsed().as_secs_f32() * 1000.0);
+        if s.recording {
+            s.frame_scrolled.push_back(scrolled);
         }
     }
 
@@ -106,6 +173,17 @@ impl Stats {
     }
 }
 
+pub enum BenchStep {
+    /// The bench is still scrolling. `changed` is whether this frame's scroll offset moved.
+    Scrolling {
+        changed: bool,
+    },
+    /// A history load is in flight at the top. Do not request another animation frame; the
+    /// store change that delivers the page (or its error) wakes the view instead.
+    WaitingForHistory,
+    Done(String),
+}
+
 /// Wheel-equivalent scrolling: 6,000 px/s towards older messages, reversing once when the
 /// history is exhausted at the top (`bench/README.md` scroll gesture).
 pub struct ScrollBench {
@@ -137,11 +215,23 @@ impl ScrollBench {
         }
     }
 
-    /// One frame of scrolling. Returns the report once the window has elapsed.
-    pub fn step(&mut self, list: &ListState, history_pending: bool) -> Option<String> {
-        let offset = -list.scroll_px_offset_for_scrollbar().y.as_f32();
-        let max = list.max_offset_for_scrollbar().y.as_f32();
-        let at_top = offset < 8.0;
+    pub fn at_top(list: &ListState) -> bool {
+        let top = list.logical_scroll_top();
+        top.item_ix == 0 && top.offset_in_item <= px(8.0)
+    }
+
+    fn scroll_offset(list: &ListState) -> f32 {
+        -list.scroll_px_offset_for_scrollbar().y.as_f32()
+    }
+
+    /// One frame of scrolling, injected as a wheel event through the window's input path.
+    pub fn step(
+        &mut self,
+        list: &ListState,
+        history_pending: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> BenchStep {
         let top = list.logical_scroll_top().item_ix;
         self.highest_item = self.highest_item.max(top);
         self.top_item_min = self.top_item_min.min(top);
@@ -151,8 +241,9 @@ impl ScrollBench {
             .replace(now)
             .map_or(0.0, |last| (now - last).as_secs_f32().min(0.05));
         if now >= self.until {
+            self.probe.collect_events();
             self.probe.set_recording(false);
-            return Some(format!(
+            return BenchStep::Done(format!(
                 "{{{},\"scrolledPx\":{:.0},\"topItemMin\":{},\"topItemMax\":{}}}",
                 self.probe.summarize(),
                 self.scrolled_px,
@@ -160,9 +251,9 @@ impl ScrollBench {
                 self.highest_item
             ));
         }
-        if self.direction < 0.0 && at_top {
+        if self.direction < 0.0 && Self::at_top(list) {
             if history_pending {
-                return None; // wait for older rows to page in
+                return BenchStep::WaitingForHistory;
             }
             self.direction = 1.0;
             self.reverse_left = REVERSE_PX;
@@ -178,9 +269,29 @@ impl ScrollBench {
                 self.direction = -1.0;
             }
         }
-        let next = (offset + self.direction * step).clamp(0.0, max);
-        list.set_offset_from_scrollbar(point(px(0.0), px(-next)));
-        self.scrolled_px += step;
-        None
+        let before = Self::scroll_offset(list);
+        let bounds = list.viewport_bounds();
+        let position = point(
+            bounds.left() + bounds.size.width / 2.0,
+            bounds.top() + bounds.size.height / 2.0,
+        );
+        // `direction < 0` is towards older messages. GPUI wheel deltas have the opposite sign:
+        // positive delta.y moves the scroll top up towards the start.
+        window.dispatch_event(
+            PlatformInput::Scroll(ScrollEvent {
+                position,
+                delta: ScrollDelta::Pixels(point(px(0.0), px(-self.direction * step))),
+                modifiers: Default::default(),
+                touch_phase: TouchPhase::Moved,
+                source: ScrollSource::Pointer,
+            }),
+            cx,
+        );
+        let after = Self::scroll_offset(list);
+        let moved = (after - before).abs();
+        self.scrolled_px += moved;
+        BenchStep::Scrolling {
+            changed: moved > 0.0,
+        }
     }
 }

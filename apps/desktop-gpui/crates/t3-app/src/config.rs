@@ -79,9 +79,11 @@ impl AppConfig {
         };
         let quit_after_open = parse_ms(pick(&flags.quit_after_open, "T3_GPUI_QUIT_AFTER_OPEN_MS"))?;
         let bench_scroll = parse_ms(pick(&flags.bench_scroll, "T3_GPUI_BENCH_SCROLL_MS"))?;
+        let ready_file = pick(&flags.ready_file, "T3_GPUI_READY_FILE").map(PathBuf::from);
         let automated = open != OpenTarget::None
             || quit_after_open.is_some()
             || bench_scroll.is_some()
+            || ready_file.is_some()
             || env("T3_APP_IT").is_some()
             || env("T3_GPUI_CONTROL_SOCKET").is_some();
 
@@ -97,11 +99,11 @@ impl AppConfig {
         };
         if let Some(home) = &home
             && is_live_home(&base_dir, home)
-            && cfg!(debug_assertions)
+            && (cfg!(debug_assertions) || automated)
             && env("T3_GPUI_ALLOW_LIVE_HOME").as_deref() != Some("1")
         {
             return Err(format!(
-                "{} is the live T3 home; development builds do not run against it \
+                "{} is the live T3 home; development builds and automated runs do not run against it \
                  (set T3_GPUI_ALLOW_LIVE_HOME=1 to override)",
                 base_dir.display()
             ));
@@ -132,7 +134,7 @@ impl AppConfig {
             node,
             open,
             quit_after_open,
-            ready_file: pick(&flags.ready_file, "T3_GPUI_READY_FILE").map(PathBuf::from),
+            ready_file,
             bench_scroll,
         })
     }
@@ -264,6 +266,31 @@ mod tests {
             assert!(error.contains("live T3 home"), "{error}");
         }
         assert!(parse(&["--base-dir", "/h/.t3/other"], &[("HOME", "/h")]).is_ok());
+    }
+
+    #[test]
+    fn ready_file_is_automation_and_needs_an_isolated_home() {
+        let error = parse(&["--ready-file", "/tmp/ready"], &[("HOME", "/h")]).unwrap_err();
+        assert!(error.contains("isolated home"), "{error}");
+        let error =
+            parse(&[], &[("HOME", "/h"), ("T3_GPUI_READY_FILE", "/tmp/ready")]).unwrap_err();
+        assert!(error.contains("isolated home"), "{error}");
+    }
+
+    #[test]
+    fn automated_runs_refuse_the_live_home() {
+        let error = parse(
+            &["--base-dir", "/h/.t3", "--ready-file", "/tmp/ready"],
+            &[("HOME", "/h")],
+        )
+        .unwrap_err();
+        assert!(error.contains("live T3 home"), "{error}");
+        let config = parse(
+            &["--base-dir", "/h/.t3", "--ready-file", "/tmp/ready"],
+            &[("HOME", "/h"), ("T3_GPUI_ALLOW_LIVE_HOME", "1")],
+        )
+        .unwrap();
+        assert_eq!(config.base_dir, PathBuf::from("/h/.t3"));
     }
 
     #[test]

@@ -7,7 +7,7 @@
 
 use crate::backend::{Backend, BackendMsg, Link, ServerPhase};
 use crate::config::{AppConfig, OpenTarget};
-use crate::probe::{FrameProbe, ScrollBench};
+use crate::probe::{BenchStep, FrameProbe, ScrollBench};
 use crate::sidebar::{self, Activity, SidebarRow};
 use crate::theme;
 use crate::timeline::{ListOp, RowKind, RowVm, TimelineModel};
@@ -18,9 +18,10 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, FollowMode, InteractiveElement, IntoElement, ListAlignment,
     ListState, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, Task,
-    UniformListScrollHandle, Window, canvas, div, list, px, uniform_list,
+    UniformListScrollHandle, Window, div, list, px, uniform_list,
 };
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 use t3_client::ConnectionState;
 use t3_state::{HistoryMeta, ShellState, Store, SyncStatus, ThreadState, sync};
@@ -28,6 +29,9 @@ use t3_state::{HistoryMeta, ShellState, Store, SyncStatus, ThreadState, sync};
 const SIDEBAR_ROW_HEIGHT: f32 = 30.0;
 const NEAR_TOP_ROWS: usize = 3;
 const OVERDRAW: f32 = 600.0;
+// Virtual rows are assigned this estimate until their first layout. It only affects scrollbar
+// geometry and wheel-distance conversion; measured rows replace it with their real height.
+const ESTIMATED_ROW_HEIGHT: f32 = 96.0;
 
 /// What the header and banners show; copied out of the store on each change.
 #[derive(Debug, Clone, Default)]
@@ -49,6 +53,8 @@ struct OpenThread {
     _watch: Task<()>,
     /// The first frame with rows is the thread's "opened" moment for the ready signals.
     painted_rows: bool,
+    /// Set before the history thread is spawned, so a burst of scroll events cannot duplicate it.
+    history_load_inflight: Arc<AtomicBool>,
 }
 
 impl Drop for OpenThread {
@@ -211,14 +217,14 @@ impl AppView {
         cx: &mut Context<Self>,
     ) {
         self.selected = Some(id.clone());
-        let list = ListState::new(0, ListAlignment::Bottom, px(OVERDRAW)).measure_all();
+        let list = ListState::new(0, ListAlignment::Bottom, px(OVERDRAW));
         list.set_follow_mode(FollowMode::Tail);
         let view = cx.weak_entity();
         list.set_scroll_handler(move |event, _window, cx| {
             if event.visible_range.start < NEAR_TOP_ROWS {
                 let view = view.clone();
                 cx.defer(move |cx| {
-                    view.update(cx, |this, cx| this.load_earlier(cx)).ok();
+                    view.update(cx, |this, cx| this.maybe_load_earlier(cx)).ok();
                 });
             }
         });
@@ -253,6 +259,7 @@ impl AppView {
             stop_sync,
             _watch: watch,
             painted_rows: false,
+            history_load_inflight: Arc::new(AtomicBool::new(false)),
         });
         cx.notify();
     }
@@ -268,6 +275,7 @@ impl AppView {
             chrome,
             ..
         } = open;
+        let was_empty = model.len() == 0;
         let ops = store.read(|state| {
             chrome.status = Some(state.status);
             chrome.error = state.error.clone().map(Into::into);
@@ -278,30 +286,57 @@ impl AppView {
             model.sync(state)
         });
         chrome.rows = model.len();
-        for op in ops {
-            match op {
-                ListOp::Splice { old, new_count } => list.splice(old, new_count),
-                ListOp::Remeasure(range) => list.remeasure_items(range),
+        if was_empty && chrome.rows > 0 {
+            // The first payload is the large one (often thousands of rows). Resetting here gives
+            // every off-screen row a height estimate without first measuring the whole thread;
+            // later small splices use the incremental path below.
+            list.reset_with_uniform_height(chrome.rows, px(ESTIMATED_ROW_HEIGHT));
+        } else {
+            for op in ops {
+                match op {
+                    ListOp::Splice { old, new_count } => list.splice(old, new_count),
+                    ListOp::Remeasure(range) => list.remeasure_items(range),
+                }
             }
         }
         cx.notify();
     }
 
+    /// Starts a manual history load. A visible error is cleared inside the store when the load
+    /// begins; this is the retry path for it.
     fn load_earlier(&mut self, _cx: &mut Context<Self>) {
         let (Some(open), Some(link)) = (&self.open, &self.link) else {
             return;
         };
-        if !open.chrome.history.has_more_history || open.chrome.history.loading {
+        if !open.chrome.history.has_more_history
+            || open.chrome.history.loading
+            || open.history_load_inflight.load(Ordering::Acquire)
+        {
             return;
         }
+        open.history_load_inflight.store(true, Ordering::Release);
         let store = open.store.clone();
+        let inflight = open.history_load_inflight.clone();
         let (base, credential) = (link.http_base.clone(), link.credential.clone());
         std::thread::Builder::new()
             .name("t3-load-earlier".into())
             .spawn(move || {
                 async_io::block_on(sync::load_earlier(&store, &base, &credential));
+                inflight.store(false, Ordering::Release);
             })
             .expect("spawn history load");
+    }
+
+    /// Scroll-triggered loading never retries an error by itself; the strip's Retry button does.
+    fn maybe_load_earlier(&mut self, cx: &mut Context<Self>) {
+        if self
+            .open
+            .as_ref()
+            .is_some_and(|open| open.chrome.history.error.is_some())
+        {
+            return;
+        }
+        self.load_earlier(cx);
     }
 
     fn select_adjacent(&mut self, step: isize, cx: &mut Context<Self>) {
@@ -365,9 +400,10 @@ impl AppView {
             return;
         }
         open.painted_rows = true;
+        let thread = serde_json::to_string(open.id.as_str()).expect("serialize thread id");
         println!(
-            "T3_GPUI_THREAD_OPEN {{\"thread\":\"{}\",\"rows\":{},\"hasMoreHistory\":{},\"sinceStartMs\":{}}}",
-            open.id,
+            "T3_GPUI_THREAD_OPEN {{\"thread\":{},\"rows\":{},\"hasMoreHistory\":{},\"sinceStartMs\":{}}}",
+            thread,
             open.chrome.rows,
             open.chrome.history.has_more_history,
             self.started.elapsed().as_millis()
@@ -390,22 +426,26 @@ impl AppView {
     }
 
     /// Bench mode only: drives the scroll and requests the next frame. Normal use never
-    /// requests a frame it does not need.
-    fn drive_bench(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (Some(bench), Some(open)) = (self.bench.as_mut(), self.open.as_ref()) else {
-            return;
-        };
-        let at_top = open.list.scroll_px_offset_for_scrollbar().y > px(-8.0);
-        let done = bench.step(
-            &open.list,
-            open.chrome.history.has_more_history || open.chrome.history.loading,
-        );
-        if at_top && open.chrome.history.has_more_history {
-            self.load_earlier(cx);
+    /// requests a frame it does not need. Returns whether this frame's scroll offset changed.
+    fn drive_bench(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.open.as_ref().is_some_and(|open| {
+            ScrollBench::at_top(&open.list) && open.chrome.history.has_more_history
+        }) {
+            self.maybe_load_earlier(cx);
         }
-        match done {
-            None => window.request_animation_frame(),
-            Some(report) => {
+        let (Some(bench), Some(open)) = (self.bench.as_mut(), self.open.as_ref()) else {
+            return false;
+        };
+        let history_pending =
+            open.chrome.history.loading || open.history_load_inflight.load(Ordering::Acquire);
+        let step = bench.step(&open.list, history_pending, window, cx);
+        match step {
+            BenchStep::Scrolling { changed } => {
+                window.request_animation_frame();
+                changed
+            }
+            BenchStep::WaitingForHistory => false,
+            BenchStep::Done(report) => {
                 let rows = self.open.as_ref().map_or(0, |o| o.chrome.rows);
                 println!(
                     "T3_GPUI_FRAME_STATS {}",
@@ -415,6 +455,7 @@ impl AppView {
                 if let Some(after) = self.config.quit_after_open {
                     self.quit_after(after, cx);
                 }
+                false
             }
         }
     }
@@ -737,8 +778,10 @@ impl AppView {
             return div().into_any_element();
         };
         let OpenThread { store, model, .. } = open;
-        let vm = store.read(|state| model.row(ix, state));
-        match vm {
+        if let Some(vm) = model.cached_row(ix) {
+            return message_row(ix, &vm);
+        }
+        match store.read(|state| model.row(ix, state)) {
             Some(vm) => message_row(ix, &vm),
             None => div().h(px(1.0)).into_any_element(),
         }
@@ -774,7 +817,7 @@ fn message_row(ix: usize, vm: &RowVm) -> AnyElement {
         .id(("message-row", ix))
         .role(Role::ListItem)
         .aria_label(vm.label.clone())
-        .accessibility_id(format!("message-row:{}", vm.id))
+        .accessibility_id(vm.a11y_id.clone())
         .w_full()
         .flex()
         .justify_center()
@@ -881,6 +924,7 @@ fn strip(
             div()
                 .id("strip-action")
                 .role(Role::Button)
+                .accessibility_id("button:load-earlier")
                 .aria_label(label)
                 .px_2()
                 .rounded_md()
@@ -895,8 +939,9 @@ fn strip(
 
 impl Render for AppView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.probe.begin();
-        self.drive_bench(window, cx);
+        self.probe.collect_events();
+        let frame_scrolled = self.drive_bench(window, cx);
+        self.probe.mark_frame(frame_scrolled);
 
         if !self.ready_sent && self.link.is_some() && self.shell_status == SyncStatus::Live {
             cx.on_next_frame(window, |this, window, cx| this.emit_ready(window, cx));
@@ -911,12 +956,12 @@ impl Render for AppView {
             });
         }
 
-        let probe = self.probe.clone();
         let sidebar = self.render_sidebar(cx);
         let main = self.render_main(cx);
         div()
             .id("root")
             .role(Role::Application)
+            .accessibility_id("window")
             .aria_label("T3 Code")
             .size_full()
             .flex()
@@ -927,7 +972,6 @@ impl Render for AppView {
             .text_color(theme::TEXT)
             .child(sidebar)
             .child(main)
-            .child(canvas(|_, _, _| (), move |_, (), _, _| probe.end()).size_0())
     }
 }
 
