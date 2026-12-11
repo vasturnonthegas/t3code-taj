@@ -1560,6 +1560,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "t3-state"
+version = "0.0.0"
+dependencies = [
+ "async-io",
+ "blocking",
+ "event-listener",
+ "futures",
+ "serde",
+ "serde_json",
+ "t3-client",
+ "t3-contracts",
+ "ureq",
+ "url",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
