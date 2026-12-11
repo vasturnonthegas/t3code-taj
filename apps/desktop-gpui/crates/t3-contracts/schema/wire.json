@@ -22123,14 +22123,24 @@
       "$ref": "#/definitions/ServerSettings"
     },
     "server.updateSettings.success": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/SparseServerSettingsEnvelope"
-        },
-        {
-          "$ref": "#/definitions/ServerSettings"
+      "if": {
+        "type": "object",
+        "required": ["_tag", "settings"],
+        "properties": {
+          "_tag": {
+            "enum": ["SparseServerSettings"]
+          },
+          "settings": {
+            "type": "object"
+          }
         }
-      ]
+      },
+      "then": {
+        "$ref": "#/definitions/SparseServerSettingsEnvelope"
+      },
+      "else": {
+        "$ref": "#/definitions/ServerSettings"
+      }
     },
     "SparseServerSettingsEnvelope": {
       "$ref": "#/definitions/SparseServerSettingsEnvelope"
@@ -26120,7 +26130,10 @@
       "type": "object",
       "properties": {
         "type": {
-          "type": "string"
+          "type": "string",
+          "not": {
+            "enum": ["image", "file"]
+          }
         },
         "id": {
           "type": "string"
@@ -32644,6 +32657,20 @@
       "required": ["status"],
       "additionalProperties": false
     },
+    "ForwardCompatibleTag1": {
+      "type": "string",
+      "not": {
+        "enum": [
+          "delegated_task",
+          "background_task",
+          "background_command",
+          "subagent",
+          "command",
+          "monitor",
+          "system"
+        ]
+      }
+    },
     "OrchestrationV2NotificationSource": {
       "anyOf": [
         {
@@ -32927,7 +32954,7 @@
             "kind": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "$ref": "#/definitions/ForwardCompatibleTag1"
                 },
                 {
                   "type": "null"
@@ -33325,6 +33352,12 @@
         "rose"
       ]
     },
+    "ForwardCompatibleTag2": {
+      "type": "string",
+      "not": {
+        "enum": ["lucide", "emoji", "monogram"]
+      }
+    },
     "ReceivedProjectIcon": {
       "anyOf": [
         {
@@ -33399,7 +33432,7 @@
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string"
+              "$ref": "#/definitions/ForwardCompatibleTag2"
             }
           },
           "required": ["kind"],
@@ -34291,6 +34324,12 @@
       },
       "required": ["id", "role", "text", "updatedAt"],
       "additionalProperties": false
+    },
+    "ForwardCompatibleTag3": {
+      "type": "string",
+      "not": {
+        "enum": ["subagent", "command", "monitor", "background_task"]
+      }
     },
     "OrchestrationV2ProviderGoalStatus": {
       "type": "string",
@@ -35525,7 +35564,7 @@
                       "kind": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "$ref": "#/definitions/ForwardCompatibleTag3"
                           },
                           {
                             "type": "null"
@@ -39091,7 +39130,7 @@
                       "kind": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "$ref": "#/definitions/ForwardCompatibleTag3"
                           },
                           {
                             "type": "null"
@@ -41057,6 +41096,40 @@
       "type": "string",
       "enum": ["pending", "accepted", "declined", "cancelled"]
     },
+    "ForwardCompatibleTag4": {
+      "type": "string",
+      "not": {
+        "enum": [
+          "notification",
+          "user_message",
+          "assistant_message",
+          "reasoning",
+          "proposed_plan",
+          "todo_list",
+          "user_input_request",
+          "file_change",
+          "command_execution",
+          "file_search",
+          "web_search",
+          "approval_request",
+          "checkpoint",
+          "run_interrupt_request",
+          "run_interrupt_result",
+          "system_notice",
+          "error",
+          "compaction",
+          "handoff",
+          "fork",
+          "thread_created",
+          "secret_request",
+          "link_request",
+          "feedback_request",
+          "handoff_request",
+          "subagent",
+          "dynamic_tool"
+        ]
+      }
+    },
     "OrchestrationV2CheckpointScope": {
       "type": "object",
       "properties": {
@@ -41793,6 +41866,40 @@
         "consumedAt"
       ],
       "additionalProperties": false
+    },
+    "ForwardCompatibleTag5": {
+      "type": "string",
+      "not": {
+        "enum": [
+          "notification",
+          "user_message",
+          "assistant_message",
+          "reasoning",
+          "proposed_plan",
+          "todo_list",
+          "user_input_request",
+          "file_change",
+          "command_execution",
+          "file_search",
+          "web_search",
+          "approval_request",
+          "checkpoint",
+          "run_interrupt_request",
+          "run_interrupt_result",
+          "system_notice",
+          "error",
+          "compaction",
+          "handoff",
+          "fork",
+          "thread_created",
+          "secret_request",
+          "link_request",
+          "feedback_request",
+          "handoff_request",
+          "subagent",
+          "dynamic_tool"
+        ]
+      }
     },
     "OrchestrationV2ThreadProjection": {
       "type": "object",
@@ -50088,7 +50195,7 @@
                 "type": "object",
                 "properties": {
                   "type": {
-                    "type": "string"
+                    "$ref": "#/definitions/ForwardCompatibleTag4"
                   }
                 },
                 "required": ["type"],
@@ -57169,7 +57276,7 @@
                     "type": "object",
                     "properties": {
                       "type": {
-                        "type": "string"
+                        "$ref": "#/definitions/ForwardCompatibleTag5"
                       }
                     },
                     "required": ["type"],
@@ -58553,7 +58660,7 @@
             "kind": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "$ref": "#/definitions/ForwardCompatibleTag3"
                 },
                 {
                   "type": "null"
@@ -71582,6 +71689,40 @@
       "required": ["environmentId", "threadId", "cursor"],
       "additionalProperties": false
     },
+    "ForwardCompatibleTag6": {
+      "type": "string",
+      "not": {
+        "enum": [
+          "notification",
+          "user_message",
+          "assistant_message",
+          "reasoning",
+          "proposed_plan",
+          "todo_list",
+          "user_input_request",
+          "file_change",
+          "command_execution",
+          "file_search",
+          "web_search",
+          "approval_request",
+          "checkpoint",
+          "run_interrupt_request",
+          "run_interrupt_result",
+          "system_notice",
+          "error",
+          "compaction",
+          "handoff",
+          "fork",
+          "thread_created",
+          "secret_request",
+          "link_request",
+          "feedback_request",
+          "handoff_request",
+          "subagent",
+          "dynamic_tool"
+        ]
+      }
+    },
     "OrchestrationV2ThreadHistoryPage": {
       "type": "object",
       "properties": {
@@ -78638,7 +78779,7 @@
                     "type": "object",
                     "properties": {
                       "type": {
-                        "type": "string"
+                        "$ref": "#/definitions/ForwardCompatibleTag6"
                       }
                     },
                     "required": ["type"],
@@ -102057,9 +102198,6 @@
         }
       ]
     },
-    "SparseServerSettings": {
-      "type": "object"
-    },
     "SparseServerSettingsEnvelope": {
       "type": "object",
       "properties": {
@@ -102068,7 +102206,7 @@
           "enum": ["SparseServerSettings"]
         },
         "settings": {
-          "$ref": "#/definitions/SparseServerSettings"
+          "$ref": "#/definitions/ServerSettings"
         }
       },
       "required": ["_tag", "settings"],
@@ -103510,6 +103648,9 @@
       "items": {
         "$ref": "#/definitions/ProjectCloneSnapshot"
       }
+    },
+    "SparseServerSettings": {
+      "type": "object"
     },
     "ModelCapabilityProfiles": {
       "type": "object",

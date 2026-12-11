@@ -14,6 +14,15 @@ const SELECTORS = {
   composer: ".composer-tiptap",
   timelineScroller: ".messages-timeline-scroll",
 };
+// Fixed by the driver contract (README.md): every driver must present this logical viewport.
+const VIEWPORT = { width: 1100, height: 780 };
+const GESTURE_PX = 6000;
+const GESTURE_SPEED_PX_PER_S = 6000;
+const PAGINATION_WAIT_MS = 1500;
+const PAGINATION_POLL_MS = 100;
+const KEY_ALPHABET = "the quick brown fox jumps over the lazy dog ";
+const KEY_GAP_MS = 30;
+const KEY_MAX_PAINT_WAIT_MS = 500;
 const q = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
 
 // Collects frames only while the timeline is scrolling. `work` is the main-thread cost of a
@@ -103,6 +112,21 @@ const DISPLAY_HZ = `new Promise((resolve) => {
   requestAnimationFrame(tick);
 })`;
 
+const REQUIRED_BUILD = [
+  "apps/desktop/dist-electron/main.cjs",
+  "apps/web/dist/index.html",
+  "apps/server/dist",
+];
+
+/** Called by run.mjs before seeding so a missing build costs seconds. */
+export const preflight = ({ repoRoot }) => {
+  for (const required of REQUIRED_BUILD) {
+    if (!NodeFS.existsSync(NodePath.join(repoRoot, required))) {
+      throw new Error(`${required} is missing; run \`vp run build:desktop\` (or pass --build)`);
+    }
+  }
+};
+
 export const createDriver = ({ repoRoot, runDir }) => {
   const desktopDir = NodePath.join(repoRoot, "apps/desktop");
   const requireFromDesktop = NodeModule.createRequire(NodePath.join(desktopDir, "package.json"));
@@ -112,18 +136,6 @@ export const createDriver = ({ repoRoot, runDir }) => {
   let page;
   let startedAt;
   let cdpPort;
-
-  const requireBuilt = () => {
-    for (const required of [
-      "apps/desktop/dist-electron/main.cjs",
-      "apps/web/dist/index.html",
-      "apps/server/dist",
-    ]) {
-      if (!NodeFS.existsSync(NodePath.join(repoRoot, required))) {
-        throw new Error(`${required} is missing; run \`vp run build:desktop\` (or pass --build)`);
-      }
-    }
-  };
 
   const connect = async (deadline) => {
     for (;;) {
@@ -141,14 +153,47 @@ export const createDriver = ({ repoRoot, runDir }) => {
     }
   };
 
+  /** Sizes the window so the page sees VIEWPORT; the default window already matches on current builds. */
+  const fixViewport = async (target) => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const inner = await target.evaluate("({ width: innerWidth, height: innerHeight })");
+      if (inner.width === VIEWPORT.width && inner.height === VIEWPORT.height) return;
+      const { windowId, bounds } = await target.send("Browser.getWindowForTarget");
+      await target.send("Browser.setWindowBounds", {
+        windowId,
+        bounds: {
+          windowState: "normal",
+          width: bounds.width + VIEWPORT.width - inner.width,
+          height: bounds.height + VIEWPORT.height - inner.height,
+        },
+      });
+      await sleep(150);
+    }
+  };
+
   return {
     name: "electron",
     description: `Electron ${electronVersion}, unpackaged production bundles (vp run build:desktop)`,
     versions: { electron: electronVersion },
+    method: {
+      launch:
+        "`electron dist-electron/main.cjs --remote-debugging-port` with Chromium's mock keychain and occlusion/background throttling disabled, `T3CODE_PORT` on a free port, auto-update off. Pids are captured at spawn; teardown kills only that tree.",
+      coldStart:
+        "`performance.now()` at spawn, polled every ~20 ms over CDP until a sidebar thread row exists and `.composer-tiptap` accepts focus.",
+      scroll: `\`Input.synthesizeScrollGesture\` mouse-wheel gestures of ${GESTURE_PX} px at ${GESTURE_SPEED_PX_PER_S} px/s on \`.messages-timeline-scroll\`, starting at the bottom of the thread and moving towards older messages; when fewer than ${GESTURE_PX} px remain above, scroll to the top, wait up to ${PAGINATION_WAIT_MS} ms (polling every ${PAGINATION_POLL_MS} ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. A rAF probe records every frame in which \`scrollTop\` changed.`,
+      keystrokes: `\`Input.dispatchKeyEvent\` keyDown with text then keyUp, characters from "${KEY_ALPHABET}" cycling; the next key is sent after the previous key's paint was observed (at most ${KEY_MAX_PAINT_WAIT_MS} ms) plus ${KEY_GAP_MS} ms. Latency is the keydown event timestamp to the first task after the next frame's style, layout and paint.`,
+      frameWork:
+        "Frame work (Electron) is the main-thread time from the rAF callback start to the first task after that frame's style, layout and paint; GPU raster and composite are not included. It excludes the vsync wait.",
+      limits: [
+        "Production bundles (`vp run build:desktop`) run from the worktree with an unpackaged Electron binary, not an asar-packaged, signed `.app`; renderer, server and GPU/utility process mix are the same, startup could differ slightly.",
+        "Frame work is main-thread time only. GPU raster and composite time is not captured (no Tracing).",
+        "Synthetic wheel gestures are not trackpad momentum scrolling. Keystroke latency excludes the OS-to-app input hop.",
+      ],
+    },
 
     /** Spawns the app; resolves with its root PID. Everything below it is measured. */
     async launch() {
-      requireBuilt();
+      preflight({ repoRoot });
       const serverPort = await freePort();
       cdpPort = await freePort();
       const env = { ...process.env, HOME: NodePath.join(runDir, "home") };
@@ -185,6 +230,7 @@ export const createDriver = ({ repoRoot, runDir }) => {
     async waitInteractive() {
       const deadline = startedAt + 120_000;
       page = await connect(deadline);
+      await fixViewport(page);
       for (;;) {
         if (performance.now() > deadline) throw new Error("app never became interactive");
         try {
@@ -196,7 +242,10 @@ export const createDriver = ({ repoRoot, runDir }) => {
       }
     },
 
-    /** CSS-pixel viewport and device pixel ratio; Electron's default window size is not scriptable over CDP. */
+    /** Debug aid: evaluates an expression in the renderer. Not part of the driver contract. */
+    evaluate: (expression) => page.evaluate(expression),
+
+    /** Logical viewport and device pixel ratio the page actually has (the contract wants 1100x780 at 2x). */
     viewport: () => page.evaluate("({ width: innerWidth, height: innerHeight, devicePixelRatio })"),
 
     /** Idle display cadence: median rAF interval over one second, in Hz. */
@@ -210,8 +259,12 @@ export const createDriver = ({ repoRoot, runDir }) => {
         if (performance.now() - started > 60_000) throw new Error("thread never rendered");
         const ready = await page.evaluate(`(() => {
           const scroller = ${q(SELECTORS.timelineScroller)};
-          return Boolean(scroller && scroller.scrollHeight > scroller.clientHeight * 2);
+          if (!scroller || scroller.scrollHeight <= scroller.clientHeight * 2) return false;
+          const bottom = scroller.scrollHeight - scroller.clientHeight;
+          if (bottom - scroller.scrollTop > 2) scroller.scrollTop = bottom;
+          return bottom - scroller.scrollTop <= 2;
         })()`);
+        // Opening a thread lands on the latest message; the benchmark scrolls up from there.
         if (ready) return performance.now() - started;
         await sleep(20);
       }
@@ -224,9 +277,13 @@ export const createDriver = ({ repoRoot, runDir }) => {
         const r = ${q(SELECTORS.timelineScroller)}.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       })()`);
-      const scrollHeightBeforePx = await page.evaluate(
-        `${q(SELECTORS.timelineScroller)}.scrollHeight`,
-      );
+      const { scrollHeightBeforePx, startedAtBottom } = await page.evaluate(`(() => {
+        const e = ${q(SELECTORS.timelineScroller)};
+        return {
+          scrollHeightBeforePx: e.scrollHeight,
+          startedAtBottom: e.scrollHeight - e.clientHeight - e.scrollTop <= 2,
+        };
+      })()`);
       await page.evaluate("window.__benchFrames.start()");
       const end = performance.now() + durationMs;
       let gestures = 0;
@@ -235,25 +292,32 @@ export const createDriver = ({ repoRoot, runDir }) => {
           const e = ${q(SELECTORS.timelineScroller)};
           return { top: e.scrollTop, height: e.scrollHeight };
         })()`);
-      const GESTURE_PX = 6000;
-      while (performance.now() < end) {
-        let { top, height } = await metrics();
-        // Near the top, older messages page in; give that a moment before turning around.
-        for (let waited = 0; top < GESTURE_PX && waited < 1500; waited += 100) {
-          await sleep(100);
-          const next = await metrics();
-          if (next.height > height) break;
-          ({ top, height } = next);
-        }
-        // CDP: positive yDistance scrolls up (towards older messages).
+      // CDP: positive yDistance scrolls up (towards older messages).
+      const gesture = async (yDistance) => {
         await page.send("Input.synthesizeScrollGesture", {
           x,
           y,
-          yDistance: top < GESTURE_PX ? -GESTURE_PX : GESTURE_PX,
-          speed: GESTURE_PX,
+          yDistance,
+          speed: GESTURE_SPEED_PX_PER_S,
           gestureSourceType: "mouse",
         });
         gestures += 1;
+      };
+      while (performance.now() < end) {
+        const { top, height } = await metrics();
+        if (top >= GESTURE_PX) {
+          await gesture(GESTURE_PX);
+          continue;
+        }
+        // Fewer than a gesture's distance above: go to the top, which is what makes older messages
+        // page in, and give them time to arrive. Only when nothing loads is the history over.
+        if (top > 2) await gesture(top);
+        let grew = false;
+        for (let waited = 0; waited < PAGINATION_WAIT_MS && !grew; waited += PAGINATION_POLL_MS) {
+          await sleep(PAGINATION_POLL_MS);
+          grew = (await metrics()).height > height;
+        }
+        if (!grew) await gesture(-GESTURE_PX);
       }
       await sleep(100);
       const samples = await page.evaluate(
@@ -263,6 +327,7 @@ export const createDriver = ({ repoRoot, runDir }) => {
         `${q(SELECTORS.timelineScroller)}.scrollHeight`,
       );
       return {
+        startedAtBottom,
         scrollHeightBeforePx,
         scrollHeightAfterPx,
         frameWorkMs: samples.work,
@@ -276,18 +341,20 @@ export const createDriver = ({ repoRoot, runDir }) => {
     async typeKeys({ count }) {
       await page.evaluate(KEY_PROBE);
       await page.evaluate(`${q(SELECTORS.composer)}.focus()`);
-      const alphabet = "the quick brown fox jumps over the lazy dog ";
       for (let index = 0; index < count; index++) {
-        const text = alphabet[index % alphabet.length];
+        const text = KEY_ALPHABET[index % KEY_ALPHABET.length];
         const code = text === " " ? "Space" : `Key${text.toUpperCase()}`;
         await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: text, text, code });
         await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: text, code });
         // Let each keystroke paint before the next so samples don't overlap.
-        for (let wait = 0; wait < 100; wait++) {
+        for (
+          const started = performance.now();
+          performance.now() - started < KEY_MAX_PAINT_WAIT_MS;
+        ) {
           if ((await page.evaluate("__benchKeys.latencies.length")) > index) break;
           await sleep(5);
         }
-        await sleep(30);
+        await sleep(KEY_GAP_MS);
       }
       const { latencies, eventTimeSkew } = await page.evaluate("__benchKeys");
       return { latenciesMs: latencies, eventTimeSkewMs: eventTimeSkew };

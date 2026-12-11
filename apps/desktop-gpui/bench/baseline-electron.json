@@ -1,9 +1,30 @@
 {
-  "schema": 1,
+  "schema": 3,
   "driver": "electron",
   "description": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)",
-  "measuredAt": "2026-12-10T20:38:20.971Z",
-  "commit": "5c30b614e70bf648a840c76aee085615614174a0",
+  "driverVersions": {
+    "electron": "44.10.1"
+  },
+  "method": {
+    "launch": "`electron dist-electron/main.cjs --remote-debugging-port` with Chromium's mock keychain and occlusion/background throttling disabled, `T3CODE_PORT` on a free port, auto-update off. Pids are captured at spawn; teardown kills only that tree.",
+    "coldStart": "`performance.now()` at spawn, polled every ~20 ms over CDP until a sidebar thread row exists and `.composer-tiptap` accepts focus.",
+    "scroll": "`Input.synthesizeScrollGesture` mouse-wheel gestures of 6000 px at 6000 px/s on `.messages-timeline-scroll`, starting at the bottom of the thread and moving towards older messages; when fewer than 6000 px remain above, scroll to the top, wait up to 1500 ms (polling every 100 ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. A rAF probe records every frame in which `scrollTop` changed.",
+    "keystrokes": "`Input.dispatchKeyEvent` keyDown with text then keyUp, characters from \"the quick brown fox jumps over the lazy dog \" cycling; the next key is sent after the previous key's paint was observed (at most 500 ms) plus 30 ms. Latency is the keydown event timestamp to the first task after the next frame's style, layout and paint.",
+    "frameWork": "Frame work (Electron) is the main-thread time from the rAF callback start to the first task after that frame's style, layout and paint; GPU raster and composite are not included. It excludes the vsync wait.",
+    "limits": [
+      "Production bundles (`vp run build:desktop`) run from the worktree with an unpackaged Electron binary, not an asar-packaged, signed `.app`; renderer, server and GPU/utility process mix are the same, startup could differ slightly.",
+      "Frame work is main-thread time only. GPU raster and composite time is not captured (no Tracing).",
+      "Synthetic wheel gestures are not trackpad momentum scrolling. Keystroke latency excludes the OS-to-app input hop."
+    ]
+  },
+  "measuredAt": "2026-12-10T23:51:37.637Z",
+  "commit": "50eef6b84c9b7b5d2483f046b1b15f1847b768e4",
+  "git": {
+    "commit": "50eef6b84c9b7b5d2483f046b1b15f1847b768e4",
+    "branch": "HEAD",
+    "dirty": false,
+    "dirtyFiles": []
+  },
   "machine": {
     "chip": "Apple M5 Max",
     "cores": "18 (6 Super and 12 Performance)",
@@ -22,17 +43,18 @@
     "quick": false
   },
   "seed": {
-    "threadId": "mcp:fdab19b7-3ba1-4905-856e-83fdd859a5a9",
+    "threadId": "mcp:b3d1696e-8b34-4876-b40e-32cca49679c4",
+    "profile": "chat",
     "runs": 2500,
     "messages": 5000,
     "turnItems": 5032,
     "nodes": 5030,
-    "profile": "chat"
+    "distinctAssistantTexts": 2410,
+    "dbSha256": "775aebd5472aa983b94499e23ed79707dbdaf4d60c22abe68ca94915187e0532"
   },
   "displayHz": {
     "runs": 5,
     "median": 120.48,
-    "p95": 120.48,
     "min": 120.48,
     "max": 120.48,
     "values": [120.48, 120.48, 120.48, 120.48, 120.48]
@@ -40,287 +62,139 @@
   "metrics": {
     "rssIdleMb": {
       "runs": 5,
-      "median": 686.03,
-      "p95": 769.15,
-      "min": 677.88,
-      "max": 787.11,
-      "values": [681.5, 686.03, 677.88, 697.33, 787.11]
+      "median": 671.75,
+      "min": 474.78,
+      "max": 776.23,
+      "values": [474.78, 653.38, 671.75, 674.53, 776.23]
     },
     "rssAfterScrollMb": {
       "runs": 5,
-      "median": 591.64,
-      "p95": 694.17,
-      "min": 507.25,
-      "max": 702,
-      "values": [512.69, 591.64, 662.83, 507.25, 702]
+      "median": 796.61,
+      "min": 418.11,
+      "max": 975.66,
+      "values": [418.11, 681.84, 819.72, 796.61, 975.66]
     },
     "rssIdleByRoleMb": {
-      "main": 174,
-      "gpu": 66.5,
-      "utility:utility": 44.3,
-      "renderer": 192.9,
-      "server-or-child": 206.7
+      "main": 161.7,
+      "gpu": 61.4,
+      "utility:utility": 39.8,
+      "renderer": 185.9,
+      "server-or-child": 207.6
     },
     "rssAfterScrollByRoleMb": {
-      "main": 149.2,
-      "gpu": 76.6,
-      "utility:utility": 43.4,
-      "renderer": 244.4,
-      "server-or-child": 101.2
+      "main": 131.9,
+      "gpu": 70.6,
+      "utility:utility": 37.8,
+      "renderer": 350.8,
+      "server-or-child": 166.1
     },
     "footprintIdleMb": {
       "runs": 5,
-      "median": 679.1,
-      "p95": 689.82,
-      "min": 621.3,
-      "max": 691,
-      "values": [675.9, 679.1, 691, 685.1, 621.3]
+      "median": 661.5,
+      "min": 602.6,
+      "max": 668.5,
+      "values": [662.7, 661.5, 668.5, 617.1, 602.6]
     },
     "footprintAfterScrollMb": {
       "runs": 5,
-      "median": 867.9,
-      "p95": 881.02,
-      "min": 838,
-      "max": 882,
-      "values": [867.9, 882, 877.1, 865.1, 838]
+      "median": 888.5,
+      "min": 825.6,
+      "max": 927.2,
+      "values": [927.2, 888.5, 889, 858.3, 825.6]
     },
     "coldStartMs": {
       "runs": 5,
-      "median": 2192.87,
-      "p95": 3247.03,
-      "min": 1749.75,
-      "max": 3424.78,
-      "values": [3424.78, 2142.09, 2192.87, 1749.75, 2536.03]
+      "median": 2315.15,
+      "min": 1806.19,
+      "max": 9392.28,
+      "values": [4320.31, 9392.28, 1806.19, 2315.15, 2144.31]
     },
     "threadOpenMs": {
       "runs": 5,
-      "median": 203.7,
-      "p95": 298.67,
-      "min": 182.06,
-      "max": 320.98,
-      "values": [209.45, 320.98, 198.71, 182.06, 203.7]
+      "median": 216.95,
+      "min": 178.82,
+      "max": 716.11,
+      "values": [208.23, 716.11, 178.82, 216.95, 217.96]
     },
     "scrollFrameWork": {
       "pooledMs": {
-        "n": 9268,
-        "p50": 1.1,
-        "p95": 6.7,
-        "p99": 8.1,
-        "max": 63.9,
-        "mean": 1.87
+        "n": 10099,
+        "p50": 1.5,
+        "p95": 3.6,
+        "p99": 7.2,
+        "max": 48.9,
+        "mean": 1.81
       },
       "perRunP50Ms": {
         "runs": 5,
-        "median": 1.1,
-        "p95": 1.26,
-        "min": 1.1,
-        "max": 1.3,
-        "values": [1.1, 1.3, 1.1, 1.1, 1.1]
+        "median": 1.4,
+        "min": 1.3,
+        "max": 1.8,
+        "values": [1.8, 1.5, 1.4, 1.4, 1.3]
       },
       "perRunP95Ms": {
         "runs": 5,
-        "median": 6.7,
-        "p95": 7.2,
-        "min": 6.3,
-        "max": 7.3,
-        "values": [6.5, 7.3, 6.7, 6.8, 6.3]
+        "median": 3.2,
+        "min": 2.9,
+        "max": 4.74,
+        "values": [4.29, 4.74, 3.2, 3.2, 2.9]
       },
       "perRunP99Ms": {
         "runs": 5,
-        "median": 8.1,
-        "p95": 8.54,
-        "min": 7.2,
-        "max": 8.65,
-        "values": [7.81, 8.65, 8.1, 8.1, 7.2]
+        "median": 7.1,
+        "min": 5.1,
+        "max": 8.7,
+        "values": [8.7, 8.17, 7.1, 5.9, 5.1]
       }
     },
     "scrollFrameInterval": {
       "pooledMs": {
-        "n": 9268,
+        "n": 10099,
         "p50": 8.3,
-        "p95": 15.8,
-        "p99": 17.7,
-        "max": 83.4,
-        "mean": 8.98
+        "p95": 16.6,
+        "p99": 18.5,
+        "max": 154.5,
+        "mean": 9.3
       },
       "perRunP95Ms": {
         "runs": 5,
-        "median": 15.93,
-        "p95": 16.5,
-        "min": 10.4,
-        "max": 16.6,
-        "values": [15.2, 16.6, 16.1, 15.93, 10.4]
+        "median": 16.4,
+        "min": 10.3,
+        "max": 17.1,
+        "values": [17.1, 16.74, 16.4, 16.25, 10.3]
       }
     },
     "keypressToPaint": {
       "pooledMs": {
         "n": 1000,
-        "p50": 3.8,
-        "p95": 5.91,
-        "p99": 16.41,
-        "max": 53.8,
-        "mean": 4.29
+        "p50": 3.9,
+        "p95": 8.82,
+        "p99": 26.21,
+        "max": 76.8,
+        "mean": 4.74
       },
       "perRunP50Ms": {
         "runs": 5,
-        "median": 3.6,
-        "p95": 4.08,
-        "min": 3.3,
-        "max": 4.1,
-        "values": [3.6, 4.1, 3.6, 4, 3.3]
+        "median": 3.8,
+        "min": 3.7,
+        "max": 4.2,
+        "values": [4.2, 3.8, 3.8, 4.1, 3.7]
       },
       "perRunP95Ms": {
         "runs": 5,
-        "median": 5.12,
-        "p95": 9.86,
-        "min": 5,
-        "max": 10.01,
-        "values": [9.24, 5, 10.01, 5.12, 5.12]
+        "median": 6.8,
+        "min": 4.83,
+        "max": 10.8,
+        "values": [10.8, 4.83, 10.64, 6.21, 6.8]
       }
     }
   },
   "runs": [
     {
       "run": 1,
-      "coldStartMs": 3424.7845000000016,
-      "viewport": {
-        "width": 1100,
-        "height": 780,
-        "devicePixelRatio": 2
-      },
-      "memoryAtInteractive": {
-        "processes": 6,
-        "rssMb": 1014.34375,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 248.6
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 90.3
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 46.8
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 223.6
-          },
-          "server-or-child": {
-            "processes": 2,
-            "rssMb": 405
-          }
-        },
-        "footprintMb": 1035.8
-      },
-      "displayHz": 120.48192771084074,
-      "threadOpenMs": 209.44704199999978,
-      "memoryIdle": {
-        "processes": 5,
-        "rssMb": 681.5,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 172.8
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 66.5
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 44.3
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 191.2
-          },
-          "server-or-child": {
-            "processes": 1,
-            "rssMb": 206.7
-          }
-        },
-        "footprintMb": 675.9
-      },
-      "memoryAfterScroll": {
-        "processes": 5,
-        "rssMb": 512.6875,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 102.4
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 63.2
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 29.9
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 239
-          },
-          "server-or-child": {
-            "processes": 1,
-            "rssMb": 78.2
-          }
-        },
-        "footprintMb": 867.9
-      },
-      "scroll": {
-        "frameWorkMs": {
-          "n": 1889,
-          "p50": 1.1,
-          "p95": 6.5,
-          "p99": 7.81,
-          "max": 27.6,
-          "mean": 1.82
-        },
-        "frameIntervalMs": {
-          "n": 1889,
-          "p50": 8.3,
-          "p95": 15.2,
-          "p99": 17.6,
-          "max": 59,
-          "mean": 8.9
-        },
-        "frames": 1889,
-        "scrolledPx": 151855,
-        "gestures": 17,
-        "timelineHeightPx": [25472, 75422],
-        "framesOver16_7ms": 3,
-        "framesOver8ms": 14
-      },
-      "keypress": {
-        "latencyMs": {
-          "n": 200,
-          "p50": 3.6,
-          "p95": 9.24,
-          "p99": 16.58,
-          "max": 41.8,
-          "mean": 4.34
-        },
-        "eventTimeSkewMs": {
-          "n": 200,
-          "p50": 0.3,
-          "p95": 0.41,
-          "p99": 1.25,
-          "max": 35.9,
-          "mean": 0.52
-        }
-      },
-      "driverVersions": {
-        "electron": "44.10.1"
-      },
-      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
-    },
-    {
-      "run": 2,
-      "coldStartMs": 2142.087083000006,
+      "seededMessages": 5000,
+      "dbSha256": "775aebd5472aa983b94499e23ed79707dbdaf4d60c22abe68ca94915187e0532",
+      "coldStartMs": 4320.311666999998,
       "viewport": {
         "width": 1100,
         "height": 780,
@@ -328,67 +202,656 @@
       },
       "memoryAtInteractive": {
         "processes": 7,
-        "rssMb": 1042.734375,
+        "rssMb": 1096.984375,
         "byRole": {
           "main": {
             "processes": 1,
-            "rssMb": 253.7
+            "rssMb": 265.8
           },
           "gpu": {
             "processes": 1,
-            "rssMb": 90.6
+            "rssMb": 92.2
           },
           "utility:utility": {
             "processes": 1,
-            "rssMb": 47
+            "rssMb": 47.4
           },
           "renderer": {
             "processes": 1,
-            "rssMb": 245.8
+            "rssMb": 260.9
           },
           "server-or-child": {
             "processes": 3,
-            "rssMb": 405.6
+            "rssMb": 430.8
           }
         },
-        "footprintMb": 1041.1
+        "footprintMb": 1042.5
       },
       "displayHz": 120.48192771084074,
-      "threadOpenMs": 320.9774170000019,
+      "threadOpenMs": 208.22716700000092,
       "memoryIdle": {
         "processes": 5,
-        "rssMb": 686.03125,
+        "rssMb": 474.78125,
         "byRole": {
           "main": {
             "processes": 1,
-            "rssMb": 174
+            "rssMb": 104.1
           },
           "gpu": {
             "processes": 1,
-            "rssMb": 68.4
+            "rssMb": 41.2
           },
           "utility:utility": {
             "processes": 1,
-            "rssMb": 44.3
+            "rssMb": 30
           },
           "renderer": {
             "processes": 1,
-            "rssMb": 192.6
+            "rssMb": 132.2
           },
           "server-or-child": {
             "processes": 1,
-            "rssMb": 206.7
+            "rssMb": 167.3
           }
         },
-        "footprintMb": 679.1
+        "footprintMb": 662.7
       },
       "memoryAfterScroll": {
         "processes": 5,
-        "rssMb": 591.640625,
+        "rssMb": 418.109375,
         "byRole": {
           "main": {
             "processes": 1,
-            "rssMb": 152.1
+            "rssMb": 84.1
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 62.7
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 32.5
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 163.9
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 74.9
+          }
+        },
+        "footprintMb": 927.2
+      },
+      "scroll": {
+        "startedAtBottom": true,
+        "gpuTimeMs": null,
+        "frameWorkMs": {
+          "n": 1843,
+          "p50": 1.8,
+          "p95": 4.2899999976158005,
+          "p99": 8.7,
+          "max": 47.4,
+          "mean": 2.21
+        },
+        "frameIntervalMs": {
+          "n": 1843,
+          "p50": 8.4,
+          "p95": 17.1,
+          "p99": 26.16,
+          "max": 90.8,
+          "mean": 10.16
+        },
+        "frames": 1843,
+        "scrolledPx": 232229.5,
+        "gestures": 19,
+        "timelineHeightPx": [12521, 130973],
+        "framesOver16_7ms": 9,
+        "framesOver8ms": 26
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 4.2,
+          "p95": 10.8,
+          "p99": 28.53,
+          "max": 43.2,
+          "mean": 5.39
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.4,
+          "p95": 0.7,
+          "p99": 6.62,
+          "max": 15.9,
+          "mean": 0.6
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)",
+      "driverMethod": {
+        "launch": "`electron dist-electron/main.cjs --remote-debugging-port` with Chromium's mock keychain and occlusion/background throttling disabled, `T3CODE_PORT` on a free port, auto-update off. Pids are captured at spawn; teardown kills only that tree.",
+        "coldStart": "`performance.now()` at spawn, polled every ~20 ms over CDP until a sidebar thread row exists and `.composer-tiptap` accepts focus.",
+        "scroll": "`Input.synthesizeScrollGesture` mouse-wheel gestures of 6000 px at 6000 px/s on `.messages-timeline-scroll`, starting at the bottom of the thread and moving towards older messages; when fewer than 6000 px remain above, scroll to the top, wait up to 1500 ms (polling every 100 ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. A rAF probe records every frame in which `scrollTop` changed.",
+        "keystrokes": "`Input.dispatchKeyEvent` keyDown with text then keyUp, characters from \"the quick brown fox jumps over the lazy dog \" cycling; the next key is sent after the previous key's paint was observed (at most 500 ms) plus 30 ms. Latency is the keydown event timestamp to the first task after the next frame's style, layout and paint.",
+        "frameWork": "Frame work (Electron) is the main-thread time from the rAF callback start to the first task after that frame's style, layout and paint; GPU raster and composite are not included. It excludes the vsync wait.",
+        "limits": [
+          "Production bundles (`vp run build:desktop`) run from the worktree with an unpackaged Electron binary, not an asar-packaged, signed `.app`; renderer, server and GPU/utility process mix are the same, startup could differ slightly.",
+          "Frame work is main-thread time only. GPU raster and composite time is not captured (no Tracing).",
+          "Synthetic wheel gestures are not trackpad momentum scrolling. Keystroke latency excludes the OS-to-app input hop."
+        ]
+      }
+    },
+    {
+      "run": 2,
+      "seededMessages": 5000,
+      "dbSha256": "775aebd5472aa983b94499e23ed79707dbdaf4d60c22abe68ca94915187e0532",
+      "coldStartMs": 9392.283874999994,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 8,
+        "rssMb": 737.796875,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 156.1
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 82.4
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 40.7
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 209.1
+          },
+          "server-or-child": {
+            "processes": 4,
+            "rssMb": 249.5
+          }
+        },
+        "footprintMb": 1046.6
+      },
+      "displayHz": 120.48192771084074,
+      "threadOpenMs": 716.1121659999917,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 653.375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 161.7
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 61.4
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 39.8
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 185.9
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 204.6
+          }
+        },
+        "footprintMb": 661.5
+      },
+      "memoryAfterScroll": {
+        "processes": 5,
+        "rssMb": 681.84375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 119.2
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 60.1
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 36.2
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 300.3
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 166.1
+          }
+        },
+        "footprintMb": 888.5
+      },
+      "scroll": {
+        "startedAtBottom": true,
+        "gpuTimeMs": null,
+        "frameWorkMs": {
+          "n": 1934,
+          "p50": 1.5,
+          "p95": 4.735000006109467,
+          "p99": 8.17,
+          "max": 39.1,
+          "mean": 2.02
+        },
+        "frameIntervalMs": {
+          "n": 1934,
+          "p50": 8.4,
+          "p95": 16.74,
+          "p99": 18.7,
+          "max": 154.5,
+          "mean": 9.68
+        },
+        "frames": 1934,
+        "scrolledPx": 232752.5,
+        "gestures": 19,
+        "timelineHeightPx": [12521, 130954],
+        "framesOver16_7ms": 5,
+        "framesOver8ms": 24
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 3.8,
+          "p95": 4.83,
+          "p99": 10.51,
+          "max": 36.4,
+          "mean": 4.1
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.4,
+          "p95": 0.5,
+          "p99": 0.51,
+          "max": 6.4,
+          "mean": 0.39
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)",
+      "driverMethod": {
+        "launch": "`electron dist-electron/main.cjs --remote-debugging-port` with Chromium's mock keychain and occlusion/background throttling disabled, `T3CODE_PORT` on a free port, auto-update off. Pids are captured at spawn; teardown kills only that tree.",
+        "coldStart": "`performance.now()` at spawn, polled every ~20 ms over CDP until a sidebar thread row exists and `.composer-tiptap` accepts focus.",
+        "scroll": "`Input.synthesizeScrollGesture` mouse-wheel gestures of 6000 px at 6000 px/s on `.messages-timeline-scroll`, starting at the bottom of the thread and moving towards older messages; when fewer than 6000 px remain above, scroll to the top, wait up to 1500 ms (polling every 100 ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. A rAF probe records every frame in which `scrollTop` changed.",
+        "keystrokes": "`Input.dispatchKeyEvent` keyDown with text then keyUp, characters from \"the quick brown fox jumps over the lazy dog \" cycling; the next key is sent after the previous key's paint was observed (at most 500 ms) plus 30 ms. Latency is the keydown event timestamp to the first task after the next frame's style, layout and paint.",
+        "frameWork": "Frame work (Electron) is the main-thread time from the rAF callback start to the first task after that frame's style, layout and paint; GPU raster and composite are not included. It excludes the vsync wait.",
+        "limits": [
+          "Production bundles (`vp run build:desktop`) run from the worktree with an unpackaged Electron binary, not an asar-packaged, signed `.app`; renderer, server and GPU/utility process mix are the same, startup could differ slightly.",
+          "Frame work is main-thread time only. GPU raster and composite time is not captured (no Tracing).",
+          "Synthetic wheel gestures are not trackpad momentum scrolling. Keystroke latency excludes the OS-to-app input hop."
+        ]
+      }
+    },
+    {
+      "run": 3,
+      "seededMessages": 5000,
+      "dbSha256": "775aebd5472aa983b94499e23ed79707dbdaf4d60c22abe68ca94915187e0532",
+      "coldStartMs": 1806.1863330000197,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 7,
+        "rssMb": 1283.453125,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 341.7
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 96.8
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 52.7
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 265.5
+          },
+          "server-or-child": {
+            "processes": 3,
+            "rssMb": 526.7
+          }
+        },
+        "footprintMb": 1043.3
+      },
+      "displayHz": 120.48192771084074,
+      "threadOpenMs": 178.82045800000196,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 671.75,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 171.4
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 63.8
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 43.3
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 185.6
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 207.6
+          }
+        },
+        "footprintMb": 668.5
+      },
+      "memoryAfterScroll": {
+        "processes": 5,
+        "rssMb": 819.71875,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 155.3
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 79.8
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 45.3
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 350.8
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 188.5
+          }
+        },
+        "footprintMb": 889
+      },
+      "scroll": {
+        "startedAtBottom": true,
+        "gpuTimeMs": null,
+        "frameWorkMs": {
+          "n": 2101,
+          "p50": 1.4,
+          "p95": 3.2000000029802322,
+          "p99": 7.1,
+          "max": 15.5,
+          "mean": 1.66
+        },
+        "frameIntervalMs": {
+          "n": 2101,
+          "p50": 8.3,
+          "p95": 16.4,
+          "p99": 17.8,
+          "max": 37.5,
+          "mean": 8.97
+        },
+        "frames": 2101,
+        "scrolledPx": 234030.5,
+        "gestures": 19,
+        "timelineHeightPx": [12521, 130986],
+        "framesOver16_7ms": 0,
+        "framesOver8ms": 9
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 3.8,
+          "p95": 10.64,
+          "p99": 27.66,
+          "max": 50.1,
+          "mean": 4.93
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.4,
+          "p95": 0.91,
+          "p99": 5.82,
+          "max": 30.4,
+          "mean": 0.69
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)",
+      "driverMethod": {
+        "launch": "`electron dist-electron/main.cjs --remote-debugging-port` with Chromium's mock keychain and occlusion/background throttling disabled, `T3CODE_PORT` on a free port, auto-update off. Pids are captured at spawn; teardown kills only that tree.",
+        "coldStart": "`performance.now()` at spawn, polled every ~20 ms over CDP until a sidebar thread row exists and `.composer-tiptap` accepts focus.",
+        "scroll": "`Input.synthesizeScrollGesture` mouse-wheel gestures of 6000 px at 6000 px/s on `.messages-timeline-scroll`, starting at the bottom of the thread and moving towards older messages; when fewer than 6000 px remain above, scroll to the top, wait up to 1500 ms (polling every 100 ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. A rAF probe records every frame in which `scrollTop` changed.",
+        "keystrokes": "`Input.dispatchKeyEvent` keyDown with text then keyUp, characters from \"the quick brown fox jumps over the lazy dog \" cycling; the next key is sent after the previous key's paint was observed (at most 500 ms) plus 30 ms. Latency is the keydown event timestamp to the first task after the next frame's style, layout and paint.",
+        "frameWork": "Frame work (Electron) is the main-thread time from the rAF callback start to the first task after that frame's style, layout and paint; GPU raster and composite are not included. It excludes the vsync wait.",
+        "limits": [
+          "Production bundles (`vp run build:desktop`) run from the worktree with an unpackaged Electron binary, not an asar-packaged, signed `.app`; renderer, server and GPU/utility process mix are the same, startup could differ slightly.",
+          "Frame work is main-thread time only. GPU raster and composite time is not captured (no Tracing).",
+          "Synthetic wheel gestures are not trackpad momentum scrolling. Keystroke latency excludes the OS-to-app input hop."
+        ]
+      }
+    },
+    {
+      "run": 4,
+      "seededMessages": 5000,
+      "dbSha256": "775aebd5472aa983b94499e23ed79707dbdaf4d60c22abe68ca94915187e0532",
+      "coldStartMs": 2315.1451670000097,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 6,
+        "rssMb": 1123.4375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 297.5
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 97.2
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 51
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 265.6
+          },
+          "server-or-child": {
+            "processes": 2,
+            "rssMb": 412.3
+          }
+        },
+        "footprintMb": 1037.4
+      },
+      "displayHz": 120.48192771084403,
+      "threadOpenMs": 216.9467500000028,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 674.53125,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 153.5
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 59.8
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 36.9
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 202.7
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 221.5
+          }
+        },
+        "footprintMb": 617.1
+      },
+      "memoryAfterScroll": {
+        "processes": 5,
+        "rssMb": 796.609375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 131.9
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 70.6
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 37.8
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 414.3
+          },
+          "server-or-child": {
+            "processes": 1,
+            "rssMb": 142
+          }
+        },
+        "footprintMb": 858.3
+      },
+      "scroll": {
+        "startedAtBottom": true,
+        "gpuTimeMs": null,
+        "frameWorkMs": {
+          "n": 2051,
+          "p50": 1.4,
+          "p95": 3.2000000029802322,
+          "p99": 5.9,
+          "max": 48.9,
+          "mean": 1.71
+        },
+        "frameIntervalMs": {
+          "n": 2051,
+          "p50": 8.3,
+          "p95": 16.25,
+          "p99": 18,
+          "max": 117.6,
+          "mean": 9.16
+        },
+        "frames": 2051,
+        "scrolledPx": 233826.5,
+        "gestures": 19,
+        "timelineHeightPx": [12521, 130986],
+        "framesOver16_7ms": 5,
+        "framesOver8ms": 10
+      },
+      "keypress": {
+        "latencyMs": {
+          "n": 200,
+          "p50": 4.1,
+          "p95": 6.21,
+          "p99": 10.51,
+          "max": 30.9,
+          "mean": 4.44
+        },
+        "eventTimeSkewMs": {
+          "n": 200,
+          "p50": 0.4,
+          "p95": 0.5,
+          "p99": 0.7,
+          "max": 5.1,
+          "mean": 0.4
+        }
+      },
+      "driverVersions": {
+        "electron": "44.10.1"
+      },
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)",
+      "driverMethod": {
+        "launch": "`electron dist-electron/main.cjs --remote-debugging-port` with Chromium's mock keychain and occlusion/background throttling disabled, `T3CODE_PORT` on a free port, auto-update off. Pids are captured at spawn; teardown kills only that tree.",
+        "coldStart": "`performance.now()` at spawn, polled every ~20 ms over CDP until a sidebar thread row exists and `.composer-tiptap` accepts focus.",
+        "scroll": "`Input.synthesizeScrollGesture` mouse-wheel gestures of 6000 px at 6000 px/s on `.messages-timeline-scroll`, starting at the bottom of the thread and moving towards older messages; when fewer than 6000 px remain above, scroll to the top, wait up to 1500 ms (polling every 100 ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. A rAF probe records every frame in which `scrollTop` changed.",
+        "keystrokes": "`Input.dispatchKeyEvent` keyDown with text then keyUp, characters from \"the quick brown fox jumps over the lazy dog \" cycling; the next key is sent after the previous key's paint was observed (at most 500 ms) plus 30 ms. Latency is the keydown event timestamp to the first task after the next frame's style, layout and paint.",
+        "frameWork": "Frame work (Electron) is the main-thread time from the rAF callback start to the first task after that frame's style, layout and paint; GPU raster and composite are not included. It excludes the vsync wait.",
+        "limits": [
+          "Production bundles (`vp run build:desktop`) run from the worktree with an unpackaged Electron binary, not an asar-packaged, signed `.app`; renderer, server and GPU/utility process mix are the same, startup could differ slightly.",
+          "Frame work is main-thread time only. GPU raster and composite time is not captured (no Tracing).",
+          "Synthetic wheel gestures are not trackpad momentum scrolling. Keystroke latency excludes the OS-to-app input hop."
+        ]
+      }
+    },
+    {
+      "run": 5,
+      "seededMessages": 5000,
+      "dbSha256": "775aebd5472aa983b94499e23ed79707dbdaf4d60c22abe68ca94915187e0532",
+      "coldStartMs": 2144.3099999999977,
+      "viewport": {
+        "width": 1100,
+        "height": 780,
+        "devicePixelRatio": 2
+      },
+      "memoryAtInteractive": {
+        "processes": 9,
+        "rssMb": 993.484375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 233.8
+          },
+          "gpu": {
+            "processes": 1,
+            "rssMb": 90.7
+          },
+          "utility:utility": {
+            "processes": 1,
+            "rssMb": 49.6
+          },
+          "renderer": {
+            "processes": 1,
+            "rssMb": 223.9
+          },
+          "server-or-child": {
+            "processes": 5,
+            "rssMb": 395.5
+          }
+        },
+        "footprintMb": 1045.2
+      },
+      "displayHz": 120.48192771084074,
+      "threadOpenMs": 217.96316599997226,
+      "memoryIdle": {
+        "processes": 5,
+        "rssMb": 776.234375,
+        "byRole": {
+          "main": {
+            "processes": 1,
+            "rssMb": 186
           },
           "gpu": {
             "processes": 1,
@@ -396,479 +859,140 @@
           },
           "utility:utility": {
             "processes": 1,
-            "rssMb": 43.4
+            "rssMb": 47.5
           },
           "renderer": {
             "processes": 1,
-            "rssMb": 216.4
+            "rssMb": 229.2
           },
           "server-or-child": {
             "processes": 1,
-            "rssMb": 103.2
+            "rssMb": 236.9
           }
         },
-        "footprintMb": 882
-      },
-      "scroll": {
-        "frameWorkMs": {
-          "n": 1851,
-          "p50": 1.3,
-          "p95": 7.3,
-          "p99": 8.65,
-          "max": 20,
-          "mean": 2.02
-        },
-        "frameIntervalMs": {
-          "n": 1851,
-          "p50": 8.4,
-          "p95": 16.6,
-          "p99": 18.05,
-          "max": 65.4,
-          "mean": 9.16
-        },
-        "frames": 1851,
-        "scrolledPx": 151860,
-        "gestures": 17,
-        "timelineHeightPx": [25472, 75422],
-        "framesOver16_7ms": 2,
-        "framesOver8ms": 38
-      },
-      "keypress": {
-        "latencyMs": {
-          "n": 200,
-          "p50": 4.1,
-          "p95": 5,
-          "p99": 11.61,
-          "max": 27.2,
-          "mean": 4.4
-        },
-        "eventTimeSkewMs": {
-          "n": 200,
-          "p50": 0.3,
-          "p95": 0.5,
-          "p99": 0.6,
-          "max": 3.2,
-          "mean": 0.36
-        }
-      },
-      "driverVersions": {
-        "electron": "44.10.1"
-      },
-      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
-    },
-    {
-      "run": 3,
-      "coldStartMs": 2192.874959000008,
-      "viewport": {
-        "width": 1100,
-        "height": 780,
-        "devicePixelRatio": 2
-      },
-      "memoryAtInteractive": {
-        "processes": 6,
-        "rssMb": 996.765625,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 255.1
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 91.4
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 47.1
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 221.8
-          },
-          "server-or-child": {
-            "processes": 2,
-            "rssMb": 381.3
-          }
-        },
-        "footprintMb": 1042.7
-      },
-      "displayHz": 120.48192771084074,
-      "threadOpenMs": 198.71395800000755,
-      "memoryIdle": {
-        "processes": 5,
-        "rssMb": 677.875,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 171.5
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 64.3
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 42.8
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 192.9
-          },
-          "server-or-child": {
-            "processes": 1,
-            "rssMb": 206.4
-          }
-        },
-        "footprintMb": 691
+        "footprintMb": 602.6
       },
       "memoryAfterScroll": {
         "processes": 5,
-        "rssMb": 662.828125,
+        "rssMb": 975.65625,
         "byRole": {
           "main": {
             "processes": 1,
-            "rssMb": 149.2
+            "rssMb": 179.5
           },
           "gpu": {
             "processes": 1,
-            "rssMb": 77.9
+            "rssMb": 80.5
           },
           "utility:utility": {
             "processes": 1,
-            "rssMb": 44.1
+            "rssMb": 45.8
           },
           "renderer": {
             "processes": 1,
-            "rssMb": 288.8
+            "rssMb": 440.8
           },
           "server-or-child": {
             "processes": 1,
-            "rssMb": 102.9
+            "rssMb": 229.1
           }
         },
-        "footprintMb": 877.1
+        "footprintMb": 825.6
       },
       "scroll": {
+        "startedAtBottom": true,
+        "gpuTimeMs": null,
         "frameWorkMs": {
-          "n": 1846,
-          "p50": 1.1,
-          "p95": 6.7,
-          "p99": 8.1,
-          "max": 20.6,
-          "mean": 1.91
+          "n": 2170,
+          "p50": 1.3,
+          "p95": 2.8999999910593033,
+          "p99": 5.1,
+          "max": 12,
+          "mean": 1.51
         },
         "frameIntervalMs": {
-          "n": 1846,
+          "n": 2170,
           "p50": 8.3,
-          "p95": 16.1,
-          "p99": 17.35,
-          "max": 83.4,
-          "mean": 9.03
+          "p95": 10.3,
+          "p99": 16.8,
+          "max": 31.7,
+          "mean": 8.68
         },
-        "frames": 1846,
-        "scrolledPx": 151853,
-        "gestures": 17,
-        "timelineHeightPx": [25472, 75422],
-        "framesOver16_7ms": 3,
-        "framesOver8ms": 20
+        "frames": 2170,
+        "scrolledPx": 234030,
+        "gestures": 19,
+        "timelineHeightPx": [12521, 130980],
+        "framesOver16_7ms": 0,
+        "framesOver8ms": 1
       },
       "keypress": {
         "latencyMs": {
           "n": 200,
-          "p50": 3.6,
-          "p95": 10.01,
-          "p99": 22.02,
-          "max": 40.7,
-          "mean": 4.46
+          "p50": 3.7,
+          "p95": 6.8,
+          "p99": 14.04,
+          "max": 76.8,
+          "mean": 4.82
         },
         "eventTimeSkewMs": {
           "n": 200,
-          "p50": 0.3,
-          "p95": 0.5,
-          "p99": 2.01,
-          "max": 16.7,
+          "p50": 0.4,
+          "p95": 0.6,
+          "p99": 2.61,
+          "max": 3.4,
           "mean": 0.43
         }
       },
       "driverVersions": {
         "electron": "44.10.1"
       },
-      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
-    },
-    {
-      "run": 4,
-      "coldStartMs": 1749.7504999999946,
-      "viewport": {
-        "width": 1100,
-        "height": 780,
-        "devicePixelRatio": 2
-      },
-      "memoryAtInteractive": {
-        "processes": 7,
-        "rssMb": 1157.578125,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 326
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 97.3
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 52.8
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 268.4
-          },
-          "server-or-child": {
-            "processes": 3,
-            "rssMb": 413
-          }
-        },
-        "footprintMb": 1037.4
-      },
-      "displayHz": 120.48192771084403,
-      "threadOpenMs": 182.0588749999879,
-      "memoryIdle": {
-        "processes": 5,
-        "rssMb": 697.328125,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 175.6
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 65.8
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 43.8
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 201.5
-          },
-          "server-or-child": {
-            "processes": 1,
-            "rssMb": 210.7
-          }
-        },
-        "footprintMb": 685.1
-      },
-      "memoryAfterScroll": {
-        "processes": 5,
-        "rssMb": 507.25,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 112.9
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 59.4
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 23.9
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 244.4
-          },
-          "server-or-child": {
-            "processes": 1,
-            "rssMb": 66.7
-          }
-        },
-        "footprintMb": 865.1
-      },
-      "scroll": {
-        "frameWorkMs": {
-          "n": 1738,
-          "p50": 1.1,
-          "p95": 6.8,
-          "p99": 8.1,
-          "max": 63.9,
-          "mean": 1.91
-        },
-        "frameIntervalMs": {
-          "n": 1738,
-          "p50": 8.3,
-          "p95": 15.93,
-          "p99": 17.9,
-          "max": 74.6,
-          "mean": 9.06
-        },
-        "frames": 1738,
-        "scrolledPx": 145759,
-        "gestures": 16,
-        "timelineHeightPx": [25472, 75422],
-        "framesOver16_7ms": 2,
-        "framesOver8ms": 19
-      },
-      "keypress": {
-        "latencyMs": {
-          "n": 200,
-          "p50": 4,
-          "p95": 5.12,
-          "p99": 11.99,
-          "max": 53.8,
-          "mean": 4.57
-        },
-        "eventTimeSkewMs": {
-          "n": 200,
-          "p50": 0.3,
-          "p95": 0.4,
-          "p99": 0.9,
-          "max": 4.9,
-          "mean": 0.35
-        }
-      },
-      "driverVersions": {
-        "electron": "44.10.1"
-      },
-      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
-    },
-    {
-      "run": 5,
-      "coldStartMs": 2536.0349169999827,
-      "viewport": {
-        "width": 1100,
-        "height": 780,
-        "devicePixelRatio": 2
-      },
-      "memoryAtInteractive": {
-        "processes": 7,
-        "rssMb": 1037.1875,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 234.5
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 90.6
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 47.3
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 256.9
-          },
-          "server-or-child": {
-            "processes": 3,
-            "rssMb": 407.8
-          }
-        },
-        "footprintMb": 1057.7
-      },
-      "displayHz": 120.48192771084074,
-      "threadOpenMs": 203.70054200000595,
-      "memoryIdle": {
-        "processes": 5,
-        "rssMb": 787.109375,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 192.1
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 77.3
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 47.2
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 231.8
-          },
-          "server-or-child": {
-            "processes": 1,
-            "rssMb": 238.6
-          }
-        },
-        "footprintMb": 621.3
-      },
-      "memoryAfterScroll": {
-        "processes": 5,
-        "rssMb": 702,
-        "byRole": {
-          "main": {
-            "processes": 1,
-            "rssMb": 151.3
-          },
-          "gpu": {
-            "processes": 1,
-            "rssMb": 77.6
-          },
-          "utility:utility": {
-            "processes": 1,
-            "rssMb": 44
-          },
-          "renderer": {
-            "processes": 1,
-            "rssMb": 328
-          },
-          "server-or-child": {
-            "processes": 1,
-            "rssMb": 101.2
-          }
-        },
-        "footprintMb": 838
-      },
-      "scroll": {
-        "frameWorkMs": {
-          "n": 1944,
-          "p50": 1.1,
-          "p95": 6.3,
-          "p99": 7.2,
-          "max": 12.7,
-          "mean": 1.7
-        },
-        "frameIntervalMs": {
-          "n": 1944,
-          "p50": 8.3,
-          "p95": 10.4,
-          "p99": 16.9,
-          "max": 26.6,
-          "mean": 8.77
-        },
-        "frames": 1944,
-        "scrolledPx": 151853,
-        "gestures": 17,
-        "timelineHeightPx": [25472, 75422],
-        "framesOver16_7ms": 0,
-        "framesOver8ms": 3
-      },
-      "keypress": {
-        "latencyMs": {
-          "n": 200,
-          "p50": 3.3,
-          "p95": 5.12,
-          "p99": 11.4,
-          "max": 16.2,
-          "mean": 3.68
-        },
-        "eventTimeSkewMs": {
-          "n": 200,
-          "p50": 0.3,
-          "p95": 0.4,
-          "p99": 0.5,
-          "max": 2.2,
-          "mean": 0.3
-        }
-      },
-      "driverVersions": {
-        "electron": "44.10.1"
-      },
-      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)"
+      "driverDescription": "Electron 44.10.1, unpackaged production bundles (vp run build:desktop)",
+      "driverMethod": {
+        "launch": "`electron dist-electron/main.cjs --remote-debugging-port` with Chromium's mock keychain and occlusion/background throttling disabled, `T3CODE_PORT` on a free port, auto-update off. Pids are captured at spawn; teardown kills only that tree.",
+        "coldStart": "`performance.now()` at spawn, polled every ~20 ms over CDP until a sidebar thread row exists and `.composer-tiptap` accepts focus.",
+        "scroll": "`Input.synthesizeScrollGesture` mouse-wheel gestures of 6000 px at 6000 px/s on `.messages-timeline-scroll`, starting at the bottom of the thread and moving towards older messages; when fewer than 6000 px remain above, scroll to the top, wait up to 1500 ms (polling every 100 ms) for an older page to load and continue if one did, otherwise reverse for one gesture towards newer messages. A rAF probe records every frame in which `scrollTop` changed.",
+        "keystrokes": "`Input.dispatchKeyEvent` keyDown with text then keyUp, characters from \"the quick brown fox jumps over the lazy dog \" cycling; the next key is sent after the previous key's paint was observed (at most 500 ms) plus 30 ms. Latency is the keydown event timestamp to the first task after the next frame's style, layout and paint.",
+        "frameWork": "Frame work (Electron) is the main-thread time from the rAF callback start to the first task after that frame's style, layout and paint; GPU raster and composite are not included. It excludes the vsync wait.",
+        "limits": [
+          "Production bundles (`vp run build:desktop`) run from the worktree with an unpackaged Electron binary, not an asar-packaged, signed `.app`; renderer, server and GPU/utility process mix are the same, startup could differ slightly.",
+          "Frame work is main-thread time only. GPU raster and composite time is not captured (no Tracing).",
+          "Synthetic wheel gestures are not trackpad momentum scrolling. Keystroke latency excludes the OS-to-app input hop."
+        ]
+      }
     }
-  ]
+  ],
+  "gate": {
+    "definition": "D10",
+    "driver": "electron",
+    "eligible": true,
+    "ineligibleReasons": [],
+    "rss": {
+      "metric": "median over runs of idle total process-tree RSS",
+      "medianMb": 671.75,
+      "perRunMb": [474.78, 653.38, 671.75, 674.53, 776.23],
+      "maxMinRatio": 1.634930560126374,
+      "gpuiMaxRatioOfElectron": 0.6
+    },
+    "frame": {
+      "metric": "median over runs of per-run p95 frameWorkMs",
+      "medianOfRunP95Ms": 3.2000000029802322,
+      "perRunP95Ms": [
+        4.2899999976158005, 4.735000006109467, 3.2000000029802322, 3.2000000029802322,
+        2.8999999910593033
+      ],
+      "pooledP95Ms": 3.6,
+      "maxMs": 8,
+      "meetsFrameCriterion": true
+    },
+    "reported": {
+      "footprintIdleMedianMb": 661.5,
+      "footprintIdlePerRunMb": [662.7, 661.5, 668.5, 617.1, 602.6],
+      "footprintAfterScrollMedianMb": 888.5,
+      "rssAfterScrollMedianMb": 796.61,
+      "coldStartMedianMs": 2315.15,
+      "keypressP95MedianMs": 6.8,
+      "frameIntervalP95MedianMs": 16.4,
+      "profile": "chat"
+    }
+  }
 }
