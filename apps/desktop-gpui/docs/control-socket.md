@@ -13,8 +13,10 @@ get per-frame timings out of the app.
 - **Never shipped.** Compile the listener only with the non-default `control-socket` Cargo feature, and start
   it only when `T3_GPUI_CONTROL_SOCKET` is set. Packaging builds enable the `distribution` feature, and the app
   crate carries `#[cfg(all(feature = "distribution", feature = "control-socket"))] compile_error!("control-socket
-  must not ship");`, so any direct or transitive activation fails the compile. The packaging script also asserts
-  `control-socket` is absent from `cargo tree -e features` for the packaged target before signing or bundling.
+  must not ship");`, so any direct or transitive activation fails the compile. The packaging script also runs
+  `cargo tree -e normal,build -f '{p} {f}' -p <app> --features distribution --target <triple>` with the exact
+  packaging flags and fails if any line lists `control-socket`. `-f '{p} {f}'` prints the root crate's resolved
+  features (the default format omits them) and `-e normal,build` keeps dev-dependencies from false-positiving.
   Package only the output of that checked build. The benchmark's `--release --features control-socket` binary
   measures the release render path plus an idle listener; it is never distributed.
 - **Real input path.** `act`, `scroll` and `type` inject events at the platform event boundary, the same place an
@@ -36,7 +38,8 @@ get per-frame timings out of the app.
   file operations. The driver starts in a fresh run directory and refuses an occupied socket name.
 - Bind with **umask `0o177`** so the socket is never more permissive than `0600`; `chmod` after bind is too late.
   The mask is process-wide: set it before starting any threads, `bind()`, then immediately restore the previous
-  mask, so later directories and the spawned server are not created `0600`. Never unlink a pre-existing entry unless `lstat`
+  mask, so later directories and the spawned server are not created `0600`. Restore it on the `bind()` error path
+  too (an RAII guard). Never unlink a pre-existing entry unless `lstat`
   identifies a socket owned by the effective uid and it is stale (no listener). Never follow symlinks or replace
   files. On exit unlink only the socket this process bound, checking its device and inode.
 - On every accept, verify the peer's effective uid against the app's effective uid with `getpeereid` on macOS/BSD

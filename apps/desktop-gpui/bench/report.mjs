@@ -58,7 +58,7 @@ const gateIneligibility = (result) => {
   for (const [index, run] of runs.entries()) {
     const invalid = (reason) => reasons.push(`run ${index + 1}: ${reason}`);
     if (run?.run !== index + 1) invalid(`run index ${run?.run}, expected ${index + 1}`);
-    // Two runs never produce identical measurements; a repeat means a copied sample, not a sixth run.
+    // Two runs never produce identical measurements; a repeat means a copied sample, not an independent run.
     const { run: _index, ...measurements } = run ?? {};
     const fingerprint = JSON.stringify(measurements);
     if (seen.has(fingerprint)) invalid(`duplicates the measurements of run ${seen.get(fingerprint)}`);
