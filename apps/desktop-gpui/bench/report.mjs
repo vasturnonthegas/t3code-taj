@@ -103,6 +103,10 @@ export const computeGate = (result) => {
   const framesP95 = runs.map((run) => run?.scroll?.frameWorkMs?.p95);
   const metrics = result.metrics;
   const reasons = gateIneligibility(result);
+  const methods =
+    result.driver === "gpui" ? runs.map((run) => run?.scroll?.frameWorkMethod ?? null) : undefined;
+  if (methods && new Set(methods.filter((method) => method !== null)).size > 1)
+    reasons.push("mixed scroll frameWorkMethod values across GPUI runs");
   const frameMedian = median(framesP95);
   return {
     definition: "D10",
@@ -120,6 +124,7 @@ export const computeGate = (result) => {
       metric: "median over runs of per-run p95 frameWorkMs",
       medianOfRunP95Ms: frameMedian,
       perRunP95Ms: framesP95,
+      perRunMethods: methods,
       pooledP95Ms: metrics?.scrollFrameWork?.pooledMs?.p95,
       maxMs: GATE.frameWorkP95MaxMs,
       meetsFrameCriterion: positive(frameMedian) && frameMedian <= GATE.frameWorkP95MaxMs,
@@ -144,6 +149,13 @@ const rssWarnings = (gate) =>
       ]
     : [];
 
+const frameMethodLines = (gate) =>
+  gate.frame.perRunMethods
+    ? [
+        `        scroll frameWorkMethod per run [${gate.frame.perRunMethods.map((m) => m ?? "not recorded").join(", ")}]`,
+      ]
+    : [];
+
 export const renderGate = (gate) => {
   const lines = [
     `Gate ${gate.definition} (${gate.driver}): ${gate.eligible ? "eligible" : `NOT ELIGIBLE (${gate.ineligibleReasons.join("; ")})`}`,
@@ -153,6 +165,7 @@ export const renderGate = (gate) => {
     `        GPUI must be <= ${GATE.rssRatioMax} x Electron${gate.driver === "electron" && positive(gate.rss.medianMb) ? `, i.e. <= ${ms(gate.rss.medianMb * GATE.rssRatioMax)} MB against this baseline` : ""}`,
     `  Frame ${gate.frame.metric}: ${ms(gate.frame.medianOfRunP95Ms)} ms   per run [${gate.frame.perRunP95Ms.map(ms).join(", ")}]   (limit ${GATE.frameWorkP95MaxMs} ms${gate.driver === "electron" ? `; ${gate.frame.meetsFrameCriterion ? "Electron also meets it" : "Electron misses it"}` : `: ${gate.frame.meetsFrameCriterion ? "meets" : "MISSES"}`})`,
     `        pooled p95 (reported): ${ms(gate.frame.pooledP95Ms)} ms`,
+    ...frameMethodLines(gate),
     `  Reported only: footprint after scroll ${ms(gate.reported.footprintAfterScrollMedianMb)} MB, cold start ${ms(gate.reported.coldStartMedianMs)} ms, keypress p95 ${ms(gate.reported.keypressP95MedianMs)} ms, frame interval p95 ${ms(gate.reported.frameIntervalP95MedianMs)} ms`,
   ];
   return lines.join("\n");
@@ -192,6 +205,7 @@ export const compareResults = (electron, gpui) => {
     `        idle footprint (reported): gpui ${ms(gg.reported.footprintIdleMedianMb)} MB vs electron ${ms(eg.reported.footprintIdleMedianMb)} MB`,
     ...gates.flatMap(rssWarnings),
     `  Frame gpui ${ms(gg.frame.medianOfRunP95Ms)} ms (median of per-run p95)   threshold <= ${GATE.frameWorkP95MaxMs} ms   ${framePass ? "pass" : "FAIL"}   [pooled p95 ${ms(gg.frame.pooledP95Ms)} ms; electron ${ms(eg.frame.medianOfRunP95Ms)} ms]`,
+    ...frameMethodLines(gg),
     "  Reported, not gating:",
     `    footprint scrolled gpui ${ms(gg.reported.footprintAfterScrollMedianMb)} MB vs electron ${ms(eg.reported.footprintAfterScrollMedianMb)} MB`,
     `    cold start         gpui ${ms(gg.reported.coldStartMedianMs)} ms vs electron ${ms(eg.reported.coldStartMedianMs)} ms`,

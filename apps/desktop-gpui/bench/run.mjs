@@ -170,6 +170,7 @@ const oneRun = async (driverModule, index, goldenDir, expectedSeed) => {
       startedAtBottom: scroll.startedAtBottom ?? null,
       gpuTimeMs: scroll.gpuTimeMs?.length ? summarize(scroll.gpuTimeMs) : null,
       frameWorkMs: { ...summarize(scroll.frameWorkMs), p95: percentile(scroll.frameWorkMs, 95) },
+      frameWorkMethod: scroll.frameWorkMethod,
       frameIntervalMs: summarize(scroll.frameIntervalMs),
       frames: scroll.frameWorkMs.length,
       scrolledPx: scroll.scrolledPx,
@@ -182,7 +183,11 @@ const oneRun = async (driverModule, index, goldenDir, expectedSeed) => {
     sample.rawFrameIntervalMs = scroll.frameIntervalMs;
     log(`run ${index}: typing`);
     const keys = await driver.typeKeys({ count: config.keys });
-    sample.keypress = { latencyMs: summarize(keys.latenciesMs), timedOut: keys.timedOut };
+    sample.keypress = {
+      latencyMs: summarize(keys.latenciesMs),
+      timedOut: keys.timedOut,
+      frameWorkMethod: keys.frameWorkMethod,
+    };
     sample.rawKeyLatencyMs = keys.latenciesMs;
     sample.keypress.eventTimeSkewMs = summarize(keys.eventTimeSkewMs ?? []);
     sample.driverVersions = driver.versions;

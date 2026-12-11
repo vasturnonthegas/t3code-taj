@@ -1,4 +1,5 @@
 import * as NodeAssert from "node:assert/strict";
+import * as NodeFS from "node:fs";
 import * as NodeTest from "node:test";
 
 import { compareResults, computeGate, renderGate } from "../report.mjs";
@@ -124,6 +125,35 @@ NodeTest.test("D10 is INVALID when a GPUI run did not launch the built server", 
     NodeAssert.match(verdict.text, /run 3: server entry was/);
   }
 });
+
+NodeTest.test("D10 compares only known GPUI scroll methods and reports them in run order", () => {
+  const e = result("electron");
+  const g = result("gpui");
+  g.runs[0].scroll.frameWorkMethod = "raw";
+  g.runs[1].scroll.frameWorkMethod = "raw";
+  g.runs[2].scroll.frameWorkMethod = null;
+  NodeAssert.equal(compareResults(e, g).verdict, "PASS");
+  g.runs[4].scroll.frameWorkMethod = "display-sync-off";
+  const comparison = compareResults(e, g);
+  NodeAssert.equal(comparison.verdict, "INVALID");
+  NodeAssert.match(comparison.text, /mixed.*frameWorkMethod/);
+  for (const text of [comparison.text, renderGate(computeGate(g))])
+    NodeAssert.match(text, /\[raw, raw, not recorded, not recorded, display-sync-off\]/);
+});
+
+NodeTest.test(
+  "committed Electron baselines retain their eligibility and have no GPUI method line",
+  () => {
+    for (const profile of ["chat", "heavy"]) {
+      const file = profile === "chat" ? "baseline-electron.json" : "baseline-electron-heavy.json";
+      const gate = computeGate(
+        JSON.parse(NodeFS.readFileSync(new URL(`../${file}`, import.meta.url))),
+      );
+      NodeAssert.equal(gate.eligible, profile === "chat");
+      NodeAssert.doesNotMatch(renderGate(gate), /frameWorkMethod/);
+    }
+  },
+);
 
 NodeTest.test(
   "D10 rejects missing or different golden identities, even with identical requested counts",

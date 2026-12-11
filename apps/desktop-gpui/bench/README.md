@@ -92,8 +92,9 @@ driver talks the [control socket](../docs/control-socket.md).
   layout and paint. GPU raster/composite is not included.
 - **`frameWorkMs`, GPUI (native):** CPU time from the start of the frame's draw to the return of its Metal commit. It
   includes input handling folded into the frame, layout, paint (scene building) and encode/commit, and
-  **excludes any wait for vsync or the drawable**. It is not the interval between frames, and not the time from input event to
+  aims to exclude any wait for vsync or the drawable. It is not the interval between frames, and not the time from input event to
   the end of paint (that would include waiting for the next vsync and inflate GPUI). GPU execution time goes in `gpuTimeMs`.
+  The report lists each GPUI run's `frameWorkMethod` (`display-sync-off` disables the drawable's vsync wait; `raw` leaves it unchanged) and marks a comparison INVALID if recorded methods differ, ignoring missing values from older builds.
 - **`frameIntervalMs`:** time between consecutive frame starts; vsync-bound (≈ 8.3 ms at 120 Hz), reported only.
 - **Keypress latency:** key event timestamp to the end of the first frame that contains the character; excludes the
   OS-to-app hop on both sides.
