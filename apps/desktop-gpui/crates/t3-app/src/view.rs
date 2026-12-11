@@ -519,11 +519,14 @@ impl AppView {
         }
         open.painted_rows = true;
         let thread = serde_json::to_string(open.id.as_str()).expect("serialize thread id");
+        let (rows, has_more_history) = (open.chrome.rows, open.chrome.history.has_more_history);
+        // Readiness waits for these rows, so announce it before the thread-open line.
+        self.emit_ready(window, cx);
         println!(
             "T3_GPUI_THREAD_OPEN {{\"thread\":{},\"rows\":{},\"hasMoreHistory\":{},\"sinceStartMs\":{}}}",
             thread,
-            open.chrome.rows,
-            open.chrome.history.has_more_history,
+            rows,
+            has_more_history,
             self.started.elapsed().as_millis()
         );
         if let Some(duration) = self.config.bench_scroll {
