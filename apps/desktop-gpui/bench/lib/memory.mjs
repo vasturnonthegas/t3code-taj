@@ -26,6 +26,8 @@ export const roleOf = (pid, rootPid, command) => {
 export const sampleMemory = (rootPid) => {
   const table = snapshotProcesses();
   const pids = processTree(rootPid, table);
+  // An empty tree means the app already exited; a 0 MB sample would silently pass the gate.
+  if (pids.length === 0) throw new Error(`sampleMemory: no live process under pid ${rootPid}`);
   const byRole = {};
   let rssKb = 0;
   for (const pid of pids) {

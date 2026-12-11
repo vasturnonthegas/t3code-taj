@@ -2,12 +2,14 @@
 // N synthetic messages. The first two turns come from the real server (Replay (dev) provider
 // through the CLI); the rest are clones of the second turn written straight into the isolated
 // statev2.sqlite, because 2,500 real replayed turns would take hours.
+import * as NodeCrypto from "node:crypto";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeNet from "node:net";
 
 import { killTree, run, sleep, spawnLogged } from "./proc.mjs";
+import { assistantText, commandSummary, reasoningText, userText } from "./seed-content.mjs";
 
 export const freePort = () =>
   new Promise((resolve, reject) => {
@@ -32,22 +34,55 @@ const columnsOf = (db, table) =>
     .all()
     .map((column) => column.name);
 
-const substitute = (value, ordinal) =>
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+
+/** A uuid that is stable for (original, ordinal) and unique per turn. */
+const deriveUuid = (original, ordinal) => {
+  const hex = NodeCrypto.createHash("sha1").update(`${original}:${ordinal}`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+};
+
+const substitute = (value, ordinal, turnUuids) =>
   value
     .replace(/(ordinal(?:%25)*(?:%3A|:))2(?!\d)/g, `$1${ordinal}`)
     .replace(/(turn(?:%25)*(?:%3A|:))2(?!\d)/g, `$1${ordinal}`)
     .replace(/"ordinal":2(?=\d{6}\b)/g, `"ordinal":${ordinal}`)
     .replace(/"ordinal":2(?!\d)/g, `"ordinal":${ordinal}`)
-    .replace(
-      /(thread-send(?:%25)*(?:%3A|:))[0-9a-f]{8}-/g,
-      (_, prefix) => `${prefix}${ordinal.toString(16).padStart(8, "0")}-`,
-    )
+    .replace(UUID, (uuid) => (turnUuids.has(uuid) ? deriveUuid(uuid, ordinal) : uuid))
     .replace(/\bTurn 2\b/g, `Turn ${ordinal}`)
     .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/g, (iso) =>
       new Date(
         Date.parse(iso) + (ordinal - TEMPLATE_ORDINAL) * SECONDS_PER_TURN * 1000,
       ).toISOString(),
     );
+
+// Cloned rows carry the template turn's text. Replace it so no two turns render identically.
+// Returns the (possibly rewritten) payload_json for a row of `table`.
+const varyPayload = (table, row, payloadJson, ordinal) => {
+  if (typeof payloadJson !== "string") return payloadJson;
+  const kind =
+    table === "projection_messages"
+      ? row.role
+      : table === "projection_turn_items"
+        ? row.type
+        : null;
+  if (!kind) return payloadJson;
+  const text = {
+    user: userText,
+    user_message: userText,
+    assistant: assistantText,
+    assistant_message: assistantText,
+    reasoning: reasoningText,
+  }[kind];
+  if (!text && kind !== "command_execution") return payloadJson;
+  const payload = JSON.parse(payloadJson);
+  if (kind === "command_execution") {
+    if (typeof payload.output === "string") payload.output += commandSummary(ordinal);
+  } else {
+    payload.text = text(ordinal);
+  }
+  return JSON.stringify(payload);
+};
 
 /**
  * Appends `turns` clones of run 2 to the thread, each adding a user and an assistant message.
@@ -84,6 +119,43 @@ export const cloneTurns = (dbPath, { turns, profile }) => {
     );
     const plans = profile === "heavy" ? select("projection_plans", "run_id = ?", runId) : [];
 
+    // ids that belong to the template turn alone (tool call uuids, plan uuids, client ids); the
+    // thread and provider-instance uuids also appear in run 1 and must stay as they are.
+    const uuidsIn = (rows) => {
+      const found = new Set();
+      for (const row of rows) {
+        for (const value of Object.values(row)) {
+          if (typeof value === "string")
+            for (const uuid of value.match(UUID) ?? []) found.add(uuid);
+        }
+      }
+      return found;
+    };
+    const run1 = db
+      .prepare("select run_id from orchestration_v2_projection_runs where ordinal = 1")
+      .get();
+    const sharedUuids = uuidsIn([
+      ...select("projection_nodes", "run_id = ?", run1.run_id),
+      ...select("projection_turn_items", "run_id = ?", run1.run_id),
+      ...select("projection_messages", "run_id = ?", run1.run_id),
+      ...select("projection_run_attempts", "run_id = ?", run1.run_id),
+      run1,
+    ]);
+    const turnUuids = new Set(
+      [
+        ...uuidsIn([
+          run2,
+          ...attempts,
+          ...providerTurns,
+          ...nodes,
+          ...messages,
+          ...items,
+          ...plans,
+          ...positions,
+        ]),
+      ].filter((uuid) => !sharedUuids.has(uuid)),
+    );
+
     const plan = [
       ["projection_runs", [run2]],
       ["projection_run_attempts", attempts],
@@ -116,7 +188,12 @@ export const cloneTurns = (dbPath, { turns, profile }) => {
           insert.run(
             ...columns.map((column) => {
               const value = row[column];
-              if (typeof value === "string") return substitute(value, ordinal);
+              if (typeof value === "string") {
+                const substituted = substitute(value, ordinal, turnUuids);
+                return column === "payload_json"
+                  ? varyPayload(table, row, substituted, ordinal)
+                  : substituted;
+              }
               if (typeof value !== "number") return value;
               if (table === "projection_runs" && column === "ordinal") return ordinal;
               if (table === "projection_provider_turns" && column === "ordinal") return ordinal;
@@ -131,17 +208,62 @@ export const cloneTurns = (dbPath, { turns, profile }) => {
       firstOrdinal + turns - 1,
     );
     db.exec("commit");
+  } finally {
+    db.close();
+  }
+};
 
-    const count = (table) => db.prepare(`select count(*) c from orchestration_v2_${table}`).get().c;
-    return {
+const databasePath = (dir) => NodePath.join(dir, "t3", "userdata", "statev2.sqlite");
+const manifestPath = (dir) => NodePath.join(dir, "bench-seed.json");
+
+const identifySeed = async (dir, profile) => {
+  const path = databasePath(dir);
+  for (const suffix of ["-wal", "-journal"]) {
+    if (NodeFS.statSync(path + suffix, { throwIfNoEntry: false })?.size)
+      throw new Error("golden database must be closed and checkpointed before hashing");
+  }
+  const db = new NodeSqlite.DatabaseSync(path, { readOnly: true });
+  let stats;
+  try {
+    const threads = db
+      .prepare("select distinct thread_id from orchestration_v2_projection_runs")
+      .all();
+    if (threads.length !== 1) throw new Error("expected one seeded thread");
+    const threadId = threads[0].thread_id;
+    const count = (table) =>
+      db
+        .prepare(`select count(*) c from orchestration_v2_${table} where thread_id = ?`)
+        .get(threadId).c;
+    stats = {
+      threadId,
+      profile,
       runs: count("projection_runs"),
       messages: count("projection_messages"),
       turnItems: count("projection_turn_items"),
       nodes: count("projection_nodes"),
+      distinctAssistantTexts: db
+        .prepare(
+          "select count(distinct json_extract(payload_json, '$.text')) c from orchestration_v2_projection_messages where thread_id = ? and role = 'assistant'",
+        )
+        .get(threadId).c,
     };
   } finally {
     db.close();
   }
+  const hash = NodeCrypto.createHash("sha256");
+  for await (const chunk of NodeFS.createReadStream(path)) hash.update(chunk);
+  return { ...stats, dbSha256: hash.digest("hex") };
+};
+
+/** Check the actual copy about to launch, not just the original golden's manifest. */
+export const verifySeed = async (dir, config) => {
+  const stored = JSON.parse(NodeFS.readFileSync(manifestPath(dir), "utf8"));
+  const actual = await identifySeed(dir, config.profile);
+  if (Object.entries(actual).some(([key, value]) => stored?.[key] !== value))
+    throw new Error("golden seed metadata does not match the copied database or requested profile");
+  if (actual.messages !== config.messages)
+    throw new Error(`golden contains ${actual.messages} messages; expected ${config.messages}`);
+  return actual;
 };
 
 /**
@@ -154,23 +276,40 @@ export const seedGolden = async ({
   messages,
   profile,
   node = process.execPath,
+  onSpawn = () => {},
+  onStop = () => {},
 }) => {
   const baseDir = NodePath.join(golden, "t3");
   const home = NodePath.join(golden, "home");
   const project = NodePath.join(golden, "project");
-  NodeFS.rmSync(golden, { recursive: true, force: true });
+  NodeFS.mkdirSync(golden, { mode: 0o700 });
   NodeFS.mkdirSync(NodePath.join(baseDir, "userdata"), { recursive: true });
   NodeFS.mkdirSync(home, { recursive: true });
   NodeFS.mkdirSync(project, { recursive: true });
   NodeFS.writeFileSync(NodePath.join(project, "README.md"), "# bench\n");
-  run("git", ["init", "-q", "-b", "main"], { cwd: project });
-  run("git", ["add", "."], { cwd: project });
-  run(
-    "git",
-    ["-c", "user.email=bench@t3.codes", "-c", "user.name=bench", "commit", "-qm", "init"],
-    {
-      cwd: project,
-    },
+  // Isolated git: no global/system config, no signing, no hooks, nothing from the host user.
+  const gitEnv = {
+    PATH: process.env.PATH,
+    HOME: home,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_SYSTEM: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_TERMINAL_PROMPT: "0",
+  };
+  const git = (...args) =>
+    run("git", ["-c", "commit.gpgsign=false", ...args], { cwd: project, env: gitEnv });
+  git("init", "-q", "-b", "main");
+  git("add", ".");
+  git(
+    "-c",
+    "user.email=bench@t3.codes",
+    "-c",
+    "user.name=bench",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "commit",
+    "-qm",
+    "init",
   );
 
   // The bundled desktop server has no Replay (dev) provider; the source server needs it
@@ -207,6 +346,7 @@ export const seedGolden = async ({
     ["src/bin.ts", "serve", "--base-dir", baseDir, "--port", `${port}`, "--host", "127.0.0.1"],
     { cwd: serverDir, env },
   );
+  onSpawn(server.child.pid);
   try {
     const deadline = Date.now() + 120_000;
     for (;;) {
@@ -252,16 +392,12 @@ export const seedGolden = async ({
       }
     }
     cli("thread", "send", started.threadId, "Turn 2", "--wait", "--json");
-    return await (async () => {
-      await killTree(server.child.pid);
-      await sleep(500);
-      const stats = cloneTurns(NodePath.join(baseDir, "userdata", "statev2.sqlite"), {
-        turns: Math.max(0, Math.ceil(messages / 2) - 2),
-        profile,
-      });
-      return { threadId: started.threadId, ...stats, profile };
-    })();
   } finally {
     await killTree(server.child.pid);
+    onStop(server.child.pid);
   }
+  cloneTurns(databasePath(golden), { turns: Math.max(0, Math.ceil(messages / 2) - 2), profile });
+  const seed = await identifySeed(golden, profile);
+  NodeFS.writeFileSync(manifestPath(golden), `${JSON.stringify(seed, null, 2)}\n`, { flag: "wx" });
+  return seed;
 };
